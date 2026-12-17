@@ -32,12 +32,7 @@ enum class RepForgeNavIcon { TODAY, PLAN, PROGRESS, LAB, PROFILE }
  * (thicker stroke, extra detail, a slow idle scale). Only the selected icon animates.
  */
 @Composable
-fun RepForgeNavIconView(
-    icon: RepForgeNavIcon,
-    selected: Boolean,
-    color: Color,
-    modifier: Modifier = Modifier,
-) {
+fun RepForgeNavIconView(icon: RepForgeNavIcon, selected: Boolean, color: Color, modifier: Modifier = Modifier) {
     val idle = if (selected) {
         rememberInfiniteTransition(label = "iconIdle").animateFloat(
             initialValue = 0f,

@@ -38,14 +38,7 @@ fun WorkoutToolbar(title: String, progress: String, modifier: Modifier = Modifie
 
 /** One logged or planned set: index, load, reps and reps in reserve. */
 @Composable
-fun SetRow(
-    index: Int,
-    load: String,
-    reps: String,
-    rir: String,
-    isCompleted: Boolean,
-    modifier: Modifier = Modifier,
-) {
+fun SetRow(index: Int, load: String, reps: String, rir: String, isCompleted: Boolean, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     val textColor = if (isCompleted) colors.onSecondaryContainer else colors.onSurface
     Row(

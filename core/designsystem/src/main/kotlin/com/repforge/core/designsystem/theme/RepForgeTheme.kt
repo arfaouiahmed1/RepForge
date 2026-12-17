@@ -29,7 +29,9 @@ fun RepForgeTheme(
             val context = LocalContext.current
             if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         }
+
         darkTheme -> FitnessVisualTokens.fitnessDarkColorScheme()
+
         else -> FitnessVisualTokens.fitnessLightColorScheme()
     }
 

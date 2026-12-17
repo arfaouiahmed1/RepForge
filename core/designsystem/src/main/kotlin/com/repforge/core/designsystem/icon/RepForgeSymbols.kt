@@ -11,12 +11,8 @@ import com.composables.icons.materialsymbols.roundedfilled.Monitoring as Rounded
 import com.composables.icons.materialsymbols.roundedfilled.Repeat as RoundedFilledRepeat
 import com.composables.icons.materialsymbols.roundedfilled.Weight as RoundedFilledWeight
 
-data class RepForgeSymbolRole(
-    val default: ImageVector,
-    val emphasized: ImageVector,
-) {
-    fun imageVector(emphasized: Boolean): ImageVector =
-        if (emphasized) this.emphasized else default
+data class RepForgeSymbolRole(val default: ImageVector, val emphasized: ImageVector) {
+    fun imageVector(emphasized: Boolean): ImageVector = if (emphasized) this.emphasized else default
 }
 
 object RepForgeSymbols {

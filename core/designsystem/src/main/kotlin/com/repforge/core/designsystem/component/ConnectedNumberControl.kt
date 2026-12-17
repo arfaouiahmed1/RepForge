@@ -113,5 +113,4 @@ private fun ControlChip(label: String, onClick: () -> Unit, emphasized: Boolean 
     }
 }
 
-internal fun formatStep(step: Float): String =
-    if (step % 1f == 0f) step.toInt().toString() else step.toString()
+internal fun formatStep(step: Float): String = if (step % 1f == 0f) step.toInt().toString() else step.toString()
