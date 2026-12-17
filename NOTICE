@@ -8,3 +8,9 @@ This repository includes third-party material under its own licence:
   core/designsystem/src/main/res/font/google_sans_flex.ttf
     Google Sans Flex, Copyright 2015 Google LLC.
     SIL Open Font License 1.1, see LICENSES/OFL-1.1.txt.
+
+  .agents/skills/material-design-3-ui/
+    Material Design 3 UI skill by its contributors, MIT License, see the LICENSE file there.
+
+  .agents/skills/frontend-design/
+    frontend-design skill, Copyright Anthropic, PBC. Apache License 2.0, see LICENSE.txt there.
