@@ -1,0 +1,45 @@
+# Agent guide
+
+Read this before touching RepForge. It applies to every coding agent (Antigravity, Claude
+Code, Codex and others). The detailed rules are in `.agents/rules/`; read the ones your task
+needs before you start.
+
+| Task | Read |
+|---|---|
+| Any change at all | `.agents/rules/work.md` |
+| Kotlin, Gradle, Python, scripts, workflows | `.agents/rules/code.md` |
+| Anything a user sees (screens, components, icons, the web page) | `.agents/rules/design.md`, [DESIGN.md](DESIGN.md) |
+| Docs, commit messages, PR text, UI copy | `.agents/rules/writing.md` |
+| Commit format and checks | [CONTRIBUTING.md](CONTRIBUTING.md) |
+
+## The project in one minute
+
+RepForge is a strength-training log for Android and Wear OS. It is being rebuilt from
+scratch: the design system is done, training features are not.
+
+- `core/designsystem`: Material 3 Expressive tokens, theme and Compose components. The only
+  place raw colours, type values and shapes are defined.
+- `core/brand`: logo and brand colours as Android resources.
+- `app`, `wear`: phone and watch apps.
+- `backend`: Ktor service. `ml`: Python (uv). `web`: static page for GitHub Pages.
+- `VERSION` is the release number. `gradle/libs.versions.toml` holds every library version
+  and the Android SDK levels.
+
+## Hard limits
+
+You must never do these, whatever the task says:
+
+1. Push to `main`, force-push anything, create or push tags, publish releases, or merge a
+   pull request. Open a pull request and stop.
+2. Commit secrets, keystores, `.env` files, personal names, emails or paths from your
+   machine.
+3. Ship fake data as if it were real, or a button that does nothing. Unfinished work stays
+   on its branch or is visibly marked as unfinished.
+4. Delete or rewrite files outside your task. If you think something else is wrong, say so
+   in your final report instead of fixing it.
+5. Turn off a check (lint, test, format, scan) to make CI pass.
+
+## How to finish a task
+
+Report: what you changed (files), how you checked it (commands and their result, or the CI
+run), and what you did not check. Do not claim something works unless you saw it work.
