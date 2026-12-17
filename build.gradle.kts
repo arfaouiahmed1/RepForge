@@ -1,0 +1,31 @@
+plugins {
+    alias(libs.plugins.android.application) apply false
+    alias(libs.plugins.android.library) apply false
+    alias(libs.plugins.kotlin.compose) apply false
+    alias(libs.plugins.kotlin.jvm) apply false
+    alias(libs.plugins.kotlin.serialization) apply false
+    alias(libs.plugins.spotless)
+}
+
+// VERSION is the single source of the release number; release.yml refuses tags that differ.
+val versionName = rootProject.file("VERSION").readText().trim()
+val versionParts = versionName.split(".").map(String::toInt)
+require(versionParts.size == 3 && versionParts.all { it in 0..99 }) {
+    "VERSION must be MAJOR.MINOR.PATCH with each part 0-99, got '$versionName'"
+}
+extra["appVersionName"] = versionName
+// Monotonic for every SemVer bump: 1.2.3 -> 10203.
+extra["appVersionCode"] = versionParts[0] * 10_000 + versionParts[1] * 100 + versionParts[2]
+
+spotless {
+    kotlin {
+        target("**/*.kt")
+        targetExclude("**/build/**")
+        ktlint(libs.versions.ktlint.get())
+    }
+    kotlinGradle {
+        target("**/*.gradle.kts")
+        targetExclude("**/build/**")
+        ktlint(libs.versions.ktlint.get())
+    }
+}
