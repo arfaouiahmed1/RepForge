@@ -1,0 +1,12 @@
+{
+  "name": "repforge-web",
+  "private": true,
+  "description": "Static project page for RepForge, deployed to GitHub Pages.",
+  "license": "Apache-2.0",
+  "scripts": {
+    "check": "html-validate index.html"
+  },
+  "devDependencies": {
+    "html-validate": "11.29.0"
+  }
+}
