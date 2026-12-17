@@ -1,0 +1,43 @@
+# Gradle and Kotlin
+.gradle/
+.kotlin/
+build/
+local.properties
+
+# IDEs
+.idea/
+*.iml
+.vscode/
+.fleet/
+
+# Signing and service credentials: never commit
+*.jks
+*.keystore
+keystore.properties
+google-services.json
+*service-account*.json
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Node
+node_modules/
+web/dist/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Agent tool state and private agent notes
+.omo/
+.codegraph/
+CLAUDE.md
+STATE.md
+.claude/settings.local.json
