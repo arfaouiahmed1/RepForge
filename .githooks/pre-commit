@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Blocks staged secrets when gitleaks is installed; CI scans every push either way.
+if command -v gitleaks >/dev/null 2>&1; then
+    exec gitleaks git --staged --redact --no-banner
+fi
