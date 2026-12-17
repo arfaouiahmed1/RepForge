@@ -22,7 +22,7 @@ import com.repforge.core.designsystem.token.RepForgeTypography
 fun RepForgeTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     dynamicColor: Boolean = false,
-    content: @Composable () -> Unit
+    content: @Composable () -> Unit,
 ) {
     val colorScheme = when {
         dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
@@ -37,6 +37,6 @@ fun RepForgeTheme(
         colorScheme = colorScheme,
         typography = RepForgeTypography,
         shapes = FitnessVisualTokens.materialShapes,
-        content = content
+        content = content,
     )
 }

@@ -36,7 +36,7 @@ fun RepForgeNavIconView(
     icon: RepForgeNavIcon,
     selected: Boolean,
     color: Color,
-    modifier: Modifier = Modifier.size(24.dp),
+    modifier: Modifier = Modifier,
 ) {
     val idle = if (selected) {
         rememberInfiniteTransition(label = "iconIdle").animateFloat(
@@ -56,7 +56,7 @@ fun RepForgeNavIconView(
         animationSpec = RepForgeMotion.BouncySpring,
         label = "iconScale",
     )
-    Canvas(modifier = modifier) {
+    Canvas(modifier = modifier.size(24.dp)) {
         val s = scale + (idle?.value ?: 0f) * 0.04f
         withTransform({ scale(s, s, center) }) {
             val stroke = (if (selected) 2.6f else 2f).dp.toPx()

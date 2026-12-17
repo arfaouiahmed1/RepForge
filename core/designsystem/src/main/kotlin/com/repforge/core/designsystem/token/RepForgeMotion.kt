@@ -24,7 +24,6 @@ import androidx.compose.animation.core.spring
  * emerges with [emphasized]. One focal morph per screen; everything else is QUIET.
  */
 object RepForgeMotion {
-
     // ------------------------------------------------------------------
     // Spring vocabulary (generic factories — usable for Float, IntSize, Color…)
     // ------------------------------------------------------------------
@@ -69,8 +68,8 @@ object RepForgeMotion {
     val ExpressiveEasing = CubicBezierEasing(0.34f, 0.80f, 0.34f, 1.0f)
 
     const val DurationEmphasized = 500 // begin-and-end-on-screen transitions
-    const val DurationStandard = 400   // enter transitions
-    const val DurationQuick = 200      // exit transitions
+    const val DurationStandard = 400 // enter transitions
+    const val DurationQuick = 200 // exit transitions
 
     /** Typed view of a Float spring for APIs demanding [FiniteAnimationSpec]. */
     fun <T> asFinite(spec: SpringSpec<T>): FiniteAnimationSpec<T> = spec

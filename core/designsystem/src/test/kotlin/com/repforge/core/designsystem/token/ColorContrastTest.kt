@@ -8,7 +8,6 @@ import org.junit.Test
 
 /** Every text-on-background pair in both schemes must meet WCAG AA (4.5:1) for body text. */
 class ColorContrastTest {
-
     @Test
     fun `light scheme text pairs meet WCAG AA`() = assertPairsReadable(FitnessVisualTokens.fitnessLightColorScheme())
 

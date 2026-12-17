@@ -28,7 +28,6 @@ import androidx.compose.ui.unit.dp
  * pairs (primary+onPrimary, container+onContainer, surface*+onSurface*). Never mix.
  */
 object FitnessVisualTokens {
-
     // ------------------------------------------------------------------
     // Brand tonal palettes — forged steel + ember + warm paper.
     // Ember = burned orange-red primary. Forge = charcoal neutral w/ blue undertone.
@@ -241,12 +240,16 @@ object FitnessVisualTokens {
     object FitnessShapes {
         /** Hero — organic large container (Today hero, Progress 1RM). */
         val hero: Shape = RoundedCornerShape(
-            topStart = 56.dp, topEnd = FitnessShapeScale.Medium,
-            bottomStart = FitnessShapeScale.Large, bottomEnd = 44.dp,
+            topStart = 56.dp,
+            topEnd = FitnessShapeScale.Medium,
+            bottomStart = FitnessShapeScale.Large,
+            bottomEnd = 44.dp,
         )
         val heroInverse: Shape = RoundedCornerShape(
-            topStart = FitnessShapeScale.Medium, topEnd = 56.dp,
-            bottomStart = 44.dp, bottomEnd = FitnessShapeScale.Large,
+            topStart = FitnessShapeScale.Medium,
+            topEnd = 56.dp,
+            bottomStart = 44.dp,
+            bottomEnd = FitnessShapeScale.Large,
         )
         val heroSquircle: Shape = RoundedCornerShape(FitnessShapeScale.ExtraExtraLarge)
 
@@ -263,18 +266,24 @@ object FitnessVisualTokens {
 
         /** Media — asymmetrical artwork frames. */
         val media: Shape = RoundedCornerShape(
-            topStart = 36.dp, topEnd = FitnessShapeScale.Medium,
-            bottomEnd = 32.dp, bottomStart = FitnessShapeScale.Medium,
+            topStart = 36.dp,
+            topEnd = FitnessShapeScale.Medium,
+            bottomEnd = 32.dp,
+            bottomStart = FitnessShapeScale.Medium,
         )
         val mediaAlt: Shape = RoundedCornerShape(
-            topStart = FitnessShapeScale.Medium, topEnd = 36.dp,
-            bottomStart = 32.dp, bottomEnd = FitnessShapeScale.Medium,
+            topStart = FitnessShapeScale.Medium,
+            topEnd = 36.dp,
+            bottomStart = 32.dp,
+            bottomEnd = FitnessShapeScale.Medium,
         )
 
         /** Sheet — XL top corners, square bottom. */
         val sheet: Shape = RoundedCornerShape(
-            topStart = 36.dp, topEnd = 36.dp,
-            bottomStart = FitnessShapeScale.None, bottomEnd = FitnessShapeScale.None,
+            topStart = 36.dp,
+            topEnd = 36.dp,
+            bottomStart = FitnessShapeScale.None,
+            bottomEnd = FitnessShapeScale.None,
         )
         val sheetLarge: Shape = RoundedCornerShape(topStart = 40.dp, topEnd = 40.dp)
 
