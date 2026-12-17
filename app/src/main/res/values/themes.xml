@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Window colours before Compose draws, so launch does not flash white in dark mode. -->
+    <style name="Theme.RepForge" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/repforge_paper</item>
+    </style>
+</resources>

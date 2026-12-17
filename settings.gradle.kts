@@ -27,3 +27,4 @@ dependencyResolutionManagement {
 rootProject.name = "RepForge"
 
 include(":core:designsystem")
+include(":app")
