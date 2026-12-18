@@ -1,7 +1,6 @@
 package com.repforge.core.designsystem.token
 
 import androidx.compose.animation.core.CubicBezierEasing
-import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.SpringSpec
 import androidx.compose.animation.core.spring
 
@@ -70,7 +69,4 @@ object RepForgeMotion {
     const val DurationEmphasized = 500 // begin-and-end-on-screen transitions
     const val DurationStandard = 400 // enter transitions
     const val DurationQuick = 200 // exit transitions
-
-    /** Typed view of a Float spring for APIs demanding [FiniteAnimationSpec]. */
-    fun <T> asFinite(spec: SpringSpec<T>): FiniteAnimationSpec<T> = spec
 }

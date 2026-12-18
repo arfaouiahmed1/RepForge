@@ -4,12 +4,14 @@
     <string name="set_completed">✓ COMPLETED</string>
     <string name="start">START</string>
     <string name="rest">REST</string>
-    <string name="rest_remaining">remaining</string>
+    <string name="rest_remaining">Remaining</string>
     <string name="rest_skip">SKIP</string>
     <string name="rest_adjust_seconds">%1$+d s</string>
     <string name="next">NEXT</string>
-    <string name="number_control_long_press_hint">long-press to type a value</string>
-    <string name="estimated_one_rep_max">estimated 1RM</string>
+    <string name="number_control_long_press_hint">Long-press to type a value</string>
+    <string name="estimated_one_rep_max">Estimated 1RM</string>
+    <string name="fewer_reps">Fewer reps</string>
+    <string name="more_reps">More reps</string>
     <plurals name="reps_count">
         <item quantity="one">× %d rep</item>
         <item quantity="other">× %d reps</item>

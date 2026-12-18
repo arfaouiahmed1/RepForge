@@ -2,6 +2,7 @@ package com.repforge.core.designsystem.catalog
 
 import android.content.res.Configuration
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,6 +17,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -24,32 +26,44 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.repforge.core.designsystem.R
 import com.repforge.core.designsystem.component.ConnectedNumberControl
+import com.repforge.core.designsystem.component.ExpressiveSplitHero
+import com.repforge.core.designsystem.component.GiantStartShape
 import com.repforge.core.designsystem.component.HeroMetric
+import com.repforge.core.designsystem.component.MetricPill
 import com.repforge.core.designsystem.component.MorphingSetButton
 import com.repforge.core.designsystem.component.ProgressHero
 import com.repforge.core.designsystem.component.RepsControl
 import com.repforge.core.designsystem.component.RestTimer
 import com.repforge.core.designsystem.component.SetRow
 import com.repforge.core.designsystem.component.WorkoutToolbar
+import com.repforge.core.designsystem.icon.RepForgeNavIcon
+import com.repforge.core.designsystem.icon.RepForgeNavIconView
 import com.repforge.core.designsystem.theme.RepForgeTheme
 import com.repforge.core.designsystem.token.RepForgeShapes
 import com.repforge.core.designsystem.token.RepForgeTypeRoles
+import kotlinx.coroutines.delay
+
+private const val COMPLETED_DEMO_MILLIS = 1500L
 
 /**
  * Every design-system component on one scrolling page, with sample values, so the look can be
  * reviewed in light, dark and at large font sizes before features use it.
  */
 @Composable
-fun DesignSystemCatalog(modifier: Modifier = Modifier, contentPadding: PaddingValues = PaddingValues(20.dp)) {
+fun DesignSystemCatalog(modifier: Modifier = Modifier, contentPadding: PaddingValues = PaddingValues()) {
     val colors = MaterialTheme.colorScheme
     Column(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(contentPadding),
+            .padding(contentPadding)
+            .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(24.dp),
     ) {
         Text("Design system", style = RepForgeTypeRoles.DisplayHero, color = colors.onBackground)
@@ -75,6 +89,30 @@ fun DesignSystemCatalog(modifier: Modifier = Modifier, contentPadding: PaddingVa
         Section("HeroMetric") {
             HeroMetric(label = "Estimated 1RM", value = "94.3", unit = "kg")
         }
+        Section("MetricPill and ExpressiveSplitHero") {
+            MetricPill(label = "Volume", value = "12.4 t")
+            ExpressiveSplitHero(top = "Push", bottom = "Day")
+        }
+        Section("GiantStartShape") {
+            var starts by remember { mutableIntStateOf(0) }
+            GiantStartShape(
+                onClick = { starts += 1 },
+                label = if (starts == 0) stringResource(R.string.start) else starts.toString(),
+            )
+        }
+        Section("Navigation icons") {
+            var selected by remember { mutableStateOf(RepForgeNavIcon.TODAY) }
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                RepForgeNavIcon.entries.forEach { icon ->
+                    RepForgeNavIconView(
+                        icon = icon,
+                        selected = icon == selected,
+                        color = colors.onSurface,
+                        modifier = Modifier.size(48.dp).clickable(role = Role.Tab) { selected = icon },
+                    )
+                }
+            }
+        }
         Section("ConnectedNumberControl and RepsControl") {
             var load by remember { mutableFloatStateOf(82.5f) }
             var reps by remember { mutableIntStateOf(8) }
@@ -88,6 +126,12 @@ fun DesignSystemCatalog(modifier: Modifier = Modifier, contentPadding: PaddingVa
         }
         Section("MorphingSetButton") {
             var done by remember { mutableStateOf(false) }
+            LaunchedEffect(done) {
+                if (done) {
+                    delay(COMPLETED_DEMO_MILLIS)
+                    done = false
+                }
+            }
             MorphingSetButton(onComplete = { done = true }, isCompleted = done)
         }
         Section("RestTimer") {

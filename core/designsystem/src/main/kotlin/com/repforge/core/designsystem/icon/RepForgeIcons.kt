@@ -48,7 +48,7 @@ fun RepForgeNavIconView(icon: RepForgeNavIcon, selected: Boolean, color: Color, 
     }
     val scale by animateFloatAsState(
         targetValue = if (selected) 1.12f else 1f,
-        animationSpec = RepForgeMotion.BouncySpring,
+        animationSpec = RepForgeMotion.QuickSpring,
         label = "iconScale",
     )
     Canvas(modifier = modifier.size(24.dp)) {

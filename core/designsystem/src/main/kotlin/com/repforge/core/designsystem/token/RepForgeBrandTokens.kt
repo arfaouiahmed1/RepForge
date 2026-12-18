@@ -19,5 +19,6 @@ object RepForgeBrandTokens {
     const val LoadingStartScale = 0.96f
     const val LoadingStartAlpha = 0.72f
 
-    val SplashExitInterpolator: TimeInterpolator = PathInterpolator(0.2f, 0f, 0f, 1f)
+    // A getter, so reading other tokens in a JVM unit test does not construct an Android class.
+    val SplashExitInterpolator: TimeInterpolator get() = PathInterpolator(0.2f, 0f, 0f, 1f)
 }
