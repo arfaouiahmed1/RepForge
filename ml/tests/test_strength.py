@@ -14,12 +14,25 @@ def test_known_values():
     assert epley(80, 5) == pytest.approx(93.33, abs=0.01)
 
 
+def test_formulas_differ_where_they_should():
+    assert epley(80, 5) == pytest.approx(93.33, abs=0.01)
+    assert brzycki(80, 5) == pytest.approx(90.0)
+    assert brzycki(100, 36) == pytest.approx(3600.0)
+
+
+def test_single_rep_returns_a_float():
+    assert isinstance(epley(100, 1), float)
+
+
 def test_more_reps_at_same_load_means_stronger():
     assert epley(100, 8) > epley(100, 5)
     assert brzycki(100, 8) > brzycki(100, 5)
 
 
-@pytest.mark.parametrize(("load", "reps"), [(0, 5), (-20, 5), (100, 0)])
+@pytest.mark.parametrize(
+    ("load", "reps"),
+    [(0, 5), (-20, 5), (100, 0), (100, -3), (float("nan"), 5), (float("inf"), 5), (100, 1.5), (100, True)],
+)
 def test_rejects_impossible_sets(load, reps):
     with pytest.raises(ValueError):
         epley(load, reps)

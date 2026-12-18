@@ -4,13 +4,15 @@ These formulas are the baseline any learned progression model has to beat. Both 
 above roughly ten reps, so callers should not trust estimates from long sets.
 """
 
+import math
+
 MAX_RELIABLE_REPS = 10
 
 
 def epley(load: float, reps: int) -> float:
     """Epley (1985): load * (1 + reps / 30). A single rep returns the load itself."""
     _validate(load, reps)
-    return load if reps == 1 else load * (1 + reps / 30)
+    return float(load) if reps == 1 else load * (1 + reps / 30)
 
 
 def brzycki(load: float, reps: int) -> float:
@@ -22,7 +24,9 @@ def brzycki(load: float, reps: int) -> float:
 
 
 def _validate(load: float, reps: int) -> None:
-    if load <= 0:
-        raise ValueError(f"load must be positive, got {load}")
+    if isinstance(reps, bool) or not isinstance(reps, int):
+        raise ValueError(f"reps must be a whole number, got {reps!r}")
+    if not math.isfinite(load) or load <= 0:
+        raise ValueError(f"load must be a positive finite number, got {load}")
     if reps < 1:
         raise ValueError(f"reps must be at least 1, got {reps}")
