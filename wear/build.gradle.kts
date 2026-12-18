@@ -5,7 +5,11 @@ plugins {
 
 android {
     namespace = "com.repforge.wear"
-    compileSdk = libs.versions.compileSdk.get().toInt()
+    compileSdk {
+        version = release(libs.versions.compileSdk.get().toInt()) {
+            minorApiLevel = libs.versions.compileSdkMinor.get().toInt()
+        }
+    }
 
     defaultConfig {
         // Same application id as the phone app, as Play expects for a paired Wear OS app.

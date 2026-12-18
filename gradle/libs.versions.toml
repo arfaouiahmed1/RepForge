@@ -1,6 +1,7 @@
 [versions]
 # Android SDK levels: the only place these numbers live.
 compileSdk = "37"
+compileSdkMinor = "2"
 targetSdk = "37"
 minSdk = "28"
 wearMinSdk = "30"

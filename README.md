@@ -28,7 +28,7 @@ Supported: Android 9 (API 28) and newer on phones, Wear OS 3 (API 30) and newer 
 
 You do not need a local setup to contribute: every pull request is built and tested by
 GitHub Actions. To build on your own machine you need JDK 21 and the Android SDK
-(API 37), then:
+(API 37.2), then:
 
 ```sh
 ./gradlew :app:assembleDebug          # phone APK in app/build/outputs/apk/debug
