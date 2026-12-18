@@ -23,6 +23,13 @@ class HealthTest {
     }
 
     @Test
+    fun `the default version is dev when not running from a built jar`() = testApplication {
+        application { module() }
+
+        assertEquals("""{"status":"ok","version":"dev"}""", client.get("/health").bodyAsText())
+    }
+
+    @Test
     fun `unknown paths are not found`() = testApplication {
         application { module(version = "1.2.3") }
 

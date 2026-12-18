@@ -4,7 +4,7 @@ FROM eclipse-temurin:21-jre-noble
 
 RUN groupadd --system app && useradd --system --gid app --home-dir /app app
 WORKDIR /app
-COPY --chown=app:app build/install/backend/ /app/
+COPY build/install/backend/ /app/
 
 USER app
 ENV PORT=8080

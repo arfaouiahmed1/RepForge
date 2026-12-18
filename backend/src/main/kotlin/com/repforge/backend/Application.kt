@@ -12,9 +12,12 @@ import io.ktor.server.routing.routing
 import kotlinx.serialization.Serializable
 
 private const val DEFAULT_PORT = 8080
+private const val MAX_PORT = 65535
 
 fun main() {
-    val port = System.getenv("PORT")?.toIntOrNull() ?: DEFAULT_PORT
+    val port = System.getenv("PORT")?.let { value ->
+        requireNotNull(value.toIntOrNull()?.takeIf { it in 1..MAX_PORT }) { "PORT must be 1-$MAX_PORT, got '$value'" }
+    } ?: DEFAULT_PORT
     embeddedServer(Netty, port = port, host = "0.0.0.0", module = Application::module).start(wait = true)
 }
 
