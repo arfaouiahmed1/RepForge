@@ -2,5 +2,6 @@
 <resources>
     <color name="repforge_ember">#9C2A00</color>
     <color name="repforge_forge">#1A1C1E</color>
+    <color name="repforge_forge_warm">#201A18</color>
     <color name="repforge_paper">#FFF8F4</color>
 </resources>
