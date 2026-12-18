@@ -42,17 +42,23 @@ Then delete `repforge-release.jks.b64`. Never commit either file; `.gitignore` b
    ```
 
 5. Watch the Release workflow. It refuses a tag that differs from `VERSION` or has no
-   changelog section, then tests, builds signed apps, writes `SHA256SUMS` with provenance,
+   changelog section, then tests, builds signed apps, writes `SHA256SUMS`, attests the `RepForge-*` files with build provenance,
    pushes `ghcr.io/<owner>/repforge-backend:X.Y.Z` and publishes the GitHub release.
 6. Install the APK from the release page on a real device before announcing it.
 
 Pre-releases use `vX.Y.Z-rc.N` tags with the same `VERSION`; GitHub marks them as
-pre-releases.
+pre-releases, and their files and backend image carry the full `X.Y.Z-rc.N` name so they never
+overwrite the final release.
+
+## Before the first public release
+
+- Show the open-source licences inside the app. The font's licence (SIL OFL 1.1, see `NOTICE`)
+  requires its notice to travel with every copy, and the release APK bundles the font.
 
 ## Checking a download
 
 ```sh
-sha256sum -c SHA256SUMS
+sha256sum -c --ignore-missing SHA256SUMS
 gh attestation verify RepForge-X.Y.Z.apk --repo arfaouiahmed1/RepForge
 ```
 
