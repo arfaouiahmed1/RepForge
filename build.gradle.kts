@@ -10,8 +10,8 @@ plugins {
 // VERSION is the single source of the release number; release.yml refuses tags that differ.
 val versionName = rootProject.file("VERSION").readText().trim()
 val versionParts = versionName.split(".").map(String::toInt)
-require(versionParts.size == 3 && versionParts.all { it in 0..99 }) {
-    "VERSION must be MAJOR.MINOR.PATCH with each part 0-99, got '$versionName'"
+require(versionParts.size == 3 && versionParts.all { it in 0..99 } && versionParts.any { it > 0 }) {
+    "VERSION must be MAJOR.MINOR.PATCH, each part 0-99 and not all zero, got '$versionName'"
 }
 extra["appVersionName"] = versionName
 // Monotonic for every SemVer bump: 1.2.3 -> 10203.
