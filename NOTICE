@@ -9,6 +9,9 @@ This repository includes third-party material under its own licence:
     Google Sans Flex, Copyright 2015 Google LLC.
     SIL Open Font License 1.1, see LICENSES/OFL-1.1.txt.
 
+  gradlew, gradlew.bat, gradle/wrapper/gradle-wrapper.jar
+    Gradle Wrapper, Copyright Gradle, Inc. Apache License 2.0.
+
   .agents/skills/material-design-3-ui/
     Material Design 3 UI skill by its contributors, MIT License, see the LICENSE file there.
 

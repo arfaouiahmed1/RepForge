@@ -35,9 +35,9 @@ in CONTRIBUTING.md.
 
 ## 4. Finishing
 
-1. Push your branch and open a pull request. The title follows the commit format; the body
+1. Add a line under `## [Unreleased]` in CHANGELOG.md for anything a user would notice, written
+   for users, not as a commit summary.
+2. Push your branch and open a pull request. The title follows the commit format; the body
    says what changed, why, and how it was tested. Add screenshots for visible changes.
-2. Wait for CI. Fix anything red.
-3. Stop. A maintainer reviews and merges. You do not merge, tag or release.
-4. Add a line under `## [Unreleased]` in CHANGELOG.md for anything a user would notice,
-   written for users, not as a commit summary.
+3. Wait for CI. Fix anything red.
+4. Stop. A maintainer reviews and merges. You do not merge, tag or release.

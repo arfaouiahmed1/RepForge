@@ -13,8 +13,8 @@ There is no public release yet. Once there is, fixes go to the latest release on
 
 ## What the project does to stay safe
 
-- Every push is scanned for committed secrets (gitleaks), and pull requests get dependency
-  review. CodeQL analyses the workflows and the Python code.
+- Pushes to `main` and every pull request are scanned for committed secrets (gitleaks), and
+  pull requests get dependency review. CodeQL analyses the workflows and the Python code.
 - GitHub Actions are pinned to commit SHAs and run with read-only permissions unless a job
   needs more.
 - Release signing keys exist only as encrypted GitHub secrets. Release artefacts ship with

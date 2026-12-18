@@ -80,7 +80,7 @@ red CI. A pull request that goes quiet for a few weeks may be closed; reopen it 
 | Check | Run locally |
 |---|---|
 | Kotlin format (ktlint through Spotless) | `./gradlew spotlessCheck`, fix with `spotlessApply` |
-| Android Lint, warnings are errors | `./gradlew :app:lintDebug :wear:lintDebug` |
+| Android Lint, warnings are errors | `./gradlew :app:lintDebug :wear:lintDebug :core:designsystem:lintDebug :core:brand:lintDebug` |
 | Unit tests | `./gradlew :core:designsystem:testDebugUnitTest :backend:test` |
 | Release builds with R8 | `./gradlew :app:assembleRelease :wear:assembleRelease` |
 | Python | `cd ml && uv run ruff check && uv run ruff format --check && uv run pytest` |

@@ -18,8 +18,8 @@ needs before you start.
 RepForge is a strength-training log for Android and Wear OS. It is being rebuilt from
 scratch: the design system is done, training features are not.
 
-- `core/designsystem`: Material 3 Expressive tokens, theme and Compose components. The only
-  place raw colours, type values and shapes are defined.
+- `core/designsystem`: Material 3 Expressive tokens, theme and Compose components. The
+  canonical source of colours, type and shapes for Compose code.
 - `core/brand`: logo and brand colours as Android resources.
 - `app`, `wear`: phone and watch apps.
 - `backend`: Ktor service. `ml`: Python (uv). `web`: static page for GitHub Pages.

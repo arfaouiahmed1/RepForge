@@ -39,7 +39,7 @@ cd ml && uv run pytest                # Python, with uv installed
 ## Releases
 
 Releases are cut by pushing a `vX.Y.Z` tag that matches [`VERSION`](VERSION). CI then
-tests everything, builds signed phone and watch apps, writes `SHA256SUMS` with build
+runs the Android and backend tests, builds signed phone and watch apps, writes `SHA256SUMS` with build
 provenance, pushes the backend image to GHCR and publishes the GitHub release with the
 matching [CHANGELOG](CHANGELOG.md) section. See [docs/releasing.md](docs/releasing.md).
 

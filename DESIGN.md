@@ -74,9 +74,8 @@ with a 4dp half-step.
 | `xxl` | 48dp | Brand hero separation |
 
 Compact screens use one readable vertical flow with 24dp gutters. The onboarding flow
-is centered and constrained to 720dp on larger windows; existing content grids remain
-constrained to 1040dp. Content handles system bars and vertical scrolling, including
-large font scales and short displays.
+is centered and constrained to 720dp on larger windows. Content handles system bars and
+vertical scrolling, including large font scales and short displays.
 
 ## 5. Components
 
@@ -120,7 +119,7 @@ Built: `core/brand/src/main/res/drawable/ic_repforge_mark*.xml`, used by both la
 Built: `GiantStartShape` in `component/MorphingSetButton.kt`.
 
 - **Structure**: circular high-emphasis action.
-- **States**: default, press compression, disabled, completed where applicable.
+- **States**: default and press compression. The completed state belongs to `MorphingSetButton`.
 - **Accessibility**: clear action label and large touch target.
 - **Motion**: `RepForgeMotion.BouncySpring` with haptic feedback.
 
