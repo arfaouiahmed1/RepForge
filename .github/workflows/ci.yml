@@ -46,11 +46,14 @@ jobs:
       - name: Format
         run: ./gradlew spotlessCheck
       - name: Lint
-        run: ./gradlew :app:lintDebug :wear:lintDebug :core:designsystem:lintDebug :core:brand:lintDebug
+        if: ${{ !cancelled() }}
+        run: ./gradlew --continue :app:lintDebug :wear:lintDebug :core:designsystem:lintDebug :core:brand:lintDebug
       - name: Unit tests
-        run: ./gradlew :core:designsystem:testDebugUnitTest
+        if: ${{ !cancelled() }}
+        run: ./gradlew --continue :core:designsystem:testDebugUnitTest
       - name: Build debug and release (R8, unsigned)
-        run: ./gradlew :app:assembleDebug :app:assembleRelease :wear:assembleDebug :wear:assembleRelease
+        if: ${{ !cancelled() }}
+        run: ./gradlew --continue :app:assembleDebug :app:assembleRelease :wear:assembleDebug :wear:assembleRelease
       - name: Upload lint reports
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
