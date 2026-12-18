@@ -21,6 +21,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -64,10 +65,11 @@ fun RestTimer(
         label = "pulse",
     )
 
+    val currentOnTimeUp by rememberUpdatedState(onTimeUp)
     LaunchedEffect(remainingSeconds) {
         if (remainingSeconds <= 0) {
             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-            onTimeUp()
+            currentOnTimeUp()
         }
     }
 
@@ -89,8 +91,10 @@ fun RestTimer(
         Box(
             modifier = Modifier
                 .graphicsLayer {
-                    scaleX = pulse
-                    scaleY = pulse
+                    // The pulse only runs while time is left; a finished timer holds still.
+                    val scale = if (remainingSeconds > 0) pulse else 1f
+                    scaleX = scale
+                    scaleY = scale
                 }
                 .clip(RepForgeShapes.TimerPulse)
                 .background(colors.primaryContainer)

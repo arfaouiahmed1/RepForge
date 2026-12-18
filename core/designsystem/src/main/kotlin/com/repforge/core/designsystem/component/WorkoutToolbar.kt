@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.repforge.core.designsystem.token.RepForgeShapes
 import com.repforge.core.designsystem.token.RepForgeTypeRoles
@@ -31,6 +32,7 @@ fun WorkoutToolbar(title: String, progress: String, modifier: Modifier = Modifie
             text = title.uppercase(),
             style = RepForgeTypeRoles.LabelExpressive,
             color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.weight(1f),
         )
         Text(text = progress, style = RepForgeTypeRoles.LabelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
@@ -44,6 +46,7 @@ fun SetRow(index: Int, load: String, reps: String, rir: String, isCompleted: Boo
     Row(
         modifier = modifier
             .fillMaxWidth()
+            .semantics(mergeDescendants = true) {}
             .clip(RepForgeShapes.MetricSmall)
             .background(if (isCompleted) colors.secondaryContainer else colors.surfaceContainer)
             .padding(horizontal = 18.dp, vertical = 13.dp),

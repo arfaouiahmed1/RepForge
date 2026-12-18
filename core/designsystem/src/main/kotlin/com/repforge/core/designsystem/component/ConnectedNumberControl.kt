@@ -2,7 +2,7 @@ package com.repforge.core.designsystem.component
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,14 +16,21 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.repforge.core.designsystem.R
 import com.repforge.core.designsystem.token.RepForgeShapes
 import com.repforge.core.designsystem.token.RepForgeTypeRoles
+
+private const val DISABLED_ALPHA = 0.38f
 
 /**
  * A value with grouped step buttons on either side (M3 Expressive connected button group), used
@@ -41,6 +48,7 @@ fun ConnectedNumberControl(
     onLongPress: (() -> Unit)? = null,
 ) {
     val colors = MaterialTheme.colorScheme
+    val longPressHint = stringResource(R.string.number_control_long_press_hint)
     Column(
         modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -48,7 +56,14 @@ fun ConnectedNumberControl(
     ) {
         Column(
             modifier = if (onLongPress != null) {
-                Modifier.combinedClickable(onClick = {}, onLongClick = onLongPress)
+                Modifier
+                    .pointerInput(onLongPress) { detectTapGestures(onLongPress = { onLongPress() }) }
+                    .semantics(mergeDescendants = true) {
+                        onLongClick(label = longPressHint) {
+                            onLongPress()
+                            true
+                        }
+                    }
             } else {
                 Modifier
             },
@@ -83,25 +98,42 @@ fun RepsControl(reps: Int, onRepsChange: (Int) -> Unit, modifier: Modifier = Mod
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        ControlChip(label = "−", onClick = { if (reps > 1) onRepsChange(reps - 1) })
+        ControlChip(
+            label = "−",
+            onClick = { onRepsChange(reps - 1) },
+            description = stringResource(R.string.fewer_reps),
+            enabled = reps > 1,
+        )
         Text(
             text = pluralStringResource(R.plurals.reps_count, reps, reps),
             style = RepForgeTypeRoles.MetricMedium,
             color = MaterialTheme.colorScheme.onBackground,
         )
-        ControlChip(label = "+", onClick = { onRepsChange(reps + 1) })
+        ControlChip(
+            label = "+",
+            onClick = { onRepsChange(reps + 1) },
+            description = stringResource(R.string.more_reps),
+        )
     }
 }
 
 @Composable
-private fun ControlChip(label: String, onClick: () -> Unit, emphasized: Boolean = false) {
+private fun ControlChip(
+    label: String,
+    onClick: () -> Unit,
+    emphasized: Boolean = false,
+    description: String? = null,
+    enabled: Boolean = true,
+) {
     val colors = MaterialTheme.colorScheme
     Box(
         modifier = Modifier
             .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+            .alpha(if (enabled) 1f else DISABLED_ALPHA)
             .clip(RepForgeShapes.Pill)
             .background(if (emphasized) colors.primaryContainer else colors.surfaceContainerHigh)
-            .clickable(role = Role.Button, onClick = onClick)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .semantics { description?.let { contentDescription = it } }
             .padding(horizontal = 17.dp, vertical = 11.dp),
         contentAlignment = Alignment.Center,
     ) {

@@ -52,7 +52,7 @@ fun HeroMetric(
     }
 }
 
-/** Two-line display heading; the first line is muted so the second reads first. */
+/** Two-line display heading; the first line uses the quieter on-surface-variant colour. */
 @Composable
 fun ExpressiveSplitHero(
     top: String,
@@ -61,7 +61,11 @@ fun ExpressiveSplitHero(
     color: Color = MaterialTheme.colorScheme.onBackground,
 ) {
     Column(modifier = modifier) {
-        Text(text = top.uppercase(), style = RepForgeTypeRoles.DisplayHero, color = color.copy(alpha = 0.28f))
+        Text(
+            text = top.uppercase(),
+            style = RepForgeTypeRoles.DisplayHero,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
         Text(text = bottom.uppercase(), style = RepForgeTypeRoles.DisplayHero, color = color)
     }
 }
