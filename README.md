@@ -45,7 +45,8 @@ matching [CHANGELOG](CHANGELOG.md) section. See [docs/releasing.md](docs/releasi
 
 ## Contributing
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md) for branches, commit messages and checks. AI
+Read [CONTRIBUTING.md](CONTRIBUTING.md) for branches, commits and checks, and
+[docs/architecture.md](docs/architecture.md) for how the code is organised. AI
 coding agents start at [AGENTS.md](AGENTS.md). Report security problems as described in
 [SECURITY.md](SECURITY.md).
 

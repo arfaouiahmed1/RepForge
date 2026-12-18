@@ -8,6 +8,7 @@ needs before you start.
 |---|---|
 | Any change at all | `.agents/rules/work.md` |
 | Kotlin, Gradle, Python, scripts, workflows | `.agents/rules/code.md` |
+| Adding a screen, repository, database table or module | `docs/architecture.md` |
 | Anything a user sees (screens, components, icons, the web page) | `.agents/rules/design.md`, [DESIGN.md](DESIGN.md) |
 | Docs, commit messages, PR text, UI copy | `.agents/rules/writing.md` and the `anti-slop` skill in `.agents/skills/` |
 | Commit format and checks | [CONTRIBUTING.md](CONTRIBUTING.md) |

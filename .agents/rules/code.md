@@ -28,10 +28,23 @@
 - Do not add a permission to a manifest unless code in the same pull request uses it.
 - Do not add a dependency without adding it to the version catalog first.
 
+## Architecture
+
+The full rules are in `docs/architecture.md`; read it before adding a screen, a repository or a
+module. The ones that get broken most:
+
+- A ViewModel exposes one `UiState` and never holds a `Context`, `Activity` or `Resources`.
+- The UI talks to ViewModels, ViewModels talk to repositories, repositories talk to Room.
+  Never call a DAO or a network client from a composable or ViewModel.
+- Never use `fallbackToDestructiveMigration()`. Write the Room migration and its test.
+- Lazy list items need a stable `key`; never use an index or `hashCode()`.
+- Never write to state during composition.
+
 ## Tests
 
 - New logic gets a unit test that checks behaviour: given this input, expect that output.
-- Do not write tests that only prove a mock was called, or that a value is not null.
+- Use fakes that implement the real interface, not mocks. Do not write tests that only prove a
+  mock was called, or that a value is not null.
 - A test that fails sometimes is a bug. Fix it; do not mark it ignored.
 
 ## Backend and data
