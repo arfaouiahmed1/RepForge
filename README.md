@@ -3,12 +3,12 @@
 [![CI](https://github.com/arfaouiahmed1/RepForge/actions/workflows/ci.yml/badge.svg)](https://github.com/arfaouiahmed1/RepForge/actions/workflows/ci.yml)
 [![Licence: Apache-2.0](https://img.shields.io/badge/licence-Apache--2.0-9C2A00)](LICENSE)
 
-A strength-training log for Android and Wear OS: plan the session, log each set in a tap,
-and watch your estimated one-rep max move.
+A strength-training log for Android and Wear OS, aimed at logging a set in one tap and
+tracking estimated one-rep max over time.
 
-**Status: being rebuilt from scratch.** The design system is done; training features are
-not. There is no public release yet, and the app currently opens on a catalog of its own
-components. Screenshots arrive with the first release.
+**Status: being rebuilt from scratch.** The design system is done; none of the training
+features are. There is no public release yet, and the app currently opens on a catalog of its
+own components. Screenshots arrive with the first release.
 
 ## What is here
 
