@@ -34,17 +34,22 @@ check_body() {
 
 case "${1:-}" in
     --range)
+        range=${2:?usage: check-commit-msg.sh --range A..B}
+        # Read the list first: a bad range must fail, not quietly check nothing.
+        commits=$(git rev-list --no-merges "$range")
         while read -r sha; do
+            [[ -n $sha ]] || continue
             check_subject "$(git log -1 --format=%s "$sha")" "${sha:0:7}"
             check_body "$(git log -1 --format=%b "$sha")" "${sha:0:7}"
-        done < <(git rev-list --no-merges "$2")
+        done <<<"$commits"
         ;;
     --subject)
         check_subject "$2" "title"
         ;;
     *)
         file=${1:?usage: check-commit-msg.sh FILE | --range A..B | --subject TEXT}
-        message=$(grep -v '^#' "$file")
+        # Drop comment lines and everything after git's scissors line (commit --verbose diffs).
+        message=$(sed -e '/^# -* >8 -*$/,$d' -e '/^#/d' "$file")
         check_subject "$(head -n1 <<<"$message")" "commit"
         check_body "$(tail -n +2 <<<"$message")" "commit"
         ;;
