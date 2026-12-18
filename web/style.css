@@ -73,6 +73,9 @@ h1 {
 }
 
 a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 3rem;
   color: var(--primary);
   font-weight: 650;
   text-underline-offset: 0.2em;
