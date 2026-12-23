@@ -1,0 +1,7 @@
+scripts:
+  setup: |
+    cd /d web
+    call npm install --no-package-lock || exit /b 1
+    cd /d "%ORCA_WORKTREE_PATH%\ml"
+    uv sync --frozen || exit /b 1
+    cd /d "%ORCA_WORKTREE_PATH%"
