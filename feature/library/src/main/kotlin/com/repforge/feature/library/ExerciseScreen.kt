@@ -150,7 +150,7 @@ private fun Hero(exercise: Exercise, onBack: () -> Unit, onEdit: () -> Unit, onD
                 HeroButton(RepForgeIcons.Trash, stringResource(R.string.library_delete), onDelete)
             }
         }
-        ExercisePicture(exercise.id, exercise.kind, Modifier.fillMaxWidth(0.86f))
+        ExercisePicture(exercise.id, exercise.kind, Modifier.fillMaxWidth(0.86f), ground = colors.third)
     }
 }
 

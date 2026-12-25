@@ -1,6 +1,5 @@
 package com.repforge.feature.setup
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,7 +12,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -22,7 +20,11 @@ import com.repforge.core.designsystem.component.BigNumber
 import com.repforge.core.designsystem.component.ScreenPadding
 import com.repforge.core.designsystem.component.SystemBarIcons
 import com.repforge.core.designsystem.theme.RepForgeTheme
-import com.repforge.core.equipment.R as EquipmentR
+import com.repforge.core.equipment.ExercisePicture
+import com.repforge.core.model.EquipmentKind
+
+/** The id of a built-in exercise. */
+private const val BENCH_PRESS = "bench"
 
 @Composable
 fun WelcomeScreen(onContinue: () -> Unit, modifier: Modifier = Modifier) {
@@ -53,11 +55,7 @@ fun WelcomeScreen(onContinue: () -> Unit, modifier: Modifier = Modifier) {
                 .fillMaxWidth(),
             contentAlignment = Alignment.Center,
         ) {
-            Image(
-                painter = painterResource(EquipmentR.drawable.figure_bench_press),
-                contentDescription = null,
-                modifier = Modifier.fillMaxWidth(),
-            )
+            ExercisePicture(BENCH_PRESS, EquipmentKind.Barbell)
         }
         ActionButton(
             text = stringResource(R.string.setup_set_up_gym),

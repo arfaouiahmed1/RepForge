@@ -2,7 +2,6 @@ package com.repforge.feature.session
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -31,6 +30,7 @@ import com.repforge.core.designsystem.component.RoundIconButton
 import com.repforge.core.designsystem.component.ScreenHeader
 import com.repforge.core.designsystem.component.ScreenPadding
 import com.repforge.core.designsystem.component.StepAction
+import com.repforge.core.designsystem.component.StretchyScreen
 import com.repforge.core.designsystem.icon.RepForgeIcons
 import com.repforge.core.equipment.Barbell
 import com.repforge.core.equipment.Dumbbell
@@ -44,50 +44,50 @@ import com.repforge.core.training.SuggestionReason
 
 private enum class LoadSheet { Note, Swap, Form, MoveOn }
 
+private val EquipmentAtLeast = 180.dp
+
 @Composable
 internal fun LoadContent(state: SessionUiState.Load, actions: SessionActions, onLeave: () -> Unit) {
     var sheet by rememberSaveable { mutableStateOf<LoadSheet?>(null) }
-    Column(
+    StretchyScreen(
+        middleAtLeast = EquipmentAtLeast,
+        middle = { Equipment(state, actions) },
         modifier = Modifier
             .fillMaxSize()
             .safeDrawingPadding()
             .padding(horizontal = ScreenPadding, vertical = 8.dp),
-    ) {
-        ScreenHeader(
-            title = state.exercise.name,
-            backLabel = stringResource(R.string.session_leave_workout),
-            onBack = onLeave,
-            supporting = state.lastTime?.let { stringResource(R.string.session_last_time, it.text(state.unit)) }
-                ?: stringResource(R.string.session_first_time),
-        ) {
-            RoundIconButton(
-                icon = if (state.soundOn) RepForgeIcons.SoundOn else RepForgeIcons.SoundOff,
-                contentDescription = stringResource(
-                    if (state.soundOn) R.string.session_sound_off else R.string.session_sound_on,
-                ),
-                onClick = actions::toggleSound,
+        top = {
+            ScreenHeader(
+                title = state.exercise.name,
+                backLabel = stringResource(R.string.session_leave_workout),
+                onBack = onLeave,
+                supporting = state.lastTime?.let { stringResource(R.string.session_last_time, it.text(state.unit)) }
+                    ?: stringResource(R.string.session_first_time),
+            ) {
+                RoundIconButton(
+                    icon = if (state.soundOn) RepForgeIcons.SoundOn else RepForgeIcons.SoundOff,
+                    contentDescription = stringResource(
+                        if (state.soundOn) R.string.session_sound_off else R.string.session_sound_on,
+                    ),
+                    onClick = actions::toggleSound,
+                )
+                RoundIconButton(
+                    icon = RepForgeIcons.Skip,
+                    contentDescription = stringResource(R.string.session_move_on),
+                    onClick = { sheet = LoadSheet.MoveOn },
+                )
+            }
+        },
+        bottom = {
+            WeightAndReps(state)
+            WeightControls(state, actions)
+            RepsAndTools(state, actions, onSheet = { sheet = it })
+            ActionButton(
+                text = stringResource(R.string.session_start_set, state.setsDone + 1),
+                onClick = actions::startSet,
             )
-            RoundIconButton(
-                icon = RepForgeIcons.Skip,
-                contentDescription = stringResource(R.string.session_move_on),
-                onClick = { sheet = LoadSheet.MoveOn },
-            )
-        }
-        Equipment(
-            state = state,
-            actions = actions,
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth(),
-        )
-        WeightAndReps(state)
-        WeightControls(state, actions)
-        RepsAndTools(state, actions, onSheet = { sheet = it })
-        ActionButton(
-            text = stringResource(R.string.session_start_set, state.setsDone + 1),
-            onClick = actions::startSet,
-        )
-    }
+        },
+    )
     when (sheet) {
         LoadSheet.Note -> NoteSheet(state.note, onSave = actions::saveNote, onDismiss = { sheet = null })
         LoadSheet.Swap -> SwapSheet(state.swapOptions, onPick = actions::swapExercise, onDismiss = { sheet = null })
@@ -98,13 +98,13 @@ internal fun LoadContent(state: SessionUiState.Load, actions: SessionActions, on
 }
 
 @Composable
-private fun Equipment(state: SessionUiState.Load, actions: SessionActions, modifier: Modifier) {
+private fun Equipment(state: SessionUiState.Load, actions: SessionActions) {
     val description = stringResource(
         R.string.session_weight_loaded,
         state.weight.format(state.unit),
         unitName(state.unit),
     )
-    Box(modifier = modifier, contentAlignment = Alignment.Center) {
+    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         val drawing = Modifier.fillMaxSize()
         when (state.exercise.kind) {
             EquipmentKind.Barbell -> Barbell(

@@ -2,7 +2,6 @@ package com.repforge.feature.session
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -27,6 +26,7 @@ import com.repforge.core.designsystem.component.BigNumber
 import com.repforge.core.designsystem.component.RepBall
 import com.repforge.core.designsystem.component.ScreenPadding
 import com.repforge.core.designsystem.component.StepAction
+import com.repforge.core.designsystem.component.StretchyScreen
 import com.repforge.core.designsystem.theme.RepForgeTheme
 import com.repforge.core.model.format
 
@@ -34,76 +34,88 @@ import com.repforge.core.model.format
 @Composable
 internal fun LiftingContent(state: SessionUiState.Lifting, actions: SessionActions) {
     val colors = RepForgeTheme.colors
-    Column(
+    StretchyScreen(
+        middleAtLeast = 160.dp,
+        middle = { WeightOnly(state) },
         modifier = Modifier
             .fillMaxSize()
             .background(colors.lift)
             .safeDrawingPadding()
             .padding(horizontal = ScreenPadding, vertical = 12.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(state.exerciseName, color = colors.onLift, style = MaterialTheme.typography.headlineMedium)
-                Text(
-                    text = stringResource(R.string.session_set_of, state.setNumber, state.setsPlanned),
+        top = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(state.exerciseName, color = colors.onLift, style = MaterialTheme.typography.headlineMedium)
+                    Text(
+                        text = stringResource(R.string.session_set_of, state.setNumber, state.setsPlanned),
+                        color = colors.onLift,
+                        style = MaterialTheme.typography.titleLarge,
+                    )
+                }
+                RepBall(
+                    reps = state.reps,
+                    sets = state.setsPlanned.coerceAtLeast(state.setNumber),
+                    setsDone = state.setNumber - 1,
+                    description = ballText(state.reps, state.setNumber - 1, state.setsPlanned),
+                    numberSize = 66.sp,
+                    modifier = Modifier.size(148.dp),
                     color = colors.onLift,
-                    style = MaterialTheme.typography.titleLarge,
+                    contentColor = colors.liftAccent,
                 )
             }
-            RepBall(
-                reps = state.reps,
-                sets = state.setsPlanned.coerceAtLeast(state.setNumber),
-                setsDone = state.setNumber - 1,
-                description = ballText(state.reps, state.setNumber - 1, state.setsPlanned),
-                numberSize = 66.sp,
-                modifier = Modifier.size(148.dp),
-                color = colors.onLift,
+        },
+        bottom = {
+            ActionRow(
+                actions = listOf(
+                    StepAction(
+                        label = stringResource(R.string.session_one_rep_less),
+                        onClick = { actions.setReps(state.reps - 1) },
+                        enabled = state.reps > 1,
+                    ),
+                    StepAction(
+                        stringResource(R.string.session_one_rep_more),
+                        onClick = { actions.setReps(state.reps + 1) },
+                    ),
+                    StepAction(stringResource(R.string.session_change_weight), onClick = actions::changeWeight),
+                ),
+                modifier = Modifier.padding(vertical = 12.dp),
+                height = 60.dp,
+                containerColor = colors.liftControl,
+                contentColor = colors.onLift,
+            )
+            ActionButton(
+                text = stringResource(R.string.session_done),
+                onClick = actions::completeSet,
+                height = 144.dp,
+                containerColor = colors.onLift,
                 contentColor = colors.liftAccent,
             )
-        }
-        Box(
+        },
+    )
+}
+
+/** The weight as large as the screen allows, with its unit right under it. */
+@Composable
+private fun WeightOnly(state: SessionUiState.Lifting) {
+    val colors = RepForgeTheme.colors
+    Column(
+        modifier = Modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        BigNumber(
+            text = state.weight.format(state.unit),
+            maxSize = 260.sp,
             modifier = Modifier
-                .weight(1f)
+                .weight(1f, fill = false)
                 .fillMaxWidth(),
-            contentAlignment = Alignment.Center,
-        ) {
-            BigNumber(
-                text = state.weight.format(state.unit),
-                maxSize = 260.sp,
-                modifier = Modifier.fillMaxWidth(),
-                color = colors.onLift,
-                textAlign = TextAlign.Center,
-            )
-        }
+            color = colors.onLift,
+            textAlign = TextAlign.Center,
+        )
         Text(
             text = weightUnitText(state.kind, state.unit),
             color = colors.onLift,
             style = MaterialTheme.typography.headlineMedium,
-        )
-        ActionRow(
-            actions = listOf(
-                StepAction(
-                    label = stringResource(R.string.session_one_rep_less),
-                    onClick = { actions.setReps(state.reps - 1) },
-                    enabled = state.reps > 1,
-                ),
-                StepAction(
-                    stringResource(R.string.session_one_rep_more),
-                    onClick = { actions.setReps(state.reps + 1) },
-                ),
-                StepAction(stringResource(R.string.session_change_weight), onClick = actions::changeWeight),
-            ),
-            modifier = Modifier.padding(vertical = 12.dp),
-            height = 60.dp,
-            containerColor = colors.liftControl,
-            contentColor = colors.onLift,
-        )
-        ActionButton(
-            text = stringResource(R.string.session_done),
-            onClick = actions::completeSet,
-            height = 144.dp,
-            containerColor = colors.onLift,
-            contentColor = colors.liftAccent,
         )
     }
 }

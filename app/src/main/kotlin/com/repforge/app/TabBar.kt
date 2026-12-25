@@ -39,6 +39,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -155,7 +156,9 @@ private fun FloatingTab(tab: Tab, isSelected: Boolean, onClick: () -> Unit, modi
         ) {
             Text(
                 text = label,
-                modifier = Modifier.padding(start = 7.dp),
+                modifier = Modifier
+                    .padding(start = 7.dp)
+                    .clearAndSetSemantics {},
                 color = ink,
                 style = MaterialTheme.typography.labelMedium,
                 maxLines = 1,

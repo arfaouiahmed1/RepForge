@@ -11,7 +11,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -44,6 +43,7 @@ import com.repforge.core.designsystem.component.ActionButton
 import com.repforge.core.designsystem.component.BigNumber
 import com.repforge.core.designsystem.component.ChoiceRow
 import com.repforge.core.designsystem.component.ScreenPadding
+import com.repforge.core.designsystem.component.StretchyScreen
 import com.repforge.core.designsystem.theme.RepForgeTheme
 import com.repforge.core.equipment.unitName
 import com.repforge.core.model.format
@@ -76,55 +76,58 @@ internal fun RestingContent(state: SessionUiState.Resting, actions: SessionActio
     )
     // Rounded up, so the clock shows 0:01 until the last second is really over.
     val seconds = (remaining + DateUtils.SECOND_IN_MILLIS - 1) / DateUtils.SECOND_IN_MILLIS
-    Column(
+    StretchyScreen(
+        middleAtLeast = 140.dp,
+        middle = {
+            Box(contentAlignment = Alignment.Center) {
+                BigNumber(
+                    text = DateUtils.formatElapsedTime(seconds).trimClock(),
+                    maxSize = 230.sp,
+                    modifier = Modifier.fillMaxWidth(),
+                    color = colors.onRest,
+                    textAlign = TextAlign.Center,
+                )
+            }
+        },
         modifier = Modifier
             .fillMaxSize()
             .background(colors.rest)
             .drawBehind { drawWater(level, phase, colors.restFill) }
             .safeDrawingPadding()
             .padding(horizontal = ScreenPadding, vertical = 12.dp),
-    ) {
-        Header(
-            start = stringResource(R.string.session_rest),
-            end = stringResource(
-                R.string.session_rest_of,
-                DateUtils.formatElapsedTime(state.total.seconds).trimClock(),
-            ),
-            color = colors.onRest,
-        )
-        Box(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth(),
-            contentAlignment = Alignment.Center,
-        ) {
-            BigNumber(
-                text = DateUtils.formatElapsedTime(seconds).trimClock(),
-                maxSize = 230.sp,
-                modifier = Modifier.fillMaxWidth(),
+        top = {
+            Header(
+                start = stringResource(R.string.session_rest),
+                end = stringResource(
+                    R.string.session_rest_of,
+                    DateUtils.formatElapsedTime(state.total.seconds).trimClock(),
+                ),
                 color = colors.onRest,
-                textAlign = TextAlign.Center,
             )
-        }
-        Text(text = nextText(state), color = colors.onRest, style = MaterialTheme.typography.headlineSmall)
-        Text(
-            text = stringResource(R.string.session_reps_you_had_left),
-            modifier = Modifier.padding(top = 14.dp, bottom = 8.dp),
-            color = colors.onRest,
-            style = MaterialTheme.typography.titleSmall,
-        )
-        ChoiceRow(
-            options = (0..MOST_REPS_LEFT).toList(),
-            selected = state.repsLeft,
-            onSelect = actions::setRepsLeft,
-            label = { if (it == MOST_REPS_LEFT) stringResource(R.string.session_reps_or_more, it) else it.toString() },
-            containerColor = colors.restControl,
-            contentColor = colors.onRest,
-            selectedContainerColor = colors.onRest,
-            selectedContentColor = Color.White,
-        )
-        RestControls(actions)
-    }
+        },
+        bottom = {
+            Text(text = nextText(state), color = colors.onRest, style = MaterialTheme.typography.headlineSmall)
+            Text(
+                text = stringResource(R.string.session_reps_you_had_left),
+                modifier = Modifier.padding(top = 14.dp, bottom = 8.dp),
+                color = colors.onRest,
+                style = MaterialTheme.typography.titleSmall,
+            )
+            ChoiceRow(
+                options = (0..MOST_REPS_LEFT).toList(),
+                selected = state.repsLeft,
+                onSelect = actions::setRepsLeft,
+                label = {
+                    if (it == MOST_REPS_LEFT) stringResource(R.string.session_reps_or_more, it) else it.toString()
+                },
+                containerColor = colors.restControl,
+                contentColor = colors.onRest,
+                selectedContainerColor = colors.onRest,
+                selectedContentColor = Color.White,
+            )
+            RestControls(actions)
+        },
+    )
 }
 
 @Composable
@@ -146,7 +149,7 @@ private fun RestControls(actions: SessionActions) {
         ActionButton(
             text = stringResource(R.string.session_skip_rest),
             onClick = { actions.endRest(byClock = false) },
-            modifier = Modifier.weight(1.6f),
+            modifier = Modifier.weight(1.4f),
             containerColor = Color.White,
             contentColor = colors.onRest,
         )

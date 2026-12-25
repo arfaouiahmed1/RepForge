@@ -25,7 +25,11 @@ fun trainingGrid(workouts: List<Workout>, zone: ZoneId, today: LocalDate, weeks:
         .takeWhile { it <= today }
         .map { date ->
             val amount = lifted[date]
-            val level = if (amount == null) 0 else 1 + ranked.count { it < amount } * TOP_TRAINING_LEVEL / ranked.size
+            // Rounded up, so the only workout so far is a bright one.
+            val level = when (amount) {
+                null -> 0
+                else -> (ranked.count { it <= amount } * TOP_TRAINING_LEVEL + ranked.lastIndex) / ranked.size
+            }
             TrainingDay(date, level, date in bests)
         }
         .toList()

@@ -25,10 +25,18 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import kotlin.math.abs
+import kotlin.math.ceil
+import kotlin.math.roundToInt
 
 /** [position] runs from 0 to 1 along the time axis, so days without a value leave a longer line. */
 data class ChartPoint(val position: Float, val value: Float)
@@ -41,8 +49,8 @@ private val TopPadding = 40.dp
 private val BottomPadding = 14.dp
 
 /**
- * A line through [points] with the [selected] one marked and labelled. Tapping picks the nearest. [ahead]
- * continues it as a dashed line inside a widening band.
+ * A line through [points] with the [selected] one marked and labelled. Tapping picks the nearest, and a screen
+ * reader steps through them like a slider. [ahead] continues it as a dashed line inside a widening band.
  */
 @Composable
 fun LineChart(
@@ -61,7 +69,21 @@ fun LineChart(
     val currentOnSelect by rememberUpdatedState(onSelect)
     Canvas(
         modifier
-            .describedAs(contentDescription)
+            .clearAndSetSemantics {
+                this.contentDescription = contentDescription
+                stateDescription = label
+                if (points.size > 1) {
+                    progressBarRangeInfo = ProgressBarRangeInfo(
+                        current = selected.toFloat(),
+                        range = 0f..points.lastIndex.toFloat(),
+                        steps = points.size - 2,
+                    )
+                    setProgress { target ->
+                        currentOnSelect(target.roundToInt().coerceIn(points.indices))
+                        true
+                    }
+                }
+            }
             .pointerInput(points) {
                 detectTapGestures { tap ->
                     val side = SidePadding.toPx()
@@ -146,10 +168,13 @@ fun BarChart(
         val top = maxOf(bars.maxOf { it.value ?: 0f }, target ?: 0f).takeIf { it > 0f } ?: 1f
         val labels = bars.map { measurer.measure(it.label, style, maxLines = 1) }
         val floor = size.height - labels.maxOf { it.size.height } - 6.dp.toPx()
+        val widest = labels.maxOf { it.size.width }
         val gap = 6.dp.toPx()
         val width = minOf((size.width - gap * (bars.size - 1)) / bars.size, 56.dp.toPx())
         // The first weeks have few columns; they stand in the middle instead of filling the card.
         val start = (size.width - width * bars.size - gap * (bars.size - 1)) / 2
+        // Labels that would run into each other are thinned out, counting back from the newest.
+        val labelEvery = ceil((widest + gap) / (width + gap)).toInt().coerceAtLeast(1)
         bars.forEachIndexed { index, bar ->
             val x = start + index * (width + gap)
             val height = ((bar.value ?: 0f) / top * floor).coerceAtLeast(6.dp.toPx())
@@ -164,7 +189,10 @@ fun BarChart(
                 size = Size(width, height),
                 cornerRadius = CornerRadius(minOf(12.dp.toPx(), width / 2, height / 2)),
             )
-            drawText(labels[index], ink, Offset(x + (width - labels[index].size.width) / 2, floor + 6.dp.toPx()))
+            if ((bars.lastIndex - index) % labelEvery == 0) {
+                val left = x + (width - labels[index].size.width) / 2
+                drawText(labels[index], ink, Offset(left, floor + 6.dp.toPx()))
+            }
         }
         if (target != null) {
             val y = floor - target / top * floor

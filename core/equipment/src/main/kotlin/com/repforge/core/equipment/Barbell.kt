@@ -36,10 +36,11 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.repforge.core.designsystem.theme.RepForgeTheme
 import com.repforge.core.designsystem.theme.SteelColors
 import com.repforge.core.model.Weight
 import com.repforge.core.model.WeightUnit
@@ -48,7 +49,7 @@ import com.repforge.core.model.format
 private val SleeveStart = 64.dp
 private val CollarSpace = 50.dp
 private const val MAX_PLATE_SCALE = 2.3f
-private const val MIN_LABEL_WIDTH = 20f
+private const val MIN_LABEL_WIDTH = 24f
 
 /**
  * One end of a loaded bar, [perSide] from the inside out. Tapping a plate calls [onRemove] with its
@@ -56,7 +57,6 @@ private const val MIN_LABEL_WIDTH = 20f
  */
 @Composable
 fun Barbell(perSide: List<Weight>, unit: WeightUnit, onRemove: (index: Int) -> Unit, modifier: Modifier = Modifier) {
-    val colors = RepForgeTheme.colors
     BoxWithConstraints(modifier) {
         val discs = perSide.map { discFor(it) }
         val room = (maxWidth - SleeveStart - CollarSpace).value.coerceAtLeast(1f)
@@ -77,7 +77,7 @@ fun Barbell(perSide: List<Weight>, unit: WeightUnit, onRemove: (index: Int) -> U
                     onRemove = { onRemove(index) },
                 )
             }
-            if (perSide.isNotEmpty()) Collar(colors.onBlock)
+            if (perSide.isNotEmpty()) Collar(SteelColors.Dark)
         }
     }
 }
@@ -99,7 +99,8 @@ private fun Plate(disc: Disc, label: String, removeLabel: String, width: Dp, onR
             .clip(shape)
             .background(disc.color)
             .then(outline)
-            .clickable(onClickLabel = removeLabel, role = Role.Button, onClick = onRemove),
+            .clickable(role = Role.Button, onClick = onRemove)
+            .semantics { contentDescription = removeLabel },
         contentAlignment = Alignment.Center,
     ) {
         Canvas(Modifier.fillMaxSize()) { drawEdges(isWhite) }
@@ -114,10 +115,11 @@ private fun Plate(disc: Disc, label: String, removeLabel: String, width: Dp, onR
             Text(
                 text = label,
                 modifier = Modifier
+                    .clearAndSetSemantics {}
                     .wrapContentSize(unbounded = true)
                     .rotate(-90f),
                 color = disc.ink,
-                style = MaterialTheme.typography.titleLarge.copy(fontSize = (width.value * 0.42f).coerceAtMost(26f).sp),
+                style = MaterialTheme.typography.titleLarge.copy(fontSize = (width.value * 0.46f).coerceAtMost(26f).sp),
                 maxLines = 1,
             )
         }

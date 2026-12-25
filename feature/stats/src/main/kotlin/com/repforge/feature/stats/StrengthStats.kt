@@ -151,15 +151,17 @@ private fun Tonnage(state: StatsUiState) {
     SectionTitle(stringResource(R.string.stats_tonnage, unitName(state.unit)))
     CardTile {
         val current = state.tonnage.last().second.format(state.unit)
+        val labels = state.tonnage.map { (week, _) -> week.columnLabel() }
+        val spoken = state.tonnage.zip(labels) { (_, weight), label -> "$label ${weight.format(state.unit)}" }
         BarChart(
-            bars = state.tonnage.mapIndexed { index, (week, weight) ->
+            bars = state.tonnage.mapIndexed { index, (_, weight) ->
                 ChartBar(
-                    label = week.columnLabel(),
+                    label = labels[index],
                     value = weight.grams.toFloat().takeIf { it > 0f },
                     isMarked = index == state.tonnage.lastIndex,
                 )
             },
-            contentDescription = stringResource(R.string.stats_tonnage_now, current, unitName(state.unit)),
+            contentDescription = stringResource(R.string.stats_tonnage_values, spoken.joinToString()),
             color = MaterialTheme.colorScheme.primary,
             markedColor = RepForgeTheme.colors.second,
             modifier = Modifier

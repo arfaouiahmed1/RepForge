@@ -34,15 +34,17 @@ internal fun FoodStatsContent(viewModel: StatsViewModel) {
     Average(stats)
     CardTile {
         val locale = LocalLocale.current.platformLocale
+        val bars = stats.days.mapIndexed { index, day ->
+            ChartBar(
+                label = day.date.dayOfWeek.getDisplayName(TextStyle.SHORT, locale),
+                value = day.kcal?.toFloat(),
+                isMarked = index == stats.days.lastIndex,
+            )
+        }
+        val spoken = bars.mapNotNull { bar -> bar.value?.let { "${bar.label} ${it.roundToInt()}" } }.joinToString()
         BarChart(
-            bars = stats.days.mapIndexed { index, day ->
-                ChartBar(
-                    label = day.date.dayOfWeek.getDisplayName(TextStyle.SHORT, locale),
-                    value = day.kcal?.toFloat(),
-                    isMarked = index == stats.days.lastIndex,
-                )
-            },
-            contentDescription = stringResource(R.string.stats_food_chart),
+            bars = bars,
+            contentDescription = stringResource(R.string.stats_food_chart_values, spoken),
             color = MaterialTheme.colorScheme.primary,
             markedColor = RepForgeTheme.colors.second,
             modifier = Modifier

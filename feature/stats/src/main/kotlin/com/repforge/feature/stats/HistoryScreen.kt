@@ -36,6 +36,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -216,7 +218,7 @@ private fun RowScope.DayCell(
             .height(48.dp)
             .clip(RoundedCornerShape(18.dp))
             .border(3.dp, ring, RoundedCornerShape(18.dp))
-            .clickable { onChoose(date) }
+            .clickable(role = Role.Button) { onChoose(date) }
             .semantics {
                 contentDescription = description
                 selected = isChosen
@@ -233,6 +235,7 @@ private fun RowScope.DayCell(
         )
         Text(
             text = date.dayOfMonth.toString(),
+            modifier = Modifier.clearAndSetSemantics {},
             color = RepForgeTheme.colors.onBlock,
             style = MaterialTheme.typography.labelMedium,
         )

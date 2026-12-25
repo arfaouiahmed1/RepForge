@@ -21,6 +21,7 @@ import com.repforge.core.training.TrainingDay
 import com.repforge.core.training.bodyWeightTrend
 import com.repforge.core.training.forecast
 import com.repforge.core.training.strengthHistory
+import com.repforge.core.training.tonnage
 import com.repforge.core.training.trainingGrid
 import com.repforge.core.training.weeksOnPlan
 import java.time.Clock
@@ -36,6 +37,8 @@ data class YouUiState(
     /** Finished inside the grid. */
     val workouts: Int,
     val weeksOnPlan: Int,
+    /** Reps times weight, for everything inside the grid. A strong year is more grams than an Int holds. */
+    val liftedGrams: Long,
     /** The most trained lift first. */
     val bests: List<LiftBest>,
     val bodyWeight: List<BodyWeightPoint>,
@@ -81,11 +84,13 @@ class YouViewModel(
         val today = LocalDate.now(clock)
         val grid = trainingGrid(history, clock.zone, today, GRID_WEEKS)
         val start = grid.first().date.atStartOfDay(clock.zone).toInstant()
+        val shown = history.filter { it.startedAt >= start }
         val trend = bodyWeightTrend(weights, clock.zone)
         return YouUiState(
             grid = grid,
-            workouts = history.count { it.startedAt >= start },
+            workouts = shown.size,
             weeksOnPlan = weeksOnPlan(history, plannedPerWeek, clock.zone, today),
+            liftedGrams = shown.sumOf { it.tonnage().grams.toLong() },
             bests = bests(history),
             bodyWeight = trend,
             bodyForecast = forecast(trend.map { it.date to it.average }, today, FORECAST_WEEKS),

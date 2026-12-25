@@ -22,6 +22,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -187,9 +188,14 @@ private fun ChoiceTile(
             )
             Text(
                 text = name,
-                modifier = Modifier.padding(top = 4.dp, bottom = 10.dp),
-                style = MaterialTheme.typography.labelMedium,
+                modifier = Modifier.padding(start = 6.dp, top = 4.dp, end = 6.dp, bottom = 10.dp),
+                autoSize = TextAutoSize.StepBased(
+                    minFontSize = 9.sp,
+                    maxFontSize = MaterialTheme.typography.labelMedium.fontSize,
+                    stepSize = 1.sp,
+                ),
                 maxLines = 1,
+                style = MaterialTheme.typography.labelMedium,
             )
         }
     }

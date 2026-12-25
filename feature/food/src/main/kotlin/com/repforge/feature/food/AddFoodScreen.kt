@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -88,10 +90,12 @@ fun AddFoodScreen(
             exit = slideOutVertically { it },
         ) {
             chosen?.let { food ->
+                // With the keyboard open there may be less room than the tile needs.
                 PortionTile(
                     food = food,
                     addLabel = stringResource(R.string.food_add),
                     onAdd = { viewModel.log(food, it, onLogged) },
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
                 )
             }
         }

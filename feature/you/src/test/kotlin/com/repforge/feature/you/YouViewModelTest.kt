@@ -134,6 +134,7 @@ class YouViewModelTest {
         val byDate = state.grid.associateBy { it.date }
 
         assertEquals(3, state.workouts)
+        assertEquals(1_062_500L, state.liftedGrams)
         assertEquals(1, byDate.getValue(LocalDate.of(2026, 3, 9)).level)
         assertEquals(0, byDate.getValue(LocalDate.of(2026, 3, 10)).level)
         assertEquals(2, byDate.getValue(LocalDate.of(2026, 3, 11)).level)

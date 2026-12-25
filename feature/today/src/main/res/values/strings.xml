@@ -9,6 +9,7 @@
     <string name="today_day_trained">%1$s, trained</string>
     <string name="today_day_planned">%1$s, workout planned</string>
     <string name="today_day_free">%1$s, no workout planned</string>
+    <string name="today_day_is_today">Today, %1$s</string>
     <string name="today_sets_times_reps">%1$d × %2$d–%3$d</string>
     <string name="today_next_lift">Next %1$s</string>
     <string name="today_step_up">%1$s, one step up</string>

@@ -14,7 +14,6 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -31,6 +30,7 @@ import com.repforge.core.designsystem.component.SectionTitle
 import com.repforge.core.designsystem.component.SegmentedColumn
 import com.repforge.core.designsystem.component.SegmentedRow
 import com.repforge.core.designsystem.component.Stepper
+import com.repforge.core.designsystem.component.SwitchRow
 import com.repforge.core.equipment.unitName
 import com.repforge.core.model.Weight
 import com.repforge.core.model.WeightUnit
@@ -182,13 +182,13 @@ private fun DumbbellsAndCables(state: GymUiState, viewModel: GymViewModel) {
                 )
             },
         )
-        SegmentedRow(
+        SwitchRow(
             index = 2,
             count = 3,
             title = stringResource(R.string.setup_add_on, preset.addOn.text(state.unit)),
+            checked = gym.stackAddOn != null,
+            onCheckedChange = viewModel::setAddOn,
             supporting = stringResource(R.string.setup_add_on_hint),
-            onClick = { viewModel.setAddOn(gym.stackAddOn == null) },
-            trailing = { Switch(checked = gym.stackAddOn != null, onCheckedChange = viewModel::setAddOn) },
         )
     }
 }

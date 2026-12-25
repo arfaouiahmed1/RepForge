@@ -42,9 +42,9 @@ fun Sheet(title: String, onDismiss: () -> Unit, content: @Composable ColumnScope
         ClearNavigationBar()
         Column(
             modifier = Modifier
-                .verticalScroll(rememberScrollState())
                 .imePadding()
                 .navigationBarsPadding()
+                .verticalScroll(rememberScrollState())
                 .padding(start = 18.dp, end = 18.dp, bottom = 18.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {

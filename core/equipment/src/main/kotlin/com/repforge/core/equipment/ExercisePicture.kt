@@ -1,24 +1,40 @@
 package com.repforge.core.equipment
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.unit.dp
+import com.repforge.core.designsystem.theme.RepForgeTheme
 import com.repforge.core.model.EquipmentKind
 import com.repforge.core.model.Gym
 import com.repforge.core.model.PlatePair
 import com.repforge.core.model.Weight
 
-/** A person doing the exercise, or the equipment for one the lifter added. */
+/** A person doing the exercise on a block of [ground], or the equipment for one the lifter added. */
 @Composable
-fun ExercisePicture(exerciseId: String, kind: EquipmentKind, modifier: Modifier = Modifier) {
+fun ExercisePicture(
+    exerciseId: String,
+    kind: EquipmentKind,
+    modifier: Modifier = Modifier,
+    ground: Color = RepForgeTheme.colors.hero,
+) {
     val figure = figureFor(exerciseId)
     if (figure != null) {
-        Image(painter = painterResource(figure), contentDescription = null, modifier = modifier.fillMaxWidth())
+        Figure(figure, ground, modifier.fillMaxWidth())
     } else {
         EquipmentThumbnail(
             kind = kind,
@@ -31,6 +47,31 @@ fun ExercisePicture(exerciseId: String, kind: EquipmentKind, modifier: Modifier 
                 .padding(vertical = 12.dp),
         )
     }
+}
+
+/** [ExercisePicture] for the end of a list row. */
+@Composable
+fun ExerciseThumbnail(exerciseId: String, kind: EquipmentKind, modifier: Modifier = Modifier) {
+    val ground = RepForgeTheme.colors.hero
+    val figure = figureFor(exerciseId)
+    if (figure != null) {
+        Box(
+            modifier = modifier
+                .size(width = 92.dp, height = 60.dp)
+                .background(ground, RoundedCornerShape(16.dp))
+                .padding(horizontal = 4.dp, vertical = 3.dp),
+        ) { Figure(figure, ground, Modifier.fillMaxSize()) }
+    } else {
+        EquipmentThumbnail(kind, sampleWeight(kind), SamplePlates, SampleGym, modifier)
+    }
+}
+
+@Composable
+private fun Figure(@DrawableRes figure: Int, ground: Color, modifier: Modifier = Modifier) {
+    val drawn = ImageVector.vectorResource(figure)
+    val colors = RepForgeTheme.colors
+    val coloured = remember(drawn, colors, ground) { drawn.recoloured(figureColors(colors, ground)) }
+    Image(painter = rememberVectorPainter(coloured), contentDescription = null, modifier = modifier)
 }
 
 private fun figureFor(exerciseId: String): Int? = when (exerciseId) {

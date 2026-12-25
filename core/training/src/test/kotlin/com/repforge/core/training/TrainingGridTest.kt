@@ -39,6 +39,11 @@ class TrainingGridTest {
     }
 
     @Test
+    fun theOnlyWorkoutIsBright() {
+        assertEquals(TOP_TRAINING_LEVEL, grid(trained("2026-03-11", 60.0)).getValue("2026-03-11").level)
+    }
+
+    @Test
     fun aBestBeatsAnEarlierRecordEvenOneOutsideTheGrid() {
         val days = grid(trained("2026-01-05", 100.0), trained("2026-03-09", 90.0), trained("2026-03-16", 102.5))
 

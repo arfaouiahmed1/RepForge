@@ -13,6 +13,7 @@
     <string name="stats_from_set">From %1$s %2$s × %3$d</string>
     <string name="stats_more_workouts">A chart appears after three workouts with this lift.</string>
     <string name="stats_tonnage">Lifted per week, %1$s</string>
+    <string name="stats_tonnage_values">Lifted per week: %1$s</string>
     <string name="stats_tonnage_now">%1$s %2$s this week</string>
     <string name="stats_muscles">Sets per muscle this week</string>
     <string name="stats_muscles_hint">A lift counts one set for its main muscle and half for each helper.</string>
@@ -21,6 +22,7 @@
     <string name="stats_food_average_target">kcal a day, target %1$d</string>
     <string name="stats_food_average_days">From finished days with something logged</string>
     <string name="stats_food_only_today">Only today is logged so far. The average starts tomorrow.</string>
+    <string name="stats_food_chart_values">Calories per day: %1$s</string>
     <string name="stats_food_chart">Calories over the last seven days</string>
     <string name="stats_protein">Protein</string>
     <string name="stats_protein_days">Days on target</string>

@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 import com.repforge.core.designsystem.theme.RepForgeTheme
@@ -27,6 +28,7 @@ fun BigNumber(
         style = numberStyle(maxSize, RepForgeTheme.typeWidth).copy(color = color, textAlign = textAlign),
         maxLines = 1,
         softWrap = false,
-        autoSize = TextAutoSize.StepBased(minFontSize = 24.sp, maxFontSize = maxSize, stepSize = 2.sp),
+        overflow = TextOverflow.Ellipsis,
+        autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = maxSize, stepSize = 2.sp),
     )
 }

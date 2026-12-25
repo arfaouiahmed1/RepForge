@@ -29,12 +29,9 @@ import com.repforge.core.designsystem.component.ScreenPadding
 import com.repforge.core.designsystem.component.SearchField
 import com.repforge.core.designsystem.component.SegmentedRow
 import com.repforge.core.designsystem.icon.RepForgeIcons
-import com.repforge.core.equipment.EquipmentThumbnail
-import com.repforge.core.equipment.SampleGym
-import com.repforge.core.equipment.SamplePlates
+import com.repforge.core.equipment.ExerciseThumbnail
 import com.repforge.core.equipment.kindName
 import com.repforge.core.equipment.muscleName
-import com.repforge.core.equipment.sampleWeight
 import com.repforge.core.model.EquipmentKind
 import com.repforge.core.model.Exercise
 
@@ -117,13 +114,6 @@ private fun ExerciseRow(index: Int, count: Int, exercise: Exercise, isPlanned: B
         title = exercise.name,
         supporting = if (isPlanned) stringResource(R.string.library_on_this_day, muscle) else muscle,
         onClick = onClick,
-        trailing = {
-            EquipmentThumbnail(
-                kind = exercise.kind,
-                weight = sampleWeight(exercise.kind),
-                perSide = SamplePlates,
-                gym = SampleGym,
-            )
-        },
+        trailing = { ExerciseThumbnail(exercise.id, exercise.kind) },
     )
 }

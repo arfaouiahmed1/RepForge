@@ -6,6 +6,8 @@
     <string name="you_grid_empty">Your training days fill this in, one square at a time.</string>
     <string name="you_on_plan">Weeks on plan</string>
     <string name="you_on_plan_help">Weeks in a row with every planned workout done. This week joins once it is complete.</string>
+    <string name="you_lifted">Lifted, %1$s</string>
+    <string name="you_lifted_help">The weight of every rep in the last %1$d weeks, added up.</string>
     <string name="you_body_weight">Body weight</string>
     <string name="you_body_help">The line is your seven-day average, so one salty dinner is not a trend. The dashed part continues it from your last four months.</string>
     <string name="you_no_weight">Not logged yet</string>

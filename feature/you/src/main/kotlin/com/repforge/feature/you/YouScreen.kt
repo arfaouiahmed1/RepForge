@@ -23,8 +23,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.repforge.core.designsystem.component.BigNumber
@@ -45,7 +49,9 @@ import com.repforge.core.equipment.forecastText
 import com.repforge.core.equipment.formatEstimate
 import com.repforge.core.equipment.unitName
 import com.repforge.core.model.BodyWeightEntry
+import com.repforge.core.model.WeightUnit
 import com.repforge.core.model.format
+import java.text.NumberFormat
 
 private const val FEWEST_CHART_POINTS = 3
 
@@ -78,7 +84,7 @@ fun YouScreen(
             RoundIconButton(RepForgeIcons.Tune, stringResource(R.string.you_open_settings), onClick = onOpenSettings)
         }
         GridTile(state)
-        OnPlanTile(state.weeksOnPlan)
+        Totals(state)
         BodyWeightTile(state, onLog = { isLogging = true }, onRemoveLast = viewModel::removeBodyWeight)
         if (state.bests.isNotEmpty()) Bests(state, onOpenExercise)
     }
@@ -106,16 +112,40 @@ private fun GridTile(state: YouUiState) {
 }
 
 @Composable
-private fun OnPlanTile(weeks: Int) {
-    Tile(color = RepForgeTheme.colors.accent, modifier = Modifier.fillMaxWidth()) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.weight(1f)) {
-                Titled(stringResource(R.string.you_on_plan), stringResource(R.string.you_on_plan_help))
-            }
-            BigNumber(text = weeks.toString(), maxSize = 96.sp)
-        }
+private fun Totals(state: YouUiState) {
+    val colors = RepForgeTheme.colors
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Total(
+            title = stringResource(R.string.you_on_plan),
+            help = stringResource(R.string.you_on_plan_help),
+            value = state.weeksOnPlan.toString(),
+            color = colors.accent,
+            modifier = Modifier.weight(1f),
+        )
+        Total(
+            title = stringResource(R.string.you_lifted, unitName(state.unit)),
+            help = stringResource(R.string.you_lifted_help, YouViewModel.GRID_WEEKS),
+            value = formatTotal(state.liftedGrams, state.unit),
+            color = colors.second,
+            modifier = Modifier.weight(1.5f),
+        )
     }
 }
+
+@Composable
+private fun Total(title: String, help: String, value: String, color: Color, modifier: Modifier = Modifier) {
+    // Grows with the text size, so both tiles stay equally high.
+    val height = with(LocalDensity.current) { 150.sp.toDp() }
+    Tile(color = color, modifier = modifier.height(height)) {
+        Titled(title, help, MaterialTheme.typography.titleSmall)
+        BigNumber(text = value, maxSize = 84.sp, modifier = Modifier.weight(1f))
+    }
+}
+
+/** Whole units with the reader's separators, as in 48,250. */
+@Composable
+private fun formatTotal(grams: Long, unit: WeightUnit): String =
+    NumberFormat.getIntegerInstance(LocalLocale.current.platformLocale).format(grams / unit.grams)
 
 @Composable
 private fun BodyWeightTile(state: YouUiState, onLog: () -> Unit, onRemoveLast: (BodyWeightEntry) -> Unit) {
@@ -207,9 +237,9 @@ private fun Bests(state: YouUiState, onOpenExercise: (String) -> Unit) {
 }
 
 @Composable
-private fun Titled(title: String, help: String) {
+private fun Titled(title: String, help: String, style: TextStyle = MaterialTheme.typography.titleLarge) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(text = title, modifier = Modifier.weight(1f, fill = false), style = MaterialTheme.typography.titleLarge)
+        Text(text = title, modifier = Modifier.weight(1f, fill = false), style = style)
         HelpButton(topic = title, text = help)
     }
 }

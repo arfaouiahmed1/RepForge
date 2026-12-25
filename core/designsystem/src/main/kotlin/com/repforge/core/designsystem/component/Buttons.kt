@@ -1,6 +1,8 @@
 package com.repforge.core.designsystem.component
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -9,6 +11,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroupDefaults
@@ -26,12 +29,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.repforge.core.designsystem.theme.ActionStyle
 
 /** The one large button a screen is about. Its corners tighten under the finger. */
@@ -53,9 +59,15 @@ fun ActionButton(
             .heightIn(min = height),
         enabled = enabled,
         colors = ButtonDefaults.buttonColors(containerColor = containerColor, contentColor = contentColor),
-        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
     ) {
-        Text(text = text, style = ActionStyle, textAlign = TextAlign.Center)
+        Text(
+            text = text,
+            autoSize = TextAutoSize.StepBased(minFontSize = 14.sp, maxFontSize = ActionStyle.fontSize, stepSize = 1.sp),
+            overflow = TextOverflow.Ellipsis,
+            maxLines = 1,
+            style = ActionStyle,
+        )
     }
 }
 
@@ -84,9 +96,9 @@ fun RoundIconButton(
     }
 }
 
-private const val MANY_CHOICES = 5
+private val ChoicePadding = 6.dp
 
-/** Joined buttons where one is selected. */
+/** Joined buttons where one is selected. They go on as many rows as their names need. */
 @Composable
 fun <T> ChoiceRow(
     options: List<T>,
@@ -99,29 +111,44 @@ fun <T> ChoiceRow(
     selectedContainerColor: Color = MaterialTheme.colorScheme.primary,
     selectedContentColor: Color = MaterialTheme.colorScheme.onPrimary,
 ) {
-    ConnectedRow(modifier.selectableGroup()) {
-        options.forEachIndexed { index, option ->
-            ToggleButton(
-                checked = option == selected,
-                onCheckedChange = { onSelect(option) },
-                modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = 48.dp)
-                    .semantics { role = Role.RadioButton },
-                shapes = when (index) {
-                    0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                    options.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                    else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-                },
-                colors = ToggleButtonDefaults.colors(
-                    containerColor = containerColor,
-                    contentColor = contentColor,
-                    checkedContainerColor = selectedContainerColor,
-                    checkedContentColor = selectedContentColor,
-                ),
-                contentPadding = PaddingValues(horizontal = if (options.size < MANY_CHOICES) 6.dp else 2.dp),
-            ) {
-                Text(text = label(option), style = MaterialTheme.typography.labelMedium, maxLines = 1)
+    val names = options.map { label(it) }
+    val style = MaterialTheme.typography.labelMedium
+    val measurer = rememberTextMeasurer()
+    val colors = ToggleButtonDefaults.colors(
+        containerColor = containerColor,
+        contentColor = contentColor,
+        checkedContainerColor = selectedContainerColor,
+        checkedContentColor = selectedContentColor,
+    )
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        val widest = names.maxOf { measurer.measure(it, style, maxLines = 1).size.width }
+        val slot = with(LocalDensity.current) { widest.toDp() } + ChoicePadding * 2
+        val gap = ButtonGroupDefaults.ConnectedSpaceBetween
+        val perRow = ((maxWidth + gap) / (slot + gap)).toInt().coerceIn(1, options.size)
+        val rows = (options.size + perRow - 1) / perRow
+        Column(modifier = Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(gap)) {
+            options.indices.chunked((options.size + rows - 1) / rows).forEach { row ->
+                ConnectedRow {
+                    row.forEach { index ->
+                        ToggleButton(
+                            checked = options[index] == selected,
+                            onCheckedChange = { onSelect(options[index]) },
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 48.dp)
+                                .semantics { role = Role.RadioButton },
+                            shapes = when (index) {
+                                row.first() -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                                row.last() -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                                else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                            },
+                            colors = colors,
+                            contentPadding = PaddingValues(horizontal = 2.dp),
+                        ) {
+                            Text(text = names[index], style = style, maxLines = 1)
+                        }
+                    }
+                }
             }
         }
     }
@@ -173,7 +200,7 @@ fun ActionRow(
 }
 
 @Composable
-private fun ConnectedRow(modifier: Modifier, content: @Composable RowScope.() -> Unit) {
+private fun ConnectedRow(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
     Row(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),

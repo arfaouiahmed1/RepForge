@@ -3,10 +3,12 @@ package com.repforge.feature.food
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -23,6 +25,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -31,6 +34,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.repforge.core.designsystem.component.ActionButton
 import com.repforge.core.designsystem.component.RoundIconButton
 import com.repforge.core.designsystem.component.Sheet
@@ -65,14 +69,7 @@ internal fun PortionTile(
             Text(text = food.name, style = MaterialTheme.typography.titleLarge)
             food.brand?.let { Text(it) }
             Text(text = macrosText(nutrients), style = MaterialTheme.typography.bodyMedium)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = kcalText(nutrients.kcal),
-                    modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.headlineMedium,
-                )
-                GramsField(text, onChange = { text = it })
-            }
+            KcalAndGrams(nutrients.kcal, text, onChange = { text = it })
             if (food.source == FoodSource.OpenFoodFacts) {
                 Text(stringResource(R.string.food_from_off), style = MaterialTheme.typography.bodySmall)
             }
@@ -93,9 +90,22 @@ internal fun PortionTile(
     }
 }
 
+/** On one line, or on two where that is too narrow. */
+@Composable
+private fun KcalAndGrams(kcal: Double?, grams: String, onChange: (String) -> Unit) {
+    FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(text = kcalText(kcal), style = MaterialTheme.typography.headlineMedium)
+        GramsField(grams, onChange)
+    }
+}
+
 /** Minus, a weight that can also be typed, plus. */
 @Composable
-internal fun GramsField(text: String, onChange: (String) -> Unit, modifier: Modifier = Modifier) {
+private fun GramsField(text: String, onChange: (String) -> Unit, modifier: Modifier = Modifier) {
     val focus = LocalFocusManager.current
     val label = stringResource(R.string.food_weight)
     val grams = text.toIntOrNull() ?: 0
@@ -115,9 +125,11 @@ internal fun GramsField(text: String, onChange: (String) -> Unit, modifier: Modi
             value = text,
             onValueChange = { typed -> onChange(typed.filter { it in '0'..'9' }.take(MAX_DIGITS)) },
             modifier = Modifier
-                .width(64.dp)
+                // Wide enough for four digits at every text size.
+                .width(with(LocalDensity.current) { 72.sp.toDp() })
                 .background(ink.copy(alpha = 0.08f), RoundedCornerShape(14.dp))
-                .padding(vertical = 10.dp)
+                .heightIn(min = 48.dp)
+                .wrapContentHeight()
                 .semantics { contentDescription = label },
             textStyle = MaterialTheme.typography.titleLarge.copy(color = ink, textAlign = TextAlign.Center),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
@@ -140,14 +152,7 @@ internal fun EntrySheet(entry: MealEntry, onSave: (Int) -> Unit, onRemove: () ->
     val grams = text.toIntOrNull() ?: 0
     val nutrients = entry.nutrients.rescaled(from = entry.grams, to = grams)
     Sheet(title = entry.name, onDismiss = onDismiss) { close ->
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = kcalText(nutrients.kcal),
-                modifier = Modifier.weight(1f),
-                style = MaterialTheme.typography.headlineMedium,
-            )
-            GramsField(text, onChange = { text = it })
-        }
+        KcalAndGrams(nutrients.kcal, text, onChange = { text = it })
         Text(macrosText(nutrients))
         ActionButton(
             text = stringResource(R.string.food_save),
