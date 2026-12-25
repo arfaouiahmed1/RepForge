@@ -6,6 +6,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Build
 import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -46,8 +47,10 @@ internal fun showOngoing(context: Context, running: Workout?) {
         manager.cancel(NOTIFICATION_ID)
         return
     }
-    val permission = ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS)
-    if (permission != PackageManager.PERMISSION_GRANTED) return
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        val permission = ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS)
+        if (permission != PackageManager.PERMISSION_GRANTED) return
+    }
     manager.createNotificationChannel(
         NotificationChannelCompat.Builder(CHANNEL, NotificationManagerCompat.IMPORTANCE_LOW)
             .setName(context.getString(R.string.ongoing_channel))

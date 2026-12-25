@@ -96,7 +96,7 @@ internal fun AllDoneScreen(training: Training, onFinish: () -> Unit) {
     val colors = RepForgeTheme.colors
     val sets = training.workout.setCount
     BlockScreen(
-        ground = colors.lime,
+        ground = colors.accent,
         ink = colors.onBlock,
         action = stringResource(R.string.finish),
         onAction = onFinish,

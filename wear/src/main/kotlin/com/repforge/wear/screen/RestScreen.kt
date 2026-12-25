@@ -16,6 +16,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -78,13 +79,13 @@ internal fun RestScreen(
             } else {
                 MoveButton(
                     text = stringResource(R.string.less_rest, LESS_SECONDS),
-                    label = stringResource(R.string.less_rest_label, LESS_SECONDS),
+                    label = pluralStringResource(R.plurals.less_rest_label, LESS_SECONDS, LESS_SECONDS),
                     onClick = { onMove(-LESS_SECONDS) },
                 )
                 FittedNumber(clockText(left), modifier = Modifier.weight(1f))
                 MoveButton(
                     text = stringResource(R.string.more_rest, MORE_SECONDS),
-                    label = stringResource(R.string.more_rest_label, MORE_SECONDS),
+                    label = pluralStringResource(R.plurals.more_rest_label, MORE_SECONDS, MORE_SECONDS),
                     onClick = { onMove(MORE_SECONDS) },
                 )
             }

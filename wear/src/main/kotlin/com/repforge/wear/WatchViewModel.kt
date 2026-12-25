@@ -96,14 +96,18 @@ internal class WatchViewModel(private val workouts: WatchWorkouts, val clock: Cl
             nextDay = nextDay,
             otherDays = plan?.days.orEmpty().filter { it.exercises.isNotEmpty() && it.id != nextDay?.id },
             unit = plan?.unit ?: WeightUnit.Kilograms,
-            training = if (plan == null) null else log.running?.let { workout ->
-                val last = workout.newestSet()
-                Training(
-                    workout = workout,
-                    next = nextSet(workout, plan, pickedId, choice),
-                    rest = log.restEndsAt?.let { Rest(last?.second?.completedAt ?: it, it) },
-                    last = last,
-                )
+            training = if (plan == null) {
+                null
+            } else {
+                log.running?.let { workout ->
+                    val last = workout.newestSet()
+                    Training(
+                        workout = workout,
+                        next = nextSet(workout, plan, pickedId, choice),
+                        rest = log.restEndsAt?.let { Rest(last?.second?.completedAt ?: it, it) },
+                        last = last,
+                    )
+                }
             },
             lastFinished = log.lastFinished,
             waiting = log.unsent,

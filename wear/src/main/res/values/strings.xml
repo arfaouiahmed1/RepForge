@@ -33,9 +33,7 @@
     <string name="rest_until">Rest until</string>
     <string name="skip">Skip</string>
     <string name="less_rest">−%1$d</string>
-    <string name="less_rest_label">%1$d seconds less</string>
     <string name="more_rest">+%1$d</string>
-    <string name="more_rest_label">%1$d seconds more</string>
     <string name="next_set">Next: %1$s</string>
     <string name="load_and_reps">%1$s × %2$d</string>
     <string name="load">%1$s %2$s</string>
@@ -44,14 +42,21 @@
     <string name="finish">Finish</string>
     <string name="finish_early">Finish with sets left?</string>
     <string name="discard_title">Nothing logged. Leave this workout?</string>
-    <string name="sets_of">%1$d of %2$d sets</string>
+    <string name="sets_of">Sets: %1$d of %2$d</string>
     <string name="last_set">Last set</string>
     <string name="undo_set">Undo last set</string>
-    <string name="lifted">%1$s lifted</string>
     <string name="to_phone">On its way to your phone</string>
     <string name="kept_here">Kept here until your phone can take it</string>
     <string name="ongoing_channel">Workout under way</string>
 
+    <plurals name="less_rest_label">
+        <item quantity="one">%1$d second less</item>
+        <item quantity="other">%1$d seconds less</item>
+    </plurals>
+    <plurals name="more_rest_label">
+        <item quantity="one">%1$d second more</item>
+        <item quantity="other">%1$d seconds more</item>
+    </plurals>
     <plurals name="reps_unit">
         <item quantity="one">rep</item>
         <item quantity="other">reps</item>

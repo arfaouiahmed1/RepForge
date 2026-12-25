@@ -32,6 +32,7 @@ import com.repforge.core.model.Weight
 import com.repforge.core.model.WeightUnit
 import com.repforge.wear.R
 import com.repforge.wear.Training
+import kotlin.math.abs
 
 internal enum class EditedValue { Weight, Reps, LastReps }
 
@@ -95,7 +96,8 @@ private fun ValueStepper(
     onMore: (() -> Unit)?,
 ) {
     val step: (Int) -> Unit = { direction -> if (direction > 0) onMore?.invoke() else onLess?.invoke() }
-    ScreenScaffold {
+    // The clock would lie across the upper button.
+    ScreenScaffold(timeText = {}) {
         Stepper(
             value = 0,
             onValueChange = step,
@@ -128,7 +130,7 @@ private fun Modifier.stepsWithCrown(onStep: (Int) -> Unit): Modifier {
     var turned by remember { mutableFloatStateOf(0f) }
     return onRotaryScrollEvent { event ->
         turned += event.verticalScrollPixels
-        if (kotlin.math.abs(turned) >= threshold) {
+        if (abs(turned) >= threshold) {
             step(if (turned > 0) 1 else -1)
             haptics.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
             turned = 0f

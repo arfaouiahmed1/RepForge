@@ -1,7 +1,6 @@
 package com.repforge.wear.screen
 
 import androidx.compose.material3.ColorScheme as PhoneColorScheme
-import androidx.compose.material3.MaterialTheme as PhoneTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
@@ -15,8 +14,8 @@ import com.repforge.core.designsystem.theme.RepForgeTheme
 @Composable
 internal fun WatchTheme(content: @Composable () -> Unit) {
     RepForgeTheme(darkTheme = true) {
-        val phoneColors = PhoneTheme.colorScheme
-        val font = PhoneTheme.typography.bodyLarge.fontFamily
+        val phoneColors = RepForgeTheme.scheme
+        val font = RepForgeTheme.typography.bodyLarge.fontFamily
         MaterialTheme(
             colorScheme = remember(phoneColors) { phoneColors.forWatch() },
             typography = remember(font) { if (font == null) Typography() else Typography(defaultFontFamily = font) },
