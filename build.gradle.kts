@@ -20,12 +20,14 @@ extra["appVersionCode"] = versionParts[0] * 10_000 + versionParts[1] * 100 + ver
 spotless {
     kotlin {
         target("**/*.kt")
-        targetExclude("**/build/**")
+        // Skill folders hold third-party sample code, not ours.
+        targetExclude("**/build/**", ".agents/**", ".claude/**")
         ktlint(libs.versions.ktlint.get())
     }
     kotlinGradle {
         target("**/*.gradle.kts")
-        targetExclude("**/build/**")
+        // Skill folders hold third-party sample code, not ours.
+        targetExclude("**/build/**", ".agents/**", ".claude/**")
         ktlint(libs.versions.ktlint.get())
     }
 }
