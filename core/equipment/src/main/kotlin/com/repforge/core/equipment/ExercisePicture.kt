@@ -13,7 +13,7 @@ import com.repforge.core.model.Gym
 import com.repforge.core.model.PlatePair
 import com.repforge.core.model.Weight
 
-/** A person doing the exercise, or its equipment while nobody has drawn that yet. */
+/** A person doing the exercise, or the equipment for one the lifter added. */
 @Composable
 fun ExercisePicture(exerciseId: String, kind: EquipmentKind, modifier: Modifier = Modifier) {
     val figure = figureFor(exerciseId)
@@ -35,6 +35,15 @@ fun ExercisePicture(exerciseId: String, kind: EquipmentKind, modifier: Modifier 
 
 private fun figureFor(exerciseId: String): Int? = when (exerciseId) {
     "bench" -> R.drawable.figure_bench_press
+    "ohp" -> R.drawable.figure_overhead_press
+    "incline" -> R.drawable.figure_incline_press
+    "raise" -> R.drawable.figure_lateral_raise
+    "push" -> R.drawable.figure_triceps_pushdown
+    "dead" -> R.drawable.figure_deadlift
+    "pullup" -> R.drawable.figure_pull_up
+    "curl" -> R.drawable.figure_dumbbell_curl
+    "squat" -> R.drawable.figure_back_squat
+    "legcurl" -> R.drawable.figure_leg_curl
     else -> null
 }
 
