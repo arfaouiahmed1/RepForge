@@ -1,0 +1,38 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>RepForge: every screen</title><style>STYLE
+body{font-family:Flex,sans-serif;font-size:15px;line-height:1.35;color:var(--foreground,#1c1c1c);overflow-x:hidden}
+section{margin:0 0 40px}h2{font-size:24px;font-weight:800;margin:0 0 4px}.note{max-width:62ch;margin:0 0 18px;opacity:.85}
+.pair{display:flex;flex-wrap:wrap;gap:26px 24px;justify-content:center;padding:7px 0}figure{margin:0}figcaption{font-weight:650;margin:0 0 14px 8px}.wear{display:flex;gap:40px;justify-content:center;flex-wrap:wrap;padding:14px}
+</style></head><body><p class="note">Every phone is live and they share one log: change something in one and the others follow. Lifts, food and body numbers are sample data. Sound is on.</p><div id="all"></div>
+<section><h2>On the wrist</h2><p class="note">The watch runs the same set and rest colours, so you can leave the phone on the bench.</p><div class="wear" id="wear"></div></section>
+<script>SCRIPT</script><script>
+const G = [
+ ['Load the weight', 'The equipment follows the exercise. Tap plates on and off the bar, step through dumbbells, or move the pin. Each one has its own metal sound.', [['lift', 'Barbell', {}], ['lift', 'Cable stack', { ex: 'push' }], ['lift', 'Dumbbells', { ex: 'incline' }], ['lift', 'Pull-up with a belt', { ex: 'pullup' }]]],
+ ['Lift and rest', 'Orange means lift, blue means rest. The colour drains as the time runs out.', [['go', 'During the set', {}], ['rest', 'Rest', {}], ['record', 'New best', {}], ['summary', 'Finished', {}]]],
+ ['Today and training', 'What to do now, the weekly plan, every lift, and how to do it.', [['today', 'Today', {}], ['train', 'Train', {}], ['library', 'All lifts', {}], ['detail', 'One lift', { ex: 'bench', from: 'library' }], ['history', 'Past workouts', {}]]],
+ ['Food', 'Search or scan, adjust the grams, done.', [['food', 'Food today', {}], ['add', 'Add food', { meal: 'Dinner', f: 7, g: 150 }], ['scan', 'Scan', {}]]],
+ ['Stats', 'Strength, body and food. Tap a point on a chart to read it.', [['stats', 'Strength', {}], ['stats', 'Body', { tab: 'Body' }], ['stats', 'Food', { tab: 'Food' }]]],
+ ['First run and settings', 'No account. You tell it which plates you own, and it only asks for weights you can load.', [['welcome', 'Welcome', {}], ['setup', 'Goal', {}], ['equip', 'Your gym', {}], ['settings', 'Settings', {}]]],
+ ['Outside the app', 'Widgets and a rest countdown on the lock screen.', [['home', 'Home screen widgets', {}], ['lock', 'Lock screen', {}]]],
+];
+const only = new URLSearchParams(location.hash.slice(1)).get('g');
+G.forEach(([t, d, l], i) => { if (only != null && +only !== i) return; const s = document.createElement('section'); s.innerHTML = `<h2>${t}</h2><p class="note">${d}</p><div class="pair"></div>`; all.append(s); l.forEach(([scr, cap, o]) => { const f = document.createElement('figure'); f.innerHTML = `<figcaption>${cap}</figcaption><div></div>`; s.lastChild.append(f); mount(f.lastChild, scr, { ...o }); }); });
+document.addEventListener('click', e => { const p = phones.find(p => p.el.contains(e.target)); if (p) p.touched = true; }, true);
+wear.innerHTML = `<div class="watch" style="background:#FF5A1F;color:#1E0700;text-align:center"><b style="display:block;padding-top:24px">Set 2 of 4</b><div class="big" style="font-size:104px;font-stretch:46%;margin:12px 0 4px">82.5</div><b style="font-size:18px">kg × 6</b><div style="position:absolute;inset:auto 0 0;height:50px;background:#1E0700;color:#FF9A73;font-size:22px;font-weight:850;padding-top:10px;border-radius:50% 50% 0 0/24px 24px 0 0">Done</div></div><div class="watch" style="background:#58ABFF;color:#001B3A;text-align:center"><b style="display:block;padding-top:28px">Rest</b><div class="big" data-clock style="font-size:104px;font-stretch:46%;margin:14px 0 10px"></div><b>Next: 82.5 kg × 6</b></div>`;
+document.querySelectorAll('.watch').forEach(tick);
+if (location.hash.includes('dark')) { S.dark = true; drawAll(); }
+if (location.hash.includes('test')) {
+  const bad = []; let clicks = 0; window.onerror = m => { bad.push(m); };
+  phones.length = 1; const part = +new URLSearchParams(location.hash.slice(1)).get('part'); const P = phones[0], acts = new Set();
+  HTMLAnchorElement.prototype.click = () => {};
+  const cases = [...['bench', 'push', 'incline', 'pullup'].flatMap(ex => Object.keys(SCR).map(scr => ({ scr, ex }))), { scr: 'stats', tab: 'Strength' }, { scr: 'stats', tab: 'Body' }, { scr: 'library', pick: 'swap', ex: 'bench' }, { scr: 'library', pick: 'Legs' }, ...['note', 'backup', 'wipe'].map(sheet => ({ scr: 'settings', sheet }))];
+  for (const c of cases.filter((_, i) => i % 4 === part)) for (let i = 0; i < 90; i++) {
+    const scr = c.scr; Object.assign(P, { ex: 'bench', same: false, sheet: null, meal: 'Dinner', f: scr === 'add' ? 7 : null, g: 150, pick: null, d: 20, tab: 'Food', kind: '', q: '' }, c); draw(P);
+    const b = P.el.querySelectorAll('[data-act]')[i]; if (!b) break;
+    const from = scr + ':' + b.dataset.act + ':' + b.dataset.v; try { b.dispatchEvent(new MouseEvent('click', { bubbles: true })); clicks++; acts.add(b.dataset.act); } catch (e) { bad.push(from + ' ' + e.message); }
+    if (/NaN|undefined|null/.test(P.el.innerText)) bad.push(from + ' bad text');
+    S.plan = { Push: ['bench', 'ohp', 'incline', 'raise', 'push'], Pull: ['dead', 'pullup', 'curl'], Legs: ['squat', 'legcurl'] }; X.forEach(e => e.day = Object.keys(S.plan).find(k => S.plan[k].includes(e.id)));
+  }
+  phones.forEach(p => { p.el.querySelectorAll('button').forEach(b => { if (b.offsetHeight < 44 && !b.closest('svg')) bad.push('small target ' + p.scr + ' ' + (b.innerText || b.ariaLabel) + ' ' + b.offsetHeight); }); });
+  document.title = 'x'; document.body.innerHTML = `<pre>RESULT clicks ${clicks}, actions: ${[...acts].join(' ')}\n${[...new Set(bad)].slice(0, 40).join('\n')}\nEND</pre>`;
+}
+</script></body></html>
