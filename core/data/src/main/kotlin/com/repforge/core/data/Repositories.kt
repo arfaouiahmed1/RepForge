@@ -2,17 +2,31 @@ package com.repforge.core.data
 
 import com.repforge.core.model.BodyWeightEntry
 import com.repforge.core.model.Exercise
+import com.repforge.core.model.Food
+import com.repforge.core.model.FoodTarget
 import com.repforge.core.model.Gym
+import com.repforge.core.model.Meal
+import com.repforge.core.model.MealEntry
 import com.repforge.core.model.PlanDay
 import com.repforge.core.model.PlannedExercise
 import com.repforge.core.model.Settings
 import com.repforge.core.model.Weight
 import com.repforge.core.model.Workout
 import com.repforge.core.model.WorkoutSet
+import java.io.InputStream
+import java.io.OutputStream
+import java.time.DayOfWeek
+import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
 
 interface ExerciseRepository {
     val exercises: Flow<List<Exercise>>
+
+    /** Adds one of the lifter's own exercises, or replaces the one with the same id. */
+    suspend fun save(exercise: Exercise)
+
+    /** Hides an own exercise. Plans lose it; logged workouts keep it. */
+    suspend fun delete(exerciseId: String)
 }
 
 interface GymRepository {
@@ -31,6 +45,14 @@ interface PlanRepository {
     suspend fun remove(plannedExerciseId: String)
 
     suspend fun reorder(dayId: String, plannedExerciseIds: List<String>)
+
+    /** Adds an empty day at the end and returns its id. */
+    suspend fun addDay(name: String, weekday: DayOfWeek?): String
+
+    suspend fun updateDay(dayId: String, name: String, weekday: DayOfWeek?)
+
+    /** Also removes the day's exercises. Logged workouts stay. */
+    suspend fun removeDay(dayId: String)
 }
 
 /** Every write is saved before it returns, so a workout survives the app being killed. */
@@ -58,6 +80,9 @@ interface WorkoutRepository {
 
     /** Deletes the workout in progress and its sets. */
     suspend fun discard(workoutId: String)
+
+    /** Deletes a finished workout and its sets. */
+    suspend fun delete(workoutId: String)
 }
 
 interface BodyWeightRepository {
@@ -65,12 +90,70 @@ interface BodyWeightRepository {
     val entries: Flow<List<BodyWeightEntry>>
 
     suspend fun log(weight: Weight)
+
+    suspend fun remove(entryId: String)
 }
 
 interface SettingsRepository {
     val settings: Flow<Settings>
 
     suspend fun update(transform: (Settings) -> Settings)
+}
+
+interface FoodDiaryRepository {
+    fun entries(from: LocalDate, to: LocalDate): Flow<List<MealEntry>>
+
+    /** Different foods logged lately, newest first, at most [limit]. */
+    fun recent(limit: Int): Flow<List<Food>>
+
+    val ownFoods: Flow<List<Food>>
+
+    /** The target in force today, or null until one is set. */
+    val target: Flow<FoodTarget?>
+
+    /** Every target, oldest first, to compare past days with what applied then. */
+    val targets: Flow<List<FoodTarget>>
+
+    /** Copies the food's numbers for [grams] into a new entry. */
+    suspend fun log(date: LocalDate, meal: Meal, food: Food, grams: Int)
+
+    suspend fun setGrams(entryId: String, grams: Int)
+
+    suspend fun remove(entryId: String)
+
+    /** Copies every entry of [meal] from one day to another. */
+    suspend fun copyMeal(meal: Meal, from: LocalDate, to: LocalDate)
+
+    suspend fun saveOwnFood(food: Food)
+
+    suspend fun deleteOwnFood(foodId: String)
+
+    /** Replaces the target of the same first day, if there is one. */
+    suspend fun setTarget(target: FoodTarget)
+}
+
+sealed interface RestoreResult {
+    data class Restored(val workouts: Int) : RestoreResult
+
+    /** Not a RepForge backup, or damaged. Nothing was changed. */
+    data object Unreadable : RestoreResult
+
+    /** Written by a newer version of the app. Nothing was changed. */
+    data object TooNew : RestoreResult
+}
+
+interface BackupRepository {
+    /** Everything typed or logged, and the settings, as one JSON document. Does not close [output]. */
+    suspend fun export(output: OutputStream)
+
+    /** Finished sets, one per row, for spreadsheets. */
+    suspend fun exportCsv(output: OutputStream)
+
+    /** Replaces everything. The whole file is checked before anything changes, and it is all or nothing. */
+    suspend fun restore(input: InputStream): RestoreResult
+
+    /** Removes all records and settings, and leaves the app as on a first start. */
+    suspend fun deleteEverything()
 }
 
 class Repositories(
@@ -80,4 +163,6 @@ class Repositories(
     val workouts: WorkoutRepository,
     val bodyWeight: BodyWeightRepository,
     val settings: SettingsRepository,
+    val foodDiary: FoodDiaryRepository,
+    val backup: BackupRepository,
 )

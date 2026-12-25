@@ -200,3 +200,53 @@ data class BodyMeasureRow(
         const val WEIGHT = "weight"
     }
 }
+
+/** Nutrients are per 100 g; null means the source does not say. */
+@Entity(tableName = "food_custom")
+data class FoodCustomRow(
+    @PrimaryKey val id: String,
+    val name: String,
+    val brand: String?,
+    val kcal: Double?,
+    val protein: Double?,
+    val carbs: Double?,
+    val fat: Double?,
+    @ColumnInfo(name = "serving_grams") val servingGrams: Int?,
+    @ColumnInfo(name = "updated_at") val updatedAt: Long,
+    @ColumnInfo(name = "deleted_at") val deletedAt: Long?,
+)
+
+/** The food is copied here, per 100 g, so that correcting a food leaves logged days alone. */
+@Entity(tableName = "meal_entry", indices = [Index("date"), Index("source", "food_id")])
+data class MealEntryRow(
+    @PrimaryKey val id: String,
+    /** ISO local date. */
+    val date: String,
+    val meal: String,
+    @ColumnInfo(name = "food_id") val foodId: String,
+    val source: String,
+    val name: String,
+    val brand: String?,
+    val grams: Int,
+    @ColumnInfo(name = "kcal_per_100g") val kcalPer100g: Double?,
+    @ColumnInfo(name = "protein_per_100g") val proteinPer100g: Double?,
+    @ColumnInfo(name = "carbs_per_100g") val carbsPer100g: Double?,
+    @ColumnInfo(name = "fat_per_100g") val fatPer100g: Double?,
+    @ColumnInfo(name = "serving_grams") val servingGrams: Int?,
+    @ColumnInfo(name = "logged_at") val loggedAt: Long,
+    @ColumnInfo(name = "updated_at") val updatedAt: Long,
+    @ColumnInfo(name = "deleted_at") val deletedAt: Long?,
+)
+
+@Entity(tableName = "food_target", indices = [Index("valid_from", unique = true)])
+data class FoodTargetRow(
+    @PrimaryKey val id: String,
+    /** ISO local date of the first day it applies to. */
+    @ColumnInfo(name = "valid_from") val validFrom: String,
+    val kcal: Int,
+    val protein: Int,
+    val carbs: Int,
+    val fat: Int,
+    @ColumnInfo(name = "updated_at") val updatedAt: Long,
+    @ColumnInfo(name = "deleted_at") val deletedAt: Long?,
+)

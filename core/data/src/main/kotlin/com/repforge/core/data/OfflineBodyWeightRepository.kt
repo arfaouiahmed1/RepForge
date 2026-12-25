@@ -31,4 +31,8 @@ internal class OfflineBodyWeightRepository(database: UserDatabase, private val c
             ),
         )
     }
+
+    override suspend fun remove(entryId: String) {
+        dao.delete(entryId, clock.millis())
+    }
 }

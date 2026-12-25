@@ -15,6 +15,26 @@ interface ExerciseDao {
 
     @Query("SELECT * FROM exercise_muscle WHERE deleted_at IS NULL")
     suspend fun muscles(): List<ExerciseMuscleRow>
+
+    @Query("SELECT * FROM exercise WHERE id = :id")
+    suspend fun exerciseIncludingDeleted(id: String): ExerciseRow?
+
+    @Upsert
+    suspend fun upsert(exercise: ExerciseRow)
+
+    @Upsert
+    suspend fun upsertMuscles(muscles: List<ExerciseMuscleRow>)
+
+    @Query(
+        """
+        UPDATE exercise_muscle SET deleted_at = :now, updated_at = :now
+        WHERE exercise_id = :exerciseId AND deleted_at IS NULL
+        """,
+    )
+    suspend fun deleteMuscles(exerciseId: String, now: Long)
+
+    @Query("UPDATE exercise SET deleted_at = :now, updated_at = :now WHERE id = :id AND deleted_at IS NULL")
+    suspend fun delete(id: String, now: Long)
 }
 
 @Dao
@@ -66,6 +86,34 @@ interface PlanDao {
 
     @Query("UPDATE plan_exercise SET deleted_at = :now, updated_at = :now WHERE id = :id AND deleted_at IS NULL")
     suspend fun delete(id: String, now: Long)
+
+    @Query(
+        """
+        UPDATE plan_exercise SET deleted_at = :now, updated_at = :now
+        WHERE exercise_id = :exerciseId AND deleted_at IS NULL
+        """,
+    )
+    suspend fun deleteUsesOf(exerciseId: String, now: Long)
+
+    @Query("SELECT MAX(position) FROM plan_day")
+    suspend fun lastDayPosition(): Int?
+
+    @Upsert
+    suspend fun upsertDay(day: PlanDayRow)
+
+    @Query(
+        """
+        UPDATE plan_day SET name = :name, weekday = :weekday, updated_at = :now
+        WHERE id = :id AND deleted_at IS NULL
+        """,
+    )
+    suspend fun updateDay(id: String, name: String, weekday: Int?, now: Long)
+
+    @Query("UPDATE plan_day SET deleted_at = :now, updated_at = :now WHERE id = :id AND deleted_at IS NULL")
+    suspend fun deleteDay(id: String, now: Long)
+
+    @Query("UPDATE plan_exercise SET deleted_at = :now, updated_at = :now WHERE day_id = :dayId AND deleted_at IS NULL")
+    suspend fun deleteExercisesOf(dayId: String, now: Long)
 }
 
 @Dao
@@ -178,6 +226,36 @@ interface WorkoutDao {
         """,
     )
     suspend fun discardWorkout(workoutId: String, now: Long)
+
+    @Query(
+        """
+        UPDATE workout_set SET deleted_at = :now, updated_at = :now
+        WHERE deleted_at IS NULL AND workout_exercise_id IN (
+            SELECT e.id FROM workout_exercise AS e
+            JOIN workout AS w ON w.id = e.workout_id
+            WHERE w.id = :workoutId AND w.ended_at IS NOT NULL
+        )
+        """,
+    )
+    suspend fun deleteFinishedSets(workoutId: String, now: Long)
+
+    @Query(
+        """
+        UPDATE workout_exercise SET deleted_at = :now, updated_at = :now
+        WHERE deleted_at IS NULL AND workout_id IN (
+            SELECT id FROM workout WHERE id = :workoutId AND ended_at IS NOT NULL
+        )
+        """,
+    )
+    suspend fun deleteFinishedLifts(workoutId: String, now: Long)
+
+    @Query(
+        """
+        UPDATE workout SET deleted_at = :now, updated_at = :now
+        WHERE id = :workoutId AND ended_at IS NOT NULL AND deleted_at IS NULL
+        """,
+    )
+    suspend fun deleteFinishedWorkout(workoutId: String, now: Long)
 }
 
 @Dao
@@ -190,4 +268,66 @@ interface BodyMeasureDao {
 
     @Upsert
     suspend fun upsert(measure: BodyMeasureRow)
+
+    @Query("UPDATE body_measure SET deleted_at = :now, updated_at = :now WHERE id = :id AND deleted_at IS NULL")
+    suspend fun delete(id: String, now: Long)
+}
+
+@Dao
+interface FoodDao {
+    @Query(
+        """
+        SELECT * FROM meal_entry WHERE date BETWEEN :from AND :to AND deleted_at IS NULL
+        ORDER BY date, logged_at, rowid
+        """,
+    )
+    suspend fun entries(from: String, to: String): List<MealEntryRow>
+
+    @Query(
+        """
+        SELECT * FROM meal_entry WHERE date = :date AND meal = :meal AND deleted_at IS NULL
+        ORDER BY logged_at, rowid
+        """,
+    )
+    suspend fun entriesOf(date: String, meal: String): List<MealEntryRow>
+
+    @Query("SELECT * FROM meal_entry WHERE id = :id AND deleted_at IS NULL")
+    suspend fun entry(id: String): MealEntryRow?
+
+    // With a single MAX, SQLite takes the other columns of a group from the row that holds it.
+    @Query(
+        """
+        SELECT * FROM meal_entry WHERE id IN (
+            SELECT id FROM (
+                SELECT id, MAX(logged_at) FROM meal_entry WHERE deleted_at IS NULL GROUP BY source, food_id
+            )
+        )
+        ORDER BY logged_at DESC, rowid DESC LIMIT :limit
+        """,
+    )
+    suspend fun recent(limit: Int): List<MealEntryRow>
+
+    @Upsert
+    suspend fun upsertEntries(entries: List<MealEntryRow>)
+
+    @Query("UPDATE meal_entry SET deleted_at = :now, updated_at = :now WHERE id = :id AND deleted_at IS NULL")
+    suspend fun deleteEntry(id: String, now: Long)
+
+    @Query("SELECT * FROM food_custom WHERE deleted_at IS NULL ORDER BY name, id")
+    suspend fun ownFoods(): List<FoodCustomRow>
+
+    @Upsert
+    suspend fun upsertOwnFood(food: FoodCustomRow)
+
+    @Query("UPDATE food_custom SET deleted_at = :now, updated_at = :now WHERE id = :id AND deleted_at IS NULL")
+    suspend fun deleteOwnFood(id: String, now: Long)
+
+    @Query("SELECT * FROM food_target WHERE deleted_at IS NULL ORDER BY valid_from")
+    suspend fun targets(): List<FoodTargetRow>
+
+    @Query("SELECT * FROM food_target WHERE valid_from = :validFrom")
+    suspend fun targetFrom(validFrom: String): FoodTargetRow?
+
+    @Upsert
+    suspend fun upsertTarget(target: FoodTargetRow)
 }

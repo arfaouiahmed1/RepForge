@@ -16,12 +16,15 @@ fun createRepositories(context: Context): Repositories {
     val settings = PreferenceDataStoreFactory.create(
         corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
     ) { application.preferencesDataStoreFile("settings") }
+    val settingsRepository = DataStoreSettingsRepository(settings)
     return Repositories(
-        exercises = OfflineExerciseRepository(database),
+        exercises = OfflineExerciseRepository(database, clock),
         gym = OfflineGymRepository(database, clock),
         plan = OfflinePlanRepository(database, clock),
         workouts = OfflineWorkoutRepository(database, clock),
         bodyWeight = OfflineBodyWeightRepository(database, clock),
-        settings = DataStoreSettingsRepository(settings),
+        settings = settingsRepository,
+        foodDiary = OfflineFoodDiaryRepository(database, clock),
+        backup = OfflineBackupRepository(database, settingsRepository, clock),
     )
 }

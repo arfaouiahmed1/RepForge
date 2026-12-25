@@ -21,4 +21,5 @@ private fun ExerciseRow.toModel(muscles: List<ExerciseMuscleRow>) = Exercise(
     helpers = muscles.filter { it.role == ExerciseMuscleRow.HELPER }.map { Muscle.valueOf(it.muscle) }.toSet(),
     restSeconds = restSeconds,
     cues = cues.lines().filter { it.isNotEmpty() },
+    isOwn = custom,
 )

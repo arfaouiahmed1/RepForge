@@ -25,6 +25,9 @@ import kotlinx.coroutines.flow.map
         WorkoutExerciseRow::class,
         WorkoutSetRow::class,
         BodyMeasureRow::class,
+        FoodCustomRow::class,
+        MealEntryRow::class,
+        FoodTargetRow::class,
     ],
     version = 1,
 )
@@ -38,6 +41,10 @@ abstract class UserDatabase : RoomDatabase() {
     abstract fun workoutDao(): WorkoutDao
 
     abstract fun bodyMeasureDao(): BodyMeasureDao
+
+    abstract fun foodDao(): FoodDao
+
+    abstract fun backupDao(): BackupDao
 
     /**
      * Runs [read] now and again after any of [tables] changes. One transaction covers the whole

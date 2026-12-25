@@ -2,6 +2,9 @@ package com.repforge.core.data
 
 import com.repforge.core.database.UserDatabase
 import com.repforge.core.database.createUserDatabase
+import com.repforge.core.model.EquipmentKind
+import com.repforge.core.model.Exercise
+import com.repforge.core.model.Muscle
 import com.repforge.core.model.PlanDay
 import com.repforge.core.model.PlatePair
 import com.repforge.core.model.SetType
@@ -27,7 +30,7 @@ class RepositoriesTest {
     private val clock = TestClock()
     private lateinit var database: UserDatabase
 
-    private val exercises get() = OfflineExerciseRepository(database)
+    private val exercises get() = OfflineExerciseRepository(database, clock)
     private val gym get() = OfflineGymRepository(database, clock)
     private val plan get() = OfflinePlanRepository(database, clock)
     private val workouts get() = OfflineWorkoutRepository(database, clock)
@@ -203,5 +206,104 @@ class RepositoriesTest {
 
         gym.save(seeded)
         assertEquals(seeded, gym.gym.first())
+    }
+
+    private val ownExercise = Exercise(
+        id = "own",
+        name = "Zercher squat",
+        kind = EquipmentKind.Barbell,
+        muscle = Muscle.Quads,
+        helpers = setOf(Muscle.Glutes, Muscle.Back),
+        restSeconds = 120,
+        cues = listOf("Hold the bar in your elbows."),
+        isOwn = true,
+    )
+
+    private suspend fun exercise(id: String): Exercise? = exercises.exercises.first().singleOrNull { it.id == id }
+
+    @Test
+    fun ownExerciseIsSavedAndReplacedWithItsMuscles() = runTest {
+        exercises.save(ownExercise)
+        assertEquals(ownExercise, exercise("own"))
+
+        val changed = ownExercise.copy(muscle = Muscle.Glutes, helpers = setOf(Muscle.Quads))
+        exercises.save(changed)
+
+        assertEquals(changed, exercise("own"))
+    }
+
+    @Test
+    fun deletedExerciseLeavesThePlanButStaysInHistory() = runTest {
+        exercises.save(ownExercise)
+        val push = day("Push")
+        plan.save(push.id, push.exercises.first().copy(id = "planned", exercise = ownExercise))
+        val workout = workouts.start(day("Push"))
+        workouts.finish(workout.id, "")
+
+        exercises.delete("own")
+
+        assertNull(exercise("own"))
+        assertEquals(push.exercises, day("Push").exercises)
+        assertEquals(ownExercise, workouts.history.first().single().lifts.last().exercise)
+    }
+
+    @Test
+    fun builtInExerciseCannotBeWrittenOrDeleted() = runTest {
+        val bench = checkNotNull(exercise("bench"))
+
+        val deleted = runCatching { exercises.delete("bench") }.exceptionOrNull()
+        val saved = runCatching { exercises.save(bench.copy(isOwn = true, name = "Mine")) }.exceptionOrNull()
+
+        assertTrue(deleted is IllegalArgumentException)
+        assertTrue(saved is IllegalArgumentException)
+        assertEquals(bench, exercise("bench"))
+    }
+
+    @Test
+    fun dayIsAddedAtTheEndThenChangedAndRemoved() = runTest {
+        val id = plan.addDay("Arms", DayOfWeek.SATURDAY)
+        assertEquals(PlanDay(id, "Arms", DayOfWeek.SATURDAY, emptyList()), plan.days.first().last())
+
+        plan.updateDay(id, "Upper", null)
+        assertEquals(PlanDay(id, "Upper", null, emptyList()), plan.days.first().last())
+
+        plan.removeDay(id)
+        assertEquals(listOf("Push", "Pull", "Legs"), plan.days.first().map { it.name })
+    }
+
+    @Test
+    fun removedDayKeepsItsLoggedWorkouts() = runTest {
+        val push = day("Push")
+        val workout = workouts.start(push)
+        workouts.finish(workout.id, "")
+
+        plan.removeDay(push.id)
+
+        assertEquals(listOf("Pull", "Legs"), plan.days.first().map { it.name })
+        assertEquals(push.exercises.size, workouts.history.first().single().lifts.size)
+    }
+
+    @Test
+    fun onlyAFinishedWorkoutCanBeDeleted() = runTest {
+        val workout = workouts.start(day("Push"))
+        workouts.saveSet(workout.lifts.first().id, set("a"))
+
+        workouts.delete(workout.id)
+        assertEquals(listOf(set("a")), activeWorkout().lifts.first().sets)
+
+        workouts.finish(workout.id, "")
+        workouts.delete(workout.id)
+        assertTrue(workouts.history.first().isEmpty())
+    }
+
+    @Test
+    fun removedBodyWeightDisappears() = runTest {
+        bodyWeight.log(Weight.kg(80.0))
+        clock.advance(Duration.ofDays(1))
+        bodyWeight.log(Weight.kg(81.0))
+
+        bodyWeight.remove(bodyWeight.entries.first().first().id)
+
+        assertEquals(listOf(Weight.kg(81.0)), bodyWeight.entries.first().map { it.weight })
     }
 }

@@ -2,6 +2,7 @@ package com.repforge.core.data
 
 import androidx.room3.RoomDatabase
 import androidx.sqlite.SQLiteConnection
+import androidx.sqlite.SQLiteStatement
 import com.repforge.core.database.ExerciseMuscleRow
 import com.repforge.core.model.EquipmentKind
 import com.repforge.core.model.Muscle
@@ -202,117 +203,129 @@ private val PLATE_PAIRS = listOf(25.0 to 2, 20.0 to 2, 15.0 to 1, 10.0 to 1, 5.0
 
 private val DUMBBELL_KILOGRAMS = 2..50 step 2
 
+/** One row of the starter content. Columns left out, such as `deleted_at`, stay null. */
+internal class StarterRow(private val table: String, private val values: Array<out Pair<String, Any>>) {
+    val sql: String
+        get() = "INSERT INTO $table (${values.joinToString { it.first }}) VALUES (${values.joinToString { "?" }})"
+
+    fun bind(statement: SQLiteStatement) {
+        values.forEachIndexed { index, (column, value) ->
+            when (value) {
+                is String -> statement.bindText(index + 1, value)
+                is Int -> statement.bindLong(index + 1, value.toLong())
+                is Long -> statement.bindLong(index + 1, value)
+                else -> error("Unsupported value for $table.$column")
+            }
+        }
+    }
+}
+
 /**
- * Fills a new database with the exercise list, a starter plan and a common gym. No workouts or body
+ * The exercise list, a starter plan and a common gym, parents before children. No workouts or body
  * weights: those only ever come from the lifter.
  */
+internal fun starterRows(now: Long): List<StarterRow> = buildList {
+    addPlan(now)
+    addGym(now)
+}
+
 internal class SeedCallback(private val clock: Clock) : RoomDatabase.Callback() {
     override suspend fun onCreate(connection: SQLiteConnection) {
-        val now = clock.millis()
-        connection.seedPlan(now)
-        connection.seedGym(now)
-    }
-
-    private fun SQLiteConnection.seedPlan(now: Long) {
-        STARTER_PLAN.forEachIndexed { dayPosition, day ->
-            val dayId = UUID.randomUUID().toString()
-            insert(
-                "plan_day",
-                "id" to dayId,
-                "name" to day.name,
-                "weekday" to day.weekday.value,
-                "position" to dayPosition,
-                "updated_at" to now,
-            )
-            day.exercises.forEachIndexed { position, exercise ->
-                seedExercise(exercise, now)
-                insert(
-                    "plan_exercise",
-                    "id" to UUID.randomUUID().toString(),
-                    "day_id" to dayId,
-                    "exercise_id" to exercise.id,
-                    "position" to position,
-                    "sets" to exercise.sets,
-                    "rep_min" to exercise.reps.first,
-                    "rep_max" to exercise.reps.last,
-                    "target_reps_left" to TARGET_REPS_LEFT,
-                    "rest_seconds" to exercise.restSeconds,
-                    "updated_at" to now,
-                )
+        starterRows(clock.millis()).forEach { row ->
+            connection.prepare(row.sql).use { statement ->
+                row.bind(statement)
+                statement.step()
             }
         }
     }
+}
 
-    private fun SQLiteConnection.seedExercise(exercise: SeedExercise, now: Long) {
+private fun MutableList<StarterRow>.addPlan(now: Long) {
+    STARTER_PLAN.forEachIndexed { dayPosition, day ->
+        val dayId = UUID.randomUUID().toString()
         insert(
-            "exercise",
-            "id" to exercise.id,
-            "name" to exercise.name,
-            "kind" to exercise.kind.name,
-            "rest_seconds" to exercise.restSeconds,
-            "cues" to exercise.cues.joinToString("\n"),
-            "custom" to 0,
+            "plan_day",
+            "id" to dayId,
+            "name" to day.name,
+            "weekday" to day.weekday.value,
+            "position" to dayPosition,
             "updated_at" to now,
         )
-        val muscles = listOf(exercise.muscle to ExerciseMuscleRow.MAIN) +
-            exercise.helpers.map { it to ExerciseMuscleRow.HELPER }
-        muscles.forEach { (muscle, role) ->
+        day.exercises.forEachIndexed { position, exercise ->
+            addExercise(exercise, now)
             insert(
-                "exercise_muscle",
+                "plan_exercise",
+                "id" to UUID.randomUUID().toString(),
+                "day_id" to dayId,
                 "exercise_id" to exercise.id,
-                "muscle" to muscle.name,
-                "role" to role,
+                "position" to position,
+                "sets" to exercise.sets,
+                "rep_min" to exercise.reps.first,
+                "rep_max" to exercise.reps.last,
+                "target_reps_left" to TARGET_REPS_LEFT,
+                "rest_seconds" to exercise.restSeconds,
                 "updated_at" to now,
             )
         }
     }
+}
 
-    private fun SQLiteConnection.seedGym(now: Long) {
-        val gymId = UUID.randomUUID().toString()
+private fun MutableList<StarterRow>.addExercise(exercise: SeedExercise, now: Long) {
+    insert(
+        "exercise",
+        "id" to exercise.id,
+        "name" to exercise.name,
+        "kind" to exercise.kind.name,
+        "rest_seconds" to exercise.restSeconds,
+        "cues" to exercise.cues.joinToString("\n"),
+        "custom" to 0,
+        "updated_at" to now,
+    )
+    val muscles = listOf(exercise.muscle to ExerciseMuscleRow.MAIN) +
+        exercise.helpers.map { it to ExerciseMuscleRow.HELPER }
+    muscles.forEach { (muscle, role) ->
         insert(
-            "gym",
-            "id" to gymId,
-            "name" to "My gym",
-            "active" to 1,
-            "bar_grams" to Weight.kg(20.0).grams,
-            "stack_step_grams" to Weight.kg(5.0).grams,
-            "stack_max_grams" to Weight.kg(100.0).grams,
-            "stack_add_on_grams" to Weight.kg(2.5).grams,
+            "exercise_muscle",
+            "exercise_id" to exercise.id,
+            "muscle" to muscle.name,
+            "role" to role,
             "updated_at" to now,
         )
-        PLATE_PAIRS.forEach { (kilograms, pairs) ->
-            insert(
-                "gym_plate",
-                "gym_id" to gymId,
-                "grams" to Weight.kg(kilograms).grams,
-                "pairs" to pairs,
-                "updated_at" to now,
-            )
-        }
-        DUMBBELL_KILOGRAMS.forEach { kilograms ->
-            insert(
-                "gym_dumbbell",
-                "gym_id" to gymId,
-                "grams" to Weight.kg(kilograms.toDouble()).grams,
-                "updated_at" to now,
-            )
-        }
     }
+}
 
-    /** Columns left out, such as `deleted_at`, stay null. */
-    private fun SQLiteConnection.insert(table: String, vararg values: Pair<String, Any>) {
-        val columns = values.joinToString { it.first }
-        val marks = values.joinToString { "?" }
-        prepare("INSERT INTO $table ($columns) VALUES ($marks)").use { statement ->
-            values.forEachIndexed { index, (column, value) ->
-                when (value) {
-                    is String -> statement.bindText(index + 1, value)
-                    is Int -> statement.bindLong(index + 1, value.toLong())
-                    is Long -> statement.bindLong(index + 1, value)
-                    else -> error("Unsupported value for $table.$column")
-                }
-            }
-            statement.step()
-        }
+private fun MutableList<StarterRow>.addGym(now: Long) {
+    val gymId = UUID.randomUUID().toString()
+    insert(
+        "gym",
+        "id" to gymId,
+        "name" to "My gym",
+        "active" to 1,
+        "bar_grams" to Weight.kg(20.0).grams,
+        "stack_step_grams" to Weight.kg(5.0).grams,
+        "stack_max_grams" to Weight.kg(100.0).grams,
+        "stack_add_on_grams" to Weight.kg(2.5).grams,
+        "updated_at" to now,
+    )
+    PLATE_PAIRS.forEach { (kilograms, pairs) ->
+        insert(
+            "gym_plate",
+            "gym_id" to gymId,
+            "grams" to Weight.kg(kilograms).grams,
+            "pairs" to pairs,
+            "updated_at" to now,
+        )
     }
+    DUMBBELL_KILOGRAMS.forEach { kilograms ->
+        insert(
+            "gym_dumbbell",
+            "gym_id" to gymId,
+            "grams" to Weight.kg(kilograms.toDouble()).grams,
+            "updated_at" to now,
+        )
+    }
+}
+
+private fun MutableList<StarterRow>.insert(table: String, vararg values: Pair<String, Any>) {
+    add(StarterRow(table, values))
 }

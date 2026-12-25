@@ -95,6 +95,16 @@ internal class OfflineWorkoutRepository(private val database: UserDatabase, priv
         }
     }
 
+    override suspend fun delete(workoutId: String) {
+        database.withWriteTransaction {
+            val now = clock.millis()
+            // Children first: they are matched through a workout that is finished and not yet removed.
+            dao.deleteFinishedSets(workoutId, now)
+            dao.deleteFinishedLifts(workoutId, now)
+            dao.deleteFinishedWorkout(workoutId, now)
+        }
+    }
+
     private suspend fun loadActive(): Workout? = dao.active()?.let {
         assemble(listOf(it), dao.liftsOf(it.id), dao.setsOf(it.id)).single()
     }

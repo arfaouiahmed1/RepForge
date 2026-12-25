@@ -1,12 +1,14 @@
 package com.repforge.core.data
 
 import androidx.room3.withWriteTransaction
+import com.repforge.core.database.PlanDayRow
 import com.repforge.core.database.PlanExerciseRow
 import com.repforge.core.database.UserDatabase
 import com.repforge.core.model.PlanDay
 import com.repforge.core.model.PlannedExercise
 import java.time.Clock
 import java.time.DayOfWeek
+import java.util.UUID
 import kotlinx.coroutines.flow.Flow
 
 internal class OfflinePlanRepository(private val database: UserDatabase, private val clock: Clock) : PlanRepository {
@@ -50,6 +52,33 @@ internal class OfflinePlanRepository(private val database: UserDatabase, private
             (requested + (current - requested.toSet())).forEachIndexed { position, id ->
                 dao.setPosition(id, position, now)
             }
+        }
+    }
+
+    override suspend fun addDay(name: String, weekday: DayOfWeek?): String = database.withWriteTransaction {
+        val id = UUID.randomUUID().toString()
+        dao.upsertDay(
+            PlanDayRow(
+                id = id,
+                name = name,
+                weekday = weekday?.value,
+                position = dao.lastDayPosition()?.let { it + 1 } ?: 0,
+                updatedAt = clock.millis(),
+                deletedAt = null,
+            ),
+        )
+        id
+    }
+
+    override suspend fun updateDay(dayId: String, name: String, weekday: DayOfWeek?) {
+        dao.updateDay(dayId, name, weekday?.value, clock.millis())
+    }
+
+    override suspend fun removeDay(dayId: String) {
+        database.withWriteTransaction {
+            val now = clock.millis()
+            dao.deleteExercisesOf(dayId, now)
+            dao.deleteDay(dayId, now)
         }
     }
 
