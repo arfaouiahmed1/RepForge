@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_name">Next workout</string>
+    <string name="widget_description">What you train next, with a button to start it</string>
+    <string name="widget_today">Today</string>
+    <string name="widget_next_up">Next up</string>
+    <string name="widget_in_progress">In progress</string>
+    <string name="widget_start">Start</string>
+    <string name="widget_resume">Resume</string>
+    <string name="widget_no_plan">Your plan has no lifts yet</string>
+    <string name="widget_example">Push</string>
+    <plurals name="widget_lifts">
+        <item quantity="one">%1$d lift</item>
+        <item quantity="other">%1$d lifts</item>
+    </plurals>
+</resources>

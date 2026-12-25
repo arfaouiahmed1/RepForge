@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rest_channel_countdown">Rest countdown</string>
+    <string name="rest_channel_over">Rest over</string>
+    <string name="rest_title">Rest</string>
+    <string name="rest_next">Next: %1$s</string>
+    <string name="rest_over_title">Rest is over</string>
+</resources>

@@ -38,8 +38,8 @@ dismiss_frozen_app() {
 # Taps the middle of the element whose text or description matches the pattern: the first one, or the
 # last when the second argument says so.
 tap() {
-  local bounds screen pick=head
-  [[ ${2:-first} == last ]] && pick=tail
+  local bounds screen pick="head"
+  [[ ${2:-first} == last ]] && pick="tail"
   for _ in 1 2 3 4 5 6 7 8; do
     adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
     screen=$(adb shell cat /sdcard/ui.xml)
@@ -67,6 +67,7 @@ type_in() {
 
 adb shell cmd uimode night "$([[ $theme == dark ]] && echo yes || echo no)"
 adb shell pm clear "$package" >/dev/null
+adb shell pm grant "$package" android.permission.POST_NOTIFICATIONS
 adb shell am start -W -n "$package/com.repforge.app.MainActivity" >/dev/null
 sleep 4
 dismiss_frozen_app "$(adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml)"
@@ -85,6 +86,10 @@ tap "Start set 1"
 shot 6-lift
 tap "Done"
 shot 7-rest
+adb shell cmd statusbar expand-notifications
+shot 7-rest-notification
+adb shell cmd statusbar collapse
+sleep 1
 tap "Skip rest"
 shot 8-load-second
 tap "Skip or finish"

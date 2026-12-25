@@ -56,6 +56,7 @@ sealed interface SessionUiState {
         val repsLeft: Int?,
         val unit: WeightUnit,
         val keepScreenOn: Boolean,
+        val showsNotification: Boolean,
     ) : SessionUiState
 
     data class NewBest(

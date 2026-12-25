@@ -18,6 +18,7 @@ import com.repforge.core.model.WorkoutLift
 import com.repforge.core.model.WorkoutSet
 import com.repforge.core.sound.GymFeedback
 import com.repforge.core.sound.GymSound
+import com.repforge.core.sound.RestAlert
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneId
@@ -115,6 +116,8 @@ internal class FakeWorkouts : WorkoutRepository {
         }
     }
 
+    override suspend fun import(workout: Workout) = error("Not used by a session")
+
     override suspend fun delete(workoutId: String) = error("Not used by a session")
 }
 
@@ -143,6 +146,19 @@ internal class FakeSettings : SettingsRepository {
 }
 
 internal data class Played(val sound: GymSound, val audible: Boolean, val vibrate: Boolean)
+
+internal class FakeRestAlert : RestAlert {
+    /** The rest being shown, or null. */
+    var shown: Pair<Instant, String>? = null
+
+    override fun start(endsAt: Instant, next: String) {
+        shown = endsAt to next
+    }
+
+    override fun cancel() {
+        shown = null
+    }
+}
 
 internal class FakeFeedback : GymFeedback {
     val played = mutableListOf<Played>()

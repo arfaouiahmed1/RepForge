@@ -5,4 +5,10 @@
     <string name="tab_train">Train</string>
     <string name="tab_food">Food</string>
     <string name="tab_stats">Stats</string>
+    <string name="shortcut_start">Start workout</string>
+    <string name="health_title">Your health data</string>
+    <string name="health_back">Back</string>
+    <string name="health_what">If you turn it on, RepForge writes your finished workouts to Health Connect: the name, the time, and the lifts with their reps. It reads nothing.</string>
+    <string name="health_where">Health Connect keeps them on this phone. RepForge has no account and no server, and never sends your workouts anywhere.</string>
+    <string name="health_stop">You can stop at any time in RepForge\'s settings or in Health Connect. Deleting a workout in RepForge removes it there too while sharing is on.</string>
 </resources>

@@ -26,6 +26,7 @@ class SessionViewModelTest {
     private val workouts = FakeWorkouts()
     private val settings = FakeSettings()
     private val feedback = FakeFeedback()
+    private val restAlert = FakeRestAlert()
     private val clock = TestClock()
 
     @Before
@@ -35,7 +36,7 @@ class SessionViewModelTest {
     fun resetMainDispatcher() = Dispatchers.resetMain()
 
     private fun viewModel(savedState: SavedStateHandle = SavedStateHandle()) =
-        SessionViewModel(FakeExercises(), FakeGym(), workouts, settings, feedback, savedState, clock)
+        SessionViewModel(FakeExercises(), FakeGym(), workouts, settings, feedback, restAlert, savedState, clock)
 
     private fun SessionViewModel.loading() = state.value as SessionUiState.Load
 
@@ -216,6 +217,32 @@ class SessionViewModelTest {
         assertEquals(1, restOver.size)
         assertFalse(restOver.single().audible)
         assertTrue(restOver.single().vibrate)
+    }
+
+    @Test
+    fun `a rest that ended while the app was away stays quiet`() = runTest {
+        workouts.active.value = workout(lift(BENCH))
+        val viewModel = viewModel()
+        viewModel.doSet()
+        clock.advance(600)
+
+        viewModel.endRest(byClock = true)
+
+        assertTrue(feedback.played.none { it.sound == GymSound.RestOver })
+    }
+
+    @Test
+    fun `the notification follows the rest`() = runTest {
+        workouts.active.value = workout(lift(BENCH))
+        val viewModel = viewModel()
+        viewModel.doSet()
+        assertEquals(viewModel.resting().endsAt to BENCH.name, restAlert.shown)
+
+        viewModel.adjustRest(30)
+        assertEquals(viewModel.resting().endsAt, restAlert.shown?.first)
+
+        viewModel.endRest(byClock = false)
+        assertNull(restAlert.shown)
     }
 
     @Test

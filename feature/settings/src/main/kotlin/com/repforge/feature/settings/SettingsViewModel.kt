@@ -12,6 +12,7 @@ import com.repforge.core.data.RestoreResult
 import com.repforge.core.data.SettingsRepository
 import com.repforge.core.data.WorkoutRepository
 import com.repforge.core.food.ProductLookup
+import com.repforge.core.health.HealthLink
 import com.repforge.core.model.Gym
 import com.repforge.core.model.Settings
 import com.repforge.core.sound.GymFeedback
@@ -56,7 +57,11 @@ class SettingsViewModel(
     private val backup: BackupRepository,
     private val products: ProductLookup,
     private val feedback: GymFeedback,
+    private val health: HealthLink,
 ) : ViewModel() {
+    /** Null when this phone has no Health Connect. */
+    val healthPermissions: Set<String>? = health.permissions.takeIf { health.isAvailable }
+
     private val isBusy = MutableStateFlow(false)
     private val message = MutableStateFlow<SettingsMessage?>(null)
 
@@ -73,6 +78,17 @@ class SettingsViewModel(
 
     fun update(transform: (Settings) -> Settings) {
         viewModelScope.launch { settings.update(transform) }
+    }
+
+    /** Turns sharing on if access was already given. Otherwise calls [onAsk], and [healthAnswered] follows. */
+    fun shareWithHealth(isOn: Boolean, onAsk: () -> Unit) {
+        viewModelScope.launch {
+            if (isOn && !health.isAllowed()) onAsk() else settings.update { it.copy(healthConnect = isOn) }
+        }
+    }
+
+    fun healthAnswered(granted: Set<String>) {
+        update { it.copy(healthConnect = granted.containsAll(health.permissions)) }
     }
 
     fun playRestOver() {
@@ -138,6 +154,7 @@ class SettingsViewModel(
             repositories: Repositories,
             products: ProductLookup,
             feedback: GymFeedback,
+            health: HealthLink,
         ): ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 SettingsViewModel(
@@ -147,6 +164,7 @@ class SettingsViewModel(
                     repositories.backup,
                     products,
                     feedback,
+                    health,
                 )
             }
         }

@@ -12,6 +12,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
@@ -22,10 +23,11 @@ import com.repforge.core.designsystem.component.ActionButton
 import com.repforge.core.designsystem.component.SegmentedColumn
 import com.repforge.core.designsystem.component.SegmentedRow
 import com.repforge.core.designsystem.component.Sheet
+import com.repforge.core.designsystem.component.SwitchRow
 import com.repforge.core.designsystem.icon.RepForgeIcons
+import com.repforge.core.health.healthPermissionRequest
 import java.time.LocalDate
 
-private const val ROWS = 4
 private const val BACKUP_TYPE = "application/json"
 private const val CSV_TYPE = "text/csv"
 
@@ -45,31 +47,48 @@ internal fun YourData(state: SettingsUiState, viewModel: SettingsViewModel, onDe
     }
     val openBackup = rememberLauncherForActivityResult(OpenDocument()) { uri -> chosenBackup = uri }
     val backUp = { saveBackup.launch("repforge-${LocalDate.now()}.json") }
+    val healthPermissions = viewModel.healthPermissions
+    val askHealth = rememberLauncherForActivityResult(remember { healthPermissionRequest() }) {
+        viewModel.healthAnswered(it)
+    }
+    val rows = if (healthPermissions == null) 4 else 5
     SegmentedColumn {
+        if (healthPermissions != null) {
+            SwitchRow(
+                index = 0,
+                count = rows,
+                title = stringResource(R.string.settings_health),
+                supporting = stringResource(R.string.settings_health_hint),
+                checked = state.settings.healthConnect,
+                onCheckedChange = { isOn ->
+                    viewModel.shareWithHealth(isOn, onAsk = { askHealth.launch(healthPermissions) })
+                },
+            )
+        }
         SegmentedRow(
-            index = 0,
-            count = ROWS,
+            index = rows - 4,
+            count = rows,
             title = stringResource(R.string.settings_back_up),
             supporting = stringResource(R.string.settings_back_up_hint),
             onClick = backUp,
         )
         SegmentedRow(
-            index = 1,
-            count = ROWS,
+            index = rows - 3,
+            count = rows,
             title = stringResource(R.string.settings_restore),
             supporting = stringResource(R.string.settings_restore_hint),
             onClick = { openBackup.launch(AnyType) },
         )
         SegmentedRow(
-            index = 2,
-            count = ROWS,
+            index = rows - 2,
+            count = rows,
             title = stringResource(R.string.settings_csv),
             supporting = stringResource(R.string.settings_csv_hint),
             onClick = { saveCsv.launch("repforge-sets-${LocalDate.now()}.csv") },
         )
         SegmentedRow(
-            index = 3,
-            count = ROWS,
+            index = rows - 1,
+            count = rows,
             title = stringResource(R.string.settings_delete),
             onClick = { isDeleting = true },
             trailing = {

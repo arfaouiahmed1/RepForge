@@ -29,6 +29,7 @@ dependencies {
     implementation(project(":core:designsystem"))
     implementation(project(":core:equipment"))
     implementation(project(":core:food"))
+    implementation(project(":core:health"))
     implementation(project(":core:sound"))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.ui)

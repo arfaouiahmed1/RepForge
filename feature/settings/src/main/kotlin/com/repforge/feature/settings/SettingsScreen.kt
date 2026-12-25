@@ -38,7 +38,7 @@ import com.repforge.core.model.Settings
 import com.repforge.core.model.ThemeChoice
 import com.repforge.core.model.format
 
-private const val LIFTING_ROWS = 6
+private const val LIFTING_ROWS = 5
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -78,6 +78,8 @@ fun SettingsScreen(
             )
             SectionTitle(stringResource(R.string.settings_lifting))
             Lifting(state, viewModel, onOpenGym)
+            SectionTitle(stringResource(R.string.settings_rest))
+            Rest(state.settings, viewModel)
             SectionTitle(stringResource(R.string.settings_look))
             ChoiceRow(
                 options = ThemeChoice.entries,
@@ -146,13 +148,6 @@ private fun Lifting(state: SettingsUiState, viewModel: SettingsViewModel, onOpen
             title = stringResource(R.string.settings_screen_on),
             checked = settings.keepScreenOn,
             onCheckedChange = { isOn -> change { it.copy(keepScreenOn = isOn) } },
-        )
-        SegmentedRow(
-            index = 5,
-            count = LIFTING_ROWS,
-            title = stringResource(R.string.settings_hear_rest),
-            onClick = viewModel::playRestOver,
-            trailing = { Icon(RepForgeIcons.SoundOn, contentDescription = null) },
         )
     }
 }

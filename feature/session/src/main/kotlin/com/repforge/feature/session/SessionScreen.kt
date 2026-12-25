@@ -1,6 +1,11 @@
 package com.repforge.feature.session
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -13,10 +18,15 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.keepScreenOn
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
 import com.repforge.core.designsystem.component.SystemBarIcons
 
 /** The whole workout: load, lift, rest, repeat, then the summary. */
@@ -26,6 +36,8 @@ fun SessionScreen(state: SessionUiState, actions: SessionActions, onLeave: () ->
     LaunchedEffect(state) { if (state is SessionUiState.Closed) currentOnLeave() }
     BackHandler(enabled = state is SessionUiState.Lifting) { actions.changeWeight() }
     BackHandler(enabled = state is SessionUiState.Summary && state.canContinue) { actions.continueWorkout() }
+
+    if (state is SessionUiState.Resting && state.showsNotification) AskForNotifications()
 
     // These screens are bright in both themes; the summary only at the top.
     val isBright = state is SessionUiState.Lifting || state is SessionUiState.Resting || state is SessionUiState.NewBest
@@ -52,6 +64,23 @@ fun SessionScreen(state: SessionUiState, actions: SessionActions, onLeave: () ->
             is SessionUiState.NewBest -> NewBestContent(shown, actions)
             is SessionUiState.Summary -> SummaryContent(shown, actions)
             SessionUiState.Closed -> Unit
+        }
+    }
+}
+
+/** Asks at the first rest, when it is clear what for. After two refusals Android no longer shows it. */
+@Composable
+private fun AskForNotifications() {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+    val context = LocalContext.current
+    var hasAsked by rememberSaveable { mutableStateOf(false) }
+    val ask = rememberLauncherForActivityResult(RequestPermission()) {}
+    LaunchedEffect(Unit) {
+        val permission = Manifest.permission.POST_NOTIFICATIONS
+        val isGranted = ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
+        if (!isGranted && !hasAsked) {
+            hasAsked = true
+            ask.launch(permission)
         }
     }
 }

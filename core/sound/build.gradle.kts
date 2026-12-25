@@ -20,6 +20,8 @@ android {
 
 dependencies {
     api(project(":core:model"))
+    implementation(project(":core:brand"))
+    implementation(libs.androidx.core.ktx)
 
     testImplementation(libs.junit)
 }

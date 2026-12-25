@@ -1,7 +1,9 @@
 package com.repforge.app
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
@@ -37,6 +39,7 @@ import com.repforge.feature.stats.StatsScreen
 import com.repforge.feature.stats.StatsViewModel
 import com.repforge.feature.today.TodayScreen
 import com.repforge.feature.today.TodayViewModel
+import com.repforge.feature.today.startNextWorkout
 import com.repforge.feature.train.TrainScreen
 import com.repforge.feature.train.TrainViewModel
 import java.time.LocalDate
@@ -85,8 +88,22 @@ internal data object AppSettings : NavKey
 
 /** [isOnboarded] only picks the first screen; later changes to it do not move anyone. */
 @Composable
-internal fun RepForgeNavigation(app: RepForgeApplication, isOnboarded: Boolean) {
+internal fun RepForgeNavigation(
+    app: RepForgeApplication,
+    isOnboarded: Boolean,
+    startsWorkout: Boolean,
+    onWorkoutStarted: () -> Unit,
+) {
     val backStack = rememberNavBackStack(if (isOnboarded) Today else Welcome)
+    val currentOnWorkoutStarted by rememberUpdatedState(onWorkoutStarted)
+    LaunchedEffect(startsWorkout) {
+        if (!startsWorkout) return@LaunchedEffect
+        if (startNextWorkout(app.repositories.plan, app.repositories.workouts) && Session !in backStack) {
+            backStack.openTab(Today)
+            backStack.open(Session)
+        }
+        currentOnWorkoutStarted()
+    }
     val tab = Tab.entries.find { it.key == backStack.last() }
     WithTabs(selected = tab, onSelect = { backStack.openTab(it.key) }) { modifier ->
         NavDisplay(
@@ -103,7 +120,7 @@ internal fun RepForgeNavigation(app: RepForgeApplication, isOnboarded: Boolean) 
                 recordEntries(app.repositories, backStack)
                 entry<Session> {
                     val viewModel = viewModel<SessionViewModel>(
-                        factory = SessionViewModel.factory(app.repositories, app.feedback),
+                        factory = SessionViewModel.factory(app.repositories, app.feedback, app.restAlert),
                     )
                     val state by viewModel.state.collectAsStateWithLifecycle()
                     SessionScreen(state = state, actions = viewModel, onLeave = { backStack.pop() })
@@ -127,7 +144,7 @@ private fun EntryProviderScope<NavKey>.setupEntries(app: RepForgeApplication, ba
     }
     entry<AppSettings> {
         val viewModel = viewModel<SettingsViewModel>(
-            factory = SettingsViewModel.factory(app.repositories, app.food.products, app.feedback),
+            factory = SettingsViewModel.factory(app.repositories, app.food.products, app.feedback, app.health),
         )
         val state by viewModel.state.collectAsStateWithLifecycle()
         SettingsScreen(

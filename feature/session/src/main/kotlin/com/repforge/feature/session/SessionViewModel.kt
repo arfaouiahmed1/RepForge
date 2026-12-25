@@ -23,6 +23,7 @@ import com.repforge.core.model.WorkoutLift
 import com.repforge.core.model.WorkoutSet
 import com.repforge.core.sound.GymFeedback
 import com.repforge.core.sound.GymSound
+import com.repforge.core.sound.RestAlert
 import com.repforge.core.training.nextLoadable
 import com.repforge.core.training.previousLoadable
 import com.repforge.core.training.tonnage
@@ -34,6 +35,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -42,6 +45,9 @@ import kotlinx.coroutines.sync.withLock
 
 private const val MOST_REPS = 99
 private const val NEAREST_WEIGHTS = 2
+
+/** Later than this, the sound for the end of a rest would only confuse. */
+private const val LATE_MILLIS = 2_000L
 
 private const val PHASE = "phase"
 private const val LIFT = "lift"
@@ -85,6 +91,7 @@ class SessionViewModel(
     private val workouts: WorkoutRepository,
     private val settings: SettingsRepository,
     private val feedback: GymFeedback,
+    private val restAlert: RestAlert,
     private val savedState: SavedStateHandle,
     private val clock: Clock = Clock.systemDefaultZone(),
 ) : ViewModel(),
@@ -107,6 +114,7 @@ class SessionViewModel(
                     data.value = it
                 }
         }
+        viewModelScope.launch { showRestOutside() }
     }
 
     override fun addPlate(plate: Weight) = changeLoad { data, _, draft ->
@@ -211,8 +219,10 @@ class SessionViewModel(
 
     override fun endRest(byClock: Boolean) {
         if (!isIn(Phase.Resting)) return
+        val lateBy = clock.millis() - (cursor.value.restEnd ?: 0)
         move { copy(phase = Phase.Load) }
-        if (byClock) play(GymSound.RestOver)
+        // After a rest that ended while the app was away, the notification has already told.
+        if (byClock && lateBy < LATE_MILLIS) play(GymSound.RestOver)
     }
 
     override fun dismissNewBest() {
@@ -249,6 +259,18 @@ class SessionViewModel(
     override fun discardWorkout() {
         val workout = data.value?.workout ?: return
         write { workouts.discard(workout.id) }
+    }
+
+    /** Not cancelled when this screen closes, because the rest goes on without it. */
+    private suspend fun showRestOutside() {
+        combine(data.filterNotNull(), cursor) { data, cursor ->
+            val lift = data.workout?.currentLift(cursor.liftId)
+            val end = cursor.restEnd
+            val isShown = cursor.phase == Phase.Resting && data.settings.restNotification
+            if (isShown && lift != null && end != null) Instant.ofEpochMilli(end) to lift.exercise.name else null
+        }.distinctUntilChanged().collect { rest ->
+            if (rest == null) restAlert.cancel() else restAlert.start(endsAt = rest.first, next = rest.second)
+        }
     }
 
     private suspend fun afterSet(lift: WorkoutLift, set: WorkoutSet, draft: Draft) {
@@ -357,6 +379,7 @@ class SessionViewModel(
             repsLeft = done?.second?.repsLeft,
             unit = data.settings.unit,
             keepScreenOn = data.settings.keepScreenOn,
+            showsNotification = data.settings.restNotification,
         )
     }
 
@@ -466,7 +489,11 @@ class SessionViewModel(
     )
 
     companion object {
-        fun factory(repositories: Repositories, feedback: GymFeedback): ViewModelProvider.Factory = viewModelFactory {
+        fun factory(
+            repositories: Repositories,
+            feedback: GymFeedback,
+            restAlert: RestAlert,
+        ): ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 SessionViewModel(
                     exercises = repositories.exercises,
@@ -474,6 +501,7 @@ class SessionViewModel(
                     workouts = repositories.workouts,
                     settings = repositories.settings,
                     feedback = feedback,
+                    restAlert = restAlert,
                     savedState = createSavedStateHandle(),
                 )
             }

@@ -37,6 +37,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import com.repforge.core.designsystem.component.ActionButton
 import com.repforge.core.designsystem.component.BigNumber
 import com.repforge.core.designsystem.component.ChoiceRow
@@ -161,12 +164,17 @@ private fun RestControls(actions: SessionActions) {
 private fun remainingMillis(endsAt: Instant, onOver: () -> Unit): Long {
     val currentOnOver by rememberUpdatedState(onOver)
     var remaining by remember(endsAt) { mutableLongStateOf(millisUntil(endsAt)) }
-    LaunchedEffect(endsAt) {
-        while (remaining > 0) {
-            delay(TICK_MILLIS)
+    val owner = LocalLifecycleOwner.current
+    LaunchedEffect(endsAt, owner) {
+        // Off screen the notification counts, and tells when it is over.
+        owner.repeatOnLifecycle(Lifecycle.State.STARTED) {
             remaining = millisUntil(endsAt)
+            while (remaining > 0) {
+                delay(TICK_MILLIS)
+                remaining = millisUntil(endsAt)
+            }
+            currentOnOver()
         }
-        currentOnOver()
     }
     return remaining
 }
