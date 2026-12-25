@@ -95,6 +95,9 @@ interface PlanDao {
     )
     suspend fun deleteUsesOf(exerciseId: String, now: Long)
 
+    @Query("SELECT * FROM plan_day WHERE id = :id")
+    suspend fun dayIncludingDeleted(id: String): PlanDayRow?
+
     @Query("SELECT MAX(position) FROM plan_day")
     suspend fun lastDayPosition(): Int?
 
@@ -170,6 +173,15 @@ interface WorkoutDao {
 
     @Query("SELECT MAX(position) FROM workout_set WHERE workout_exercise_id = :liftId")
     suspend fun lastSetPosition(liftId: String): Int?
+
+    @Query(
+        """
+        SELECT EXISTS(SELECT 1 FROM workout WHERE id = :workoutId)
+            OR EXISTS(SELECT 1 FROM workout_exercise WHERE id IN (:liftIds))
+            OR EXISTS(SELECT 1 FROM workout_set WHERE id IN (:setIds))
+        """,
+    )
+    suspend fun isAnyIdUsed(workoutId: String, liftIds: List<String>, setIds: List<String>): Boolean
 
     @Upsert
     suspend fun upsertWorkout(workout: WorkoutRow)

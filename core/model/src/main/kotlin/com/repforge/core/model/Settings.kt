@@ -14,4 +14,7 @@ data class Settings(
     val vibration: Boolean = true,
     val suggestWeights: Boolean = true,
     val keepScreenOn: Boolean = true,
+    /** The rest countdown as a notification, and an alert when it ends outside the app. */
+    val restNotification: Boolean = true,
+    val healthConnect: Boolean = false,
 )

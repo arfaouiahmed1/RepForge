@@ -20,6 +20,8 @@ private val METAL_SOUNDS = booleanPreferencesKey("metal_sounds")
 private val VIBRATION = booleanPreferencesKey("vibration")
 private val SUGGEST_WEIGHTS = booleanPreferencesKey("suggest_weights")
 private val KEEP_SCREEN_ON = booleanPreferencesKey("keep_screen_on")
+private val REST_NOTIFICATION = booleanPreferencesKey("rest_notification")
+private val HEALTH_CONNECT = booleanPreferencesKey("health_connect")
 
 internal class DataStoreSettingsRepository(private val store: DataStore<Preferences>) : SettingsRepository {
     override val settings: Flow<Settings> = store.data.map { it.toSettings() }.distinctUntilChanged()
@@ -36,6 +38,8 @@ internal class DataStoreSettingsRepository(private val store: DataStore<Preferen
             preferences[VIBRATION] = next.vibration
             preferences[SUGGEST_WEIGHTS] = next.suggestWeights
             preferences[KEEP_SCREEN_ON] = next.keepScreenOn
+            preferences[REST_NOTIFICATION] = next.restNotification
+            preferences[HEALTH_CONNECT] = next.healthConnect
         }
     }
 
@@ -51,6 +55,8 @@ internal class DataStoreSettingsRepository(private val store: DataStore<Preferen
             vibration = this[VIBRATION] ?: defaults.vibration,
             suggestWeights = this[SUGGEST_WEIGHTS] ?: defaults.suggestWeights,
             keepScreenOn = this[KEEP_SCREEN_ON] ?: defaults.keepScreenOn,
+            restNotification = this[REST_NOTIFICATION] ?: defaults.restNotification,
+            healthConnect = this[HEALTH_CONNECT] ?: defaults.healthConnect,
         )
     }
 

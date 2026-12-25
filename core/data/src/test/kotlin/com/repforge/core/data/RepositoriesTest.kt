@@ -10,6 +10,7 @@ import com.repforge.core.model.PlatePair
 import com.repforge.core.model.SetType
 import com.repforge.core.model.Weight
 import com.repforge.core.model.Workout
+import com.repforge.core.model.WorkoutLift
 import com.repforge.core.model.WorkoutSet
 import java.time.DayOfWeek
 import java.time.Duration
@@ -294,6 +295,78 @@ class RepositoriesTest {
         workouts.finish(workout.id, "")
         workouts.delete(workout.id)
         assertTrue(workouts.history.first().isEmpty())
+    }
+
+    private suspend fun watchWorkout(lifted: Exercise? = null, planDayId: String? = null): Workout {
+        val start = clock.instant()
+        return Workout(
+            id = "watch",
+            name = "Push",
+            planDayId = planDayId,
+            startedAt = start,
+            endedAt = start.plus(Duration.ofHours(1)),
+            bodyWeight = Weight.kg(80.0),
+            note = "from the wrist",
+            lifts = listOf(
+                WorkoutLift(
+                    id = "lift",
+                    exercise = lifted ?: checkNotNull(exercise("bench")),
+                    plannedSets = 4,
+                    reps = 4..6,
+                    targetRepsLeft = 2,
+                    restSeconds = 150,
+                    note = "slow",
+                    sets = listOf(set("z"), set("a", reps = 4)),
+                ),
+            ),
+        )
+    }
+
+    @Test
+    fun importedWorkoutKeepsEverything() = runTest {
+        val workout = watchWorkout(planDayId = day("Push").id)
+
+        workouts.import(workout)
+
+        assertEquals(listOf(workout), workouts.history.first())
+    }
+
+    @Test
+    fun importingAgainChangesNothingEvenAfterDeleting() = runTest {
+        val workout = watchWorkout()
+        workouts.import(workout)
+
+        workouts.import(workout.copy(note = "again"))
+        assertEquals(listOf(workout), workouts.history.first())
+
+        workouts.delete(workout.id)
+        workouts.import(workout)
+        assertTrue(workouts.history.first().isEmpty())
+    }
+
+    @Test
+    fun importForgetsAPlanDayThatDoesNotExist() = runTest {
+        workouts.import(watchWorkout(planDayId = "gone"))
+
+        assertNull(workouts.history.first().single().planDayId)
+    }
+
+    @Test
+    fun importedUnknownExerciseIsNamedInHistoryOnly() = runTest {
+        workouts.import(watchWorkout(lifted = ownExercise))
+
+        assertEquals(ownExercise, workouts.history.first().single().lifts.single().exercise)
+        assertNull(exercise("own"))
+    }
+
+    @Test
+    fun unfinishedWorkoutIsNotImported() = runTest {
+        val workout = watchWorkout().copy(endedAt = null)
+
+        val failure = runCatching { workouts.import(workout) }.exceptionOrNull()
+
+        assertTrue(failure is IllegalArgumentException)
+        assertNull(workouts.active.first())
     }
 
     @Test

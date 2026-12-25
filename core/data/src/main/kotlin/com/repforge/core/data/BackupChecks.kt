@@ -16,6 +16,7 @@ import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.ZoneOffset
 
+/** Health Connect stays off after a restore, because another phone has not been asked for permission. */
 internal fun BackupSettings.toModel() = Settings(
     onboarded = onboarded,
     goal = Goal.valueOf(goal),
@@ -26,6 +27,7 @@ internal fun BackupSettings.toModel() = Settings(
     vibration = vibration,
     suggestWeights = suggestWeights,
     keepScreenOn = keepScreenOn,
+    restNotification = restNotification,
 )
 
 internal fun Settings.toBackup() = BackupSettings(
@@ -38,6 +40,7 @@ internal fun Settings.toBackup() = BackupSettings(
     vibration = vibration,
     suggestWeights = suggestWeights,
     keepScreenOn = keepScreenOn,
+    restNotification = restNotification,
 )
 
 /** Throws [IllegalArgumentException] for anything the database would refuse or the app could not show. */

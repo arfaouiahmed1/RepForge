@@ -54,6 +54,7 @@ internal class BackupSettings(
     val vibration: Boolean,
     val suggestWeights: Boolean,
     val keepScreenOn: Boolean,
+    val restNotification: Boolean,
 )
 
 @Serializable

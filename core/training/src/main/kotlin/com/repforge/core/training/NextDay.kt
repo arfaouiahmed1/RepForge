@@ -1,0 +1,30 @@
+package com.repforge.core.training
+
+import com.repforge.core.model.PlanDay
+import com.repforge.core.model.Workout
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.temporal.ChronoUnit
+import java.time.temporal.TemporalAdjusters
+
+/**
+ * The plan day that comes up first from [today] on; the ones already [done] today wait a week. Days
+ * without a weekday come after those with one.
+ */
+fun nextDay(days: List<PlanDay>, today: LocalDate, done: Set<String> = emptySet()): PlanDay? = days
+    .filter { it.exercises.isNotEmpty() }
+    .minByOrNull { it.daysAway(today, done) ?: (2 * DayOfWeek.entries.size) }
+
+/** Null for a day without a weekday. */
+fun PlanDay.daysAway(today: LocalDate, done: Set<String>): Int? {
+    val days = weekday?.let { daysUntil(it, today) } ?: return null
+    return if (days == 0 && id in done) DayOfWeek.entries.size else days
+}
+
+/** The ids of the plan days trained on [date]. */
+fun List<Workout>.daysDoneOn(date: LocalDate, zone: ZoneId): Set<String> =
+    filter { it.startedAt.atZone(zone).toLocalDate() == date }.mapNotNull { it.planDayId }.toSet()
+
+internal fun daysUntil(weekday: DayOfWeek, today: LocalDate): Int =
+    ChronoUnit.DAYS.between(today, today.with(TemporalAdjusters.nextOrSame(weekday))).toInt()

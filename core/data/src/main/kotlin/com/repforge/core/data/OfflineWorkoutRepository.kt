@@ -2,6 +2,8 @@ package com.repforge.core.data
 
 import androidx.room3.withWriteTransaction
 import com.repforge.core.database.BodyMeasureRow
+import com.repforge.core.database.ExerciseMuscleRow
+import com.repforge.core.database.ExerciseRow
 import com.repforge.core.database.UserDatabase
 import com.repforge.core.database.WorkoutExerciseRow
 import com.repforge.core.database.WorkoutRow
@@ -42,20 +44,7 @@ internal class OfflineWorkoutRepository(private val database: UserDatabase, priv
             val position = dao.setIncludingDeleted(set.id)?.takeIf { it.workoutExerciseId == liftId }?.position
                 ?: dao.lastSetPosition(liftId)?.let { it + 1 }
                 ?: 0
-            dao.upsertSet(
-                WorkoutSetRow(
-                    id = set.id,
-                    workoutExerciseId = liftId,
-                    position = position,
-                    type = set.type.name,
-                    grams = set.weight.grams,
-                    reps = set.reps,
-                    repsLeft = set.repsLeft,
-                    completedAt = set.completedAt.toEpochMilli(),
-                    updatedAt = clock.millis(),
-                    deletedAt = null,
-                ),
-            )
+            dao.upsertSet(set.toRow(liftId, position, clock.millis()))
         }
     }
 
@@ -95,6 +84,53 @@ internal class OfflineWorkoutRepository(private val database: UserDatabase, priv
         }
     }
 
+    override suspend fun import(workout: Workout) {
+        val endedAt = requireNotNull(workout.endedAt) { "Only a finished workout can be imported" }
+        database.withWriteTransaction {
+            val liftIds = workout.lifts.map { it.id }
+            val setIds = workout.lifts.flatMap { lift -> lift.sets.map { it.id } }
+            if (dao.isAnyIdUsed(workout.id, liftIds, setIds)) return@withWriteTransaction
+            val now = clock.millis()
+            workout.lifts.forEach { keepExercise(it.exercise, now) }
+            dao.upsertWorkout(
+                WorkoutRow(
+                    id = workout.id,
+                    planDayId = workout.planDayId?.takeIf { database.planDao().dayIncludingDeleted(it) != null },
+                    name = workout.name,
+                    startedAt = workout.startedAt.toEpochMilli(),
+                    endedAt = endedAt.toEpochMilli(),
+                    utcOffsetSeconds = clock.zone.rules.getOffset(workout.startedAt).totalSeconds,
+                    note = workout.note,
+                    bodyWeightGrams = workout.bodyWeight?.grams,
+                    updatedAt = now,
+                    deletedAt = null,
+                ),
+            )
+            workout.lifts.forEachIndexed { position, lift ->
+                dao.upsertLift(
+                    WorkoutExerciseRow(
+                        id = lift.id,
+                        workoutId = workout.id,
+                        exerciseId = lift.exercise.id,
+                        position = position,
+                        plannedSets = lift.plannedSets,
+                        repMin = lift.reps.first,
+                        repMax = lift.reps.last,
+                        targetRepsLeft = lift.targetRepsLeft,
+                        restSeconds = lift.restSeconds,
+                        note = lift.note,
+                        swappedFromId = null,
+                        updatedAt = now,
+                        deletedAt = null,
+                    ),
+                )
+                lift.sets.forEachIndexed { setPosition, set ->
+                    dao.upsertSet(set.toRow(lift.id, setPosition, now))
+                }
+            }
+        }
+    }
+
     override suspend fun delete(workoutId: String) {
         database.withWriteTransaction {
             val now = clock.millis()
@@ -103,6 +139,32 @@ internal class OfflineWorkoutRepository(private val database: UserDatabase, priv
             dao.deleteFinishedLifts(workoutId, now)
             dao.deleteFinishedWorkout(workoutId, now)
         }
+    }
+
+    /**
+     * A watch can log an exercise this phone no longer has, after a restore or a reset. It comes back
+     * hidden, as a deleted exercise does, so the history can name it without adding it to the library.
+     */
+    private suspend fun keepExercise(exercise: Exercise, now: Long) {
+        val exerciseDao = database.exerciseDao()
+        if (exerciseDao.exerciseIncludingDeleted(exercise.id) != null) return
+        exerciseDao.upsert(
+            ExerciseRow(
+                id = exercise.id,
+                name = exercise.name,
+                kind = exercise.kind.name,
+                restSeconds = exercise.restSeconds,
+                cues = exercise.cues.joinToString("\n"),
+                custom = exercise.isOwn,
+                updatedAt = now,
+                deletedAt = now,
+            ),
+        )
+        val muscles = listOf(exercise.muscle to ExerciseMuscleRow.MAIN) +
+            (exercise.helpers - exercise.muscle).map { it to ExerciseMuscleRow.HELPER }
+        exerciseDao.upsertMuscles(
+            muscles.map { (muscle, role) -> ExerciseMuscleRow(exercise.id, muscle.name, role, now, null) },
+        )
     }
 
     private suspend fun loadActive(): Workout? = dao.active()?.let {
@@ -180,6 +242,19 @@ internal class OfflineWorkoutRepository(private val database: UserDatabase, priv
         }
     }
 }
+
+private fun WorkoutSet.toRow(liftId: String, position: Int, now: Long) = WorkoutSetRow(
+    id = id,
+    workoutExerciseId = liftId,
+    position = position,
+    type = type.name,
+    grams = weight.grams,
+    reps = reps,
+    repsLeft = repsLeft,
+    completedAt = completedAt.toEpochMilli(),
+    updatedAt = now,
+    deletedAt = null,
+)
 
 private fun WorkoutSetRow.toModel() = WorkoutSet(
     id = id,

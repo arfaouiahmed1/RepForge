@@ -81,6 +81,9 @@ interface WorkoutRepository {
     /** Deletes the workout in progress and its sets. */
     suspend fun discard(workoutId: String)
 
+    /** Adds a finished workout logged on the watch. Does nothing if its id was ever used, even if deleted since. */
+    suspend fun import(workout: Workout)
+
     /** Deletes a finished workout and its sets. */
     suspend fun delete(workoutId: String)
 }

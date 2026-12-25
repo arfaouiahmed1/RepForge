@@ -19,13 +19,15 @@ import com.repforge.core.model.Weight
 import com.repforge.core.model.WeightUnit
 import com.repforge.core.model.Workout
 import com.repforge.core.training.LoadResult
+import com.repforge.core.training.daysAway
+import com.repforge.core.training.daysDoneOn
 import com.repforge.core.training.loadBar
+import com.repforge.core.training.nextDay
 import com.repforge.core.training.suggestNext
 import com.repforge.core.training.tonnage
 import java.time.Clock
 import java.time.DayOfWeek
 import java.time.LocalDate
-import java.time.temporal.ChronoUnit
 import java.time.temporal.TemporalAdjusters
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -85,15 +87,7 @@ class TodayViewModel(
 
     /** Starts the shown workout, or picks up the one in progress, then calls [onStarted]. */
     fun start(onStarted: () -> Unit) {
-        viewModelScope.launch {
-            if (workouts.active.first() == null) {
-                val today = LocalDate.now(clock)
-                val done = workouts.history.first().doneOn(today)
-                val day = nextDay(plan.days.first(), today, done) ?: return@launch
-                workouts.start(day)
-            }
-            onStarted()
-        }
+        viewModelScope.launch { if (startNextWorkout(plan, workouts, clock)) onStarted() }
     }
 
     private fun buildState(
@@ -104,7 +98,7 @@ class TodayViewModel(
         settings: Settings,
     ): TodayUiState {
         val today = LocalDate.now(clock)
-        val done = history.doneOn(today)
+        val done = history.daysDoneOn(today, clock.zone)
         val day = days.find { it.id == active?.planDayId } ?: nextDay(days, today, done) ?: return TodayUiState.NoPlan
         return TodayUiState.Ready(
             workoutName = active?.name ?: day.name,
@@ -117,9 +111,6 @@ class TodayViewModel(
             unit = settings.unit,
         )
     }
-
-    private fun List<Workout>.doneOn(date: LocalDate): Set<String> =
-        filter { it.startedAt.atZone(clock.zone).toLocalDate() == date }.mapNotNull { it.planDayId }.toSet()
 
     private fun toLift(planned: PlannedExercise, history: List<Workout>, gym: Gym): TodayLift {
         val exercise = planned.exercise
@@ -168,18 +159,16 @@ class TodayViewModel(
     }
 }
 
-/**
- * The plan day that comes up first from [today] on; the ones already [done] today wait a week. Days
- * without a weekday come after those with one.
- */
-internal fun nextDay(days: List<PlanDay>, today: LocalDate, done: Set<String> = emptySet()): PlanDay? = days
-    .filter { it.exercises.isNotEmpty() }
-    .minByOrNull { it.daysAway(today, done) ?: (2 * DayOfWeek.entries.size) }
-
-private fun PlanDay.daysAway(today: LocalDate, done: Set<String>): Int? {
-    val days = weekday?.let { daysUntil(it, today) } ?: return null
-    return if (days == 0 && id in done) DayOfWeek.entries.size else days
+/** Starts what comes up next, or keeps the workout in progress. False when the plan has no lifts. */
+suspend fun startNextWorkout(
+    plan: PlanRepository,
+    workouts: WorkoutRepository,
+    clock: Clock = Clock.systemDefaultZone(),
+): Boolean {
+    if (workouts.active.first() != null) return true
+    val today = LocalDate.now(clock)
+    val done = workouts.history.first().daysDoneOn(today, clock.zone)
+    val day = nextDay(plan.days.first(), today, done) ?: return false
+    workouts.start(day)
+    return true
 }
-
-internal fun daysUntil(weekday: DayOfWeek, today: LocalDate): Int =
-    ChronoUnit.DAYS.between(today, today.with(TemporalAdjusters.nextOrSame(weekday))).toInt()

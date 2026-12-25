@@ -1,4 +1,4 @@
-package com.repforge.feature.today
+package com.repforge.core.training
 
 import com.repforge.core.model.EquipmentKind
 import com.repforge.core.model.Exercise
