@@ -26,7 +26,9 @@ dependencies {
     api(project(":core:brand"))
     api(platform(libs.androidx.compose.bom))
     api(libs.androidx.compose.material3)
+    implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.ui)
+    implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.compose.ui.tooling.preview)
     debugImplementation(libs.androidx.compose.ui.tooling)
 

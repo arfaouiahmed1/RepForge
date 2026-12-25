@@ -20,12 +20,14 @@ import androidx.compose.ui.unit.sp
 import com.repforge.core.designsystem.component.ActionButton
 import com.repforge.core.designsystem.component.BigNumber
 import com.repforge.core.designsystem.component.ScreenPadding
+import com.repforge.core.designsystem.component.SystemBarIcons
 import com.repforge.core.designsystem.theme.RepForgeTheme
 import com.repforge.core.equipment.R as EquipmentR
 
 @Composable
 fun WelcomeScreen(onContinue: () -> Unit, modifier: Modifier = Modifier) {
     val colors = RepForgeTheme.colors
+    SystemBarIcons(darkStatus = false)
     Column(
         modifier = modifier
             .fillMaxSize()

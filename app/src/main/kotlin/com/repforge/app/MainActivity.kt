@@ -1,12 +1,16 @@
 package com.repforge.app
 
+import android.graphics.Color
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -26,6 +30,10 @@ class MainActivity : ComponentActivity() {
                 ThemeChoice.Dark -> true
                 ThemeChoice.System, null -> isSystemInDarkTheme()
             }
+            DisposableEffect(darkTheme) {
+                showBehindSystemBars(darkTheme)
+                onDispose {}
+            }
             RepForgeTheme(darkTheme = darkTheme) {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     // Nothing to show until the settings say whether this is a first start.
@@ -33,5 +41,12 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    /** The app paints the full height itself, so the system must not tint its bars. */
+    private fun showBehindSystemBars(darkTheme: Boolean) {
+        val style = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { darkTheme }
+        enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) window.isNavigationBarContrastEnforced = false
     }
 }

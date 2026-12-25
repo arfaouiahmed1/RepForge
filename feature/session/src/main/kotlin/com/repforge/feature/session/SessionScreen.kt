@@ -17,6 +17,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.keepScreenOn
+import com.repforge.core.designsystem.component.SystemBarIcons
 
 /** The whole workout: load, lift, rest, repeat, then the summary. */
 @Composable
@@ -25,6 +26,13 @@ fun SessionScreen(state: SessionUiState, actions: SessionActions, onLeave: () ->
     LaunchedEffect(state) { if (state is SessionUiState.Closed) currentOnLeave() }
     BackHandler(enabled = state is SessionUiState.Lifting) { actions.changeWeight() }
     BackHandler(enabled = state is SessionUiState.Summary && state.canContinue) { actions.continueWorkout() }
+
+    // These screens are bright in both themes; the summary only at the top.
+    val isBright = state is SessionUiState.Lifting || state is SessionUiState.Resting || state is SessionUiState.NewBest
+    SystemBarIcons(
+        darkStatus = if (isBright || state is SessionUiState.Summary) true else null,
+        darkNavigation = if (isBright) true else null,
+    )
 
     val fade = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
     AnimatedContent(
