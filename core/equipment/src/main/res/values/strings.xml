@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="unit_kg">kg</string>
+    <string name="unit_lb">lb</string>
+    <string name="add_plate">Add %1$s %2$s to each side</string>
+    <string name="remove_plate">Take off %1$s %2$s</string>
+</resources>
