@@ -89,7 +89,7 @@ jobs:
           RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
         run: >
-          ./gradlew spotlessCheck :core:designsystem:testDebugUnitTest
+          ./gradlew spotlessCheck testDebugUnitTest :core:model:test :core:training:test
           :app:lintRelease :wear:lintRelease
           :app:bundleRelease :app:assembleRelease :wear:assembleRelease
       - name: Collect artefacts
