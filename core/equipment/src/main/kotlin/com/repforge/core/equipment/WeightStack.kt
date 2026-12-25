@@ -191,7 +191,8 @@ internal fun DrawScope.drawSmallStack(weight: Weight, gym: Gym, colors: RepForge
     val count = 8
     val share = weight.grams.toFloat() / gym.stackMax.grams
     val pinned = (share * count).roundToInt().coerceIn(1, count)
-    val stack = StackGeometry(count, pinned, 6.dp.toPx(), 3.dp.toPx(), size.width * 0.25f, size.width * 0.5f)
-    drawRails(stack, 2.dp.toPx(), 2.dp.toPx(), colors)
-    drawPlates(stack, 1.dp.toPx(), 1.dp.toPx(), colors)
+    val unit = size.height / 48
+    val stack = StackGeometry(count, pinned, 6 * unit, 3 * unit, size.width * 0.25f, size.width * 0.5f)
+    drawRails(stack, 2 * unit, 2 * unit, colors)
+    drawPlates(stack, unit, unit, colors)
 }

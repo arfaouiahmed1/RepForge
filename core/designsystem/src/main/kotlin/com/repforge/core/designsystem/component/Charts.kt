@@ -1,0 +1,176 @@
+package com.repforge.core.designsystem.component
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.dp
+import kotlin.math.abs
+
+/** [position] runs from 0 to 1 along the time axis, so days without a value leave a longer line. */
+data class ChartPoint(val position: Float, val value: Float)
+
+private val SidePadding = 18.dp
+private val TopPadding = 40.dp
+private val BottomPadding = 14.dp
+
+/** A line through [points] with the [selected] one marked and labelled. Tapping picks the nearest. */
+@Composable
+fun LineChart(
+    points: List<ChartPoint>,
+    selected: Int,
+    onSelect: (Int) -> Unit,
+    label: String,
+    contentDescription: String,
+    color: Color,
+    modifier: Modifier = Modifier,
+) {
+    val measurer = rememberTextMeasurer()
+    val ink = LocalContentColor.current
+    val style = MaterialTheme.typography.titleMedium
+    val currentOnSelect by rememberUpdatedState(onSelect)
+    Canvas(
+        modifier
+            .describedAs(contentDescription)
+            .pointerInput(points) {
+                detectTapGestures { tap ->
+                    val side = SidePadding.toPx()
+                    val position = (tap.x - side) / (size.width - 2 * side)
+                    points.indices.minByOrNull { abs(points[it].position - position) }?.let { currentOnSelect(it) }
+                }
+            },
+    ) {
+        if (points.isEmpty()) return@Canvas
+        val low = points.minOf { it.value }
+        val span = (points.maxOf { it.value } - low).takeIf { it > 0f } ?: 1f
+        val side = SidePadding.toPx()
+        val floor = size.height - BottomPadding.toPx()
+        val plotHeight = floor - TopPadding.toPx() - BottomPadding.toPx()
+        val places = points.map {
+            Offset(
+                x = side + it.position * (size.width - 2 * side),
+                y = floor - BottomPadding.toPx() - (it.value - low) / span * plotHeight,
+            )
+        }
+        val line = Path().apply {
+            places.forEachIndexed { index, place ->
+                if (index == 0) moveTo(place.x, place.y) else lineTo(place.x, place.y)
+            }
+        }
+        val area = Path().apply {
+            addPath(line)
+            lineTo(places.last().x, floor)
+            lineTo(places.first().x, floor)
+            close()
+        }
+        drawPath(area, color.copy(alpha = 0.18f))
+        drawPath(line, color, style = Stroke(5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+        val mark = places[selected.coerceIn(places.indices)]
+        drawCircle(color, 9.dp.toPx(), mark)
+        val text = measurer.measure(label, style, maxLines = 1)
+        drawText(
+            textLayoutResult = text,
+            color = ink,
+            topLeft = Offset(
+                x = (mark.x - text.size.width / 2).coerceIn(0f, (size.width - text.size.width).coerceAtLeast(0f)),
+                y = (mark.y - 15.dp.toPx() - text.size.height).coerceAtLeast(0f),
+            ),
+        )
+    }
+}
+
+/** One column. A null [value] is a period without data and shows as a low stub. */
+data class ChartBar(val label: String, val value: Float?, val isMarked: Boolean = false)
+
+/** Columns with their labels underneath and an optional dashed [target] line. */
+@Composable
+fun BarChart(
+    bars: List<ChartBar>,
+    contentDescription: String,
+    color: Color,
+    markedColor: Color,
+    modifier: Modifier = Modifier,
+    target: Float? = null,
+) {
+    val measurer = rememberTextMeasurer()
+    val ink = LocalContentColor.current
+    val empty = MaterialTheme.colorScheme.surfaceContainerHigh
+    val style = MaterialTheme.typography.labelMedium
+    Canvas(modifier.describedAs(contentDescription)) {
+        if (bars.isEmpty()) return@Canvas
+        val top = maxOf(bars.maxOf { it.value ?: 0f }, target ?: 0f).takeIf { it > 0f } ?: 1f
+        val labels = bars.map { measurer.measure(it.label, style, maxLines = 1) }
+        val floor = size.height - labels.maxOf { it.size.height } - 6.dp.toPx()
+        val gap = 6.dp.toPx()
+        val width = (size.width - gap * (bars.size - 1)) / bars.size
+        bars.forEachIndexed { index, bar ->
+            val x = index * (width + gap)
+            val height = ((bar.value ?: 0f) / top * floor).coerceAtLeast(6.dp.toPx())
+            val fill = when {
+                bar.value == null -> empty
+                bar.isMarked -> markedColor
+                else -> color
+            }
+            drawRoundRect(
+                color = fill,
+                topLeft = Offset(x, floor - height),
+                size = Size(width, height),
+                cornerRadius = CornerRadius(minOf(12.dp.toPx(), width / 2, height / 2)),
+            )
+            drawText(labels[index], ink, Offset(x + (width - labels[index].size.width) / 2, floor + 6.dp.toPx()))
+        }
+        if (target != null) {
+            val y = floor - target / top * floor
+            drawLine(
+                color = ink,
+                start = Offset(0f, y),
+                end = Offset(size.width, y),
+                strokeWidth = 2.dp.toPx(),
+                cap = StrokeCap.Round,
+                pathEffect = PathEffect.dashPathEffect(floatArrayOf(2.dp.toPx(), 6.dp.toPx())),
+            )
+        }
+    }
+}
+
+/** How full something is. The text next to it says the number. */
+@Composable
+fun FillBar(fraction: Float, color: Color, modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(12.dp)
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+    ) {
+        Box(
+            Modifier
+                .fillMaxHeight()
+                .fillMaxWidth(fraction.coerceIn(0f, 1f))
+                .background(color, CircleShape),
+        )
+    }
+}

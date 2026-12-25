@@ -4,4 +4,23 @@
     <string name="unit_lb">lb</string>
     <string name="add_plate">Add %1$s %2$s to each side</string>
     <string name="remove_plate">Take off %1$s %2$s</string>
+    <string name="muscle_chest">Chest</string>
+    <string name="muscle_upper_chest">Upper chest</string>
+    <string name="muscle_shoulders">Shoulders</string>
+    <string name="muscle_side_delts">Side delts</string>
+    <string name="muscle_triceps">Triceps</string>
+    <string name="muscle_biceps">Biceps</string>
+    <string name="muscle_forearms">Forearms</string>
+    <string name="muscle_back">Back</string>
+    <string name="muscle_upper_back">Upper back</string>
+    <string name="muscle_lats">Lats</string>
+    <string name="muscle_lower_back">Lower back</string>
+    <string name="muscle_glutes">Glutes</string>
+    <string name="muscle_quads">Quads</string>
+    <string name="muscle_hamstrings">Hamstrings</string>
+    <string name="muscle_calves">Calves</string>
+    <string name="kind_barbell">Barbell</string>
+    <string name="kind_dumbbell">Dumbbell</string>
+    <string name="kind_stack">Cable</string>
+    <string name="kind_body_weight">Body</string>
 </resources>

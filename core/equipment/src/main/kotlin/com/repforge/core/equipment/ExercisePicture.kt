@@ -1,0 +1,58 @@
+package com.repforge.core.equipment
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.dp
+import com.repforge.core.model.EquipmentKind
+import com.repforge.core.model.Gym
+import com.repforge.core.model.PlatePair
+import com.repforge.core.model.Weight
+
+/** A person doing the exercise, or its equipment while nobody has drawn that yet. */
+@Composable
+fun ExercisePicture(exerciseId: String, kind: EquipmentKind, modifier: Modifier = Modifier) {
+    val figure = figureFor(exerciseId)
+    if (figure != null) {
+        Image(painter = painterResource(figure), contentDescription = null, modifier = modifier.fillMaxWidth())
+    } else {
+        EquipmentThumbnail(
+            kind = kind,
+            weight = sampleWeight(kind),
+            perSide = SamplePlates,
+            gym = SampleGym,
+            modifier = modifier
+                .fillMaxWidth()
+                .aspectRatio(2f)
+                .padding(vertical = 12.dp),
+        )
+    }
+}
+
+private fun figureFor(exerciseId: String): Int? = when (exerciseId) {
+    "bench" -> R.drawable.figure_bench_press
+    else -> null
+}
+
+/** Shapes the drawings where no real weight is meant; nothing prints these numbers. */
+fun sampleWeight(kind: EquipmentKind): Weight = when (kind) {
+    EquipmentKind.Barbell -> Weight.kg(100.0)
+    EquipmentKind.Dumbbell -> Weight.kg(30.0)
+    EquipmentKind.Stack -> Weight.kg(40.0)
+    EquipmentKind.BodyWeight -> Weight.kg(10.0)
+}
+
+val SamplePlates: List<Weight> = listOf(Weight.kg(25.0), Weight.kg(15.0))
+
+val SampleGym = Gym(
+    bar = Weight.kg(20.0),
+    plates = listOf(PlatePair(Weight.kg(25.0), 1), PlatePair(Weight.kg(15.0), 1)),
+    dumbbells = listOf(Weight.kg(30.0)),
+    stackStep = Weight.kg(5.0),
+    stackMax = Weight.kg(100.0),
+    stackAddOn = null,
+)
