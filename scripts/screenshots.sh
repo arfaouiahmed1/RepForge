@@ -1,10 +1,26 @@
 #!/usr/bin/env bash
 # Install the debug app on the running emulator, walk through a first workout and photograph
-# each screen, in light and dark. Writes screenshots/<theme>-<step>.png.
+# each screen. Usage: scripts/screenshots.sh light|dark. Writes screenshots/<theme>-<step>.png.
 set -euo pipefail
 
+theme=${1:?light or dark}
 package=com.repforge.app.debug
 mkdir -p screenshots
+
+# Runs however the walk ends, so a crash halfway is reported instead of a missing button.
+check_log() {
+  local status=$?
+  if adb logcat -d -b crash | grep -q "$package"; then
+    adb logcat -d -b crash
+    status=1
+  fi
+  if adb logcat -d -b events | grep am_anr | grep "$package"; then
+    status=1
+  fi
+  exit "$status"
+}
+trap check_log EXIT
+
 adb install -r app/build/outputs/apk/debug/*.apk
 # The emulator's own apps sometimes freeze at boot, and their dialog would cover ours. Our crashes
 # and freezes are read from the log at the end.
@@ -31,40 +47,30 @@ tap() {
   return 1
 }
 
-for theme in light dark; do
-  adb shell cmd uimode night "$([[ $theme == dark ]] && echo yes || echo no)"
-  adb shell pm clear "$package" >/dev/null
-  adb shell am start -W -n "$package/com.repforge.app.MainActivity" >/dev/null
-  sleep 4
-  shot 1-welcome
-  tap "Set up my gym"
-  shot 2-gym
-  tap "Save my gym"
-  shot 3-today
-  tap "Start"
-  shot 4-load-empty
-  tap "Add 20 kg to each side"
-  tap "Add 10 kg to each side"
-  tap "Add 1.25 kg to each side"
-  shot 5-load
-  tap "Start set 1"
-  shot 6-lift
-  tap "Done"
-  shot 7-rest
-  tap "Skip rest"
-  shot 8-load-second
-  tap "Skip or finish"
-  shot 9-skip-or-finish
-  tap "Finish workout"
-  shot 10-summary
-  tap "Save workout"
-  shot 11-today-after
-done
-
-if adb logcat -d -b crash | grep -q "$package"; then
-  adb logcat -d -b crash
-  exit 1
-fi
-if adb logcat -d -b events | grep am_anr | grep "$package"; then
-  exit 1
-fi
+adb shell cmd uimode night "$([[ $theme == dark ]] && echo yes || echo no)"
+adb shell pm clear "$package" >/dev/null
+adb shell am start -W -n "$package/com.repforge.app.MainActivity" >/dev/null
+sleep 4
+shot 1-welcome
+tap "Set up my gym"
+shot 2-gym
+tap "Save my gym"
+shot 3-today
+tap "Start"
+shot 4-load-empty
+tap "Add 20 kg to each side"
+tap "Add 10 kg to each side"
+tap "Add 1.25 kg to each side"
+shot 5-load
+tap "Start set 1"
+shot 6-lift
+tap "Done"
+shot 7-rest
+tap "Skip rest"
+shot 8-load-second
+tap "Skip or finish"
+shot 9-skip-or-finish
+tap "Finish workout"
+shot 10-summary
+tap "Save workout"
+shot 11-today-after

@@ -17,7 +17,11 @@ concurrency:
 
 jobs:
   screenshots:
-    name: Emulator screenshots
+    name: Emulator screenshots (${{ matrix.theme }})
+    strategy:
+      fail-fast: false
+      matrix:
+        theme: [light, dark]
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -44,11 +48,11 @@ jobs:
           arch: x86_64
           profile: pixel_7
           disable-animations: false
-          script: scripts/screenshots.sh
+          script: scripts/screenshots.sh ${{ matrix.theme }}
       - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: screenshots
+          name: screenshots-${{ matrix.theme }}
           path: screenshots/*.png
           if-no-files-found: error
           retention-days: 14
