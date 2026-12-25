@@ -1,0 +1,207 @@
+package com.repforge.core.data
+
+import com.repforge.core.database.UserDatabase
+import com.repforge.core.database.createUserDatabase
+import com.repforge.core.model.PlanDay
+import com.repforge.core.model.PlatePair
+import com.repforge.core.model.SetType
+import com.repforge.core.model.Weight
+import com.repforge.core.model.Workout
+import com.repforge.core.model.WorkoutSet
+import java.time.DayOfWeek
+import java.time.Duration
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+
+@RunWith(RobolectricTestRunner::class)
+class RepositoriesTest {
+    private val clock = TestClock()
+    private lateinit var database: UserDatabase
+
+    private val exercises get() = OfflineExerciseRepository(database)
+    private val gym get() = OfflineGymRepository(database, clock)
+    private val plan get() = OfflinePlanRepository(database, clock)
+    private val workouts get() = OfflineWorkoutRepository(database, clock)
+    private val bodyWeight get() = OfflineBodyWeightRepository(database, clock)
+
+    @Before
+    fun open() {
+        database = createUserDatabase(RuntimeEnvironment.getApplication(), SeedCallback(clock), "test.db")
+    }
+
+    @After
+    fun close() {
+        database.close()
+    }
+
+    private fun reopen() {
+        close()
+        open()
+    }
+
+    private suspend fun day(name: String): PlanDay = plan.days.first().single { it.name == name }
+
+    private fun set(id: String, reps: Int = 5) = WorkoutSet(
+        id = id,
+        type = SetType.Working,
+        weight = Weight.kg(60.0),
+        reps = reps,
+        repsLeft = null,
+        completedAt = clock.instant(),
+    )
+
+    private suspend fun activeWorkout(): Workout = checkNotNull(workouts.active.first())
+
+    @Test
+    fun seedIsComplete() = runTest {
+        assertEquals(10, exercises.exercises.first().size)
+        val days = plan.days.first()
+        assertEquals(listOf("Push", "Pull", "Legs"), days.map { it.name })
+        assertEquals(listOf(DayOfWeek.FRIDAY, DayOfWeek.WEDNESDAY, DayOfWeek.MONDAY), days.map { it.weekday })
+        assertEquals(listOf(5, 3, 2), days.map { it.exercises.size })
+        assertEquals(listOf(4, 3, 3, 3, 3), days.first().exercises.map { it.sets })
+        assertEquals(3, days.first().exercises.first().exercise.cues.size)
+
+        val seeded = gym.gym.first()
+        assertEquals(Weight.kg(20.0), seeded.bar)
+        assertEquals(listOf(2, 2, 1, 1, 1, 1, 1), seeded.plates.map { it.pairs })
+        assertEquals(25, seeded.dumbbells.size)
+        assertEquals(Weight.kg(2.5), seeded.stackAddOn)
+
+        assertEquals(emptyList<Workout>(), workouts.history.first())
+        assertNull(workouts.active.first())
+        assertTrue(bodyWeight.entries.first().isEmpty())
+    }
+
+    @Test
+    fun seedRunsOnlyOnce() = runTest {
+        val before = plan.days.first()
+
+        reopen()
+
+        assertEquals(before, plan.days.first())
+        assertEquals(10, exercises.exercises.first().size)
+    }
+
+    @Test
+    fun startingTwiceKeepsTheFirstWorkout() = runTest {
+        bodyWeight.log(Weight.kg(80.0))
+
+        val first = workouts.start(day("Push"))
+        val second = workouts.start(day("Pull"))
+
+        assertEquals(first.id, second.id)
+        assertEquals(Weight.kg(80.0), second.bodyWeight)
+    }
+
+    @Test
+    fun savedSetIsThereAfterReopening() = runTest {
+        val lift = workouts.start(day("Push")).lifts.first()
+        workouts.saveSet(lift.id, set("a"))
+
+        reopen()
+
+        assertEquals(listOf(set("a")), activeWorkout().lifts.first().sets)
+    }
+
+    @Test
+    fun savingTheSameIdReplacesTheSet() = runTest {
+        val lift = workouts.start(day("Push")).lifts.first()
+        workouts.saveSet(lift.id, set("a"))
+        workouts.saveSet(lift.id, set("b"))
+
+        workouts.saveSet(lift.id, set("a", reps = 8))
+
+        assertEquals(listOf(set("a", reps = 8), set("b")), activeWorkout().lifts.first().sets)
+    }
+
+    @Test
+    fun removedSetsAndDiscardedWorkoutsDisappear() = runTest {
+        val workout = workouts.start(day("Push"))
+        val lift = workout.lifts.first()
+        workouts.saveSet(lift.id, set("a"))
+
+        workouts.removeSet("a")
+        assertTrue(activeWorkout().lifts.first().sets.isEmpty())
+
+        workouts.discard(workout.id)
+        assertNull(workouts.active.first())
+        assertTrue(workouts.history.first().isEmpty())
+    }
+
+    @Test
+    fun editingThePlanLeavesTheRunningWorkoutAlone() = runTest {
+        val push = day("Push")
+        val before = workouts.start(push)
+        val planned = push.exercises.first()
+
+        plan.save(push.id, planned.copy(sets = 9, reps = 1..2))
+        plan.remove(push.exercises.last().id)
+
+        assertEquals(before, activeWorkout())
+        assertEquals(9, day("Push").exercises.first().sets)
+        assertEquals(push.exercises.size - 1, day("Push").exercises.size)
+    }
+
+    @Test
+    fun reorderIgnoresIdsFromOtherDays() = runTest {
+        val push = day("Push")
+        val reversed = push.exercises.map { it.id }.reversed()
+
+        plan.reorder(push.id, listOf(day("Pull").exercises.first().id) + reversed)
+
+        assertEquals(reversed, day("Push").exercises.map { it.id })
+        assertEquals(3, day("Pull").exercises.size)
+    }
+
+    @Test
+    fun exerciseCanOnlyBeSwappedBeforeTheFirstSet() = runTest {
+        val lift = workouts.start(day("Push")).lifts.first()
+        val squat = exercises.exercises.first().single { it.id == "squat" }
+        workouts.swapExercise(lift.id, squat)
+        assertEquals(squat, activeWorkout().lifts.first().exercise)
+
+        workouts.saveSet(lift.id, set("a"))
+        val failure = runCatching { workouts.swapExercise(lift.id, lift.exercise) }.exceptionOrNull()
+
+        assertTrue(failure is IllegalStateException)
+        assertEquals(squat, activeWorkout().lifts.first().exercise)
+    }
+
+    @Test
+    fun historyIsNewestFirstWithoutTheRunningWorkout() = runTest {
+        val older = workouts.start(day("Push"))
+        workouts.finish(older.id, "heavy")
+        clock.advance(Duration.ofDays(2))
+        val newer = workouts.start(day("Pull"))
+        workouts.finish(newer.id, "")
+        clock.advance(Duration.ofDays(2))
+        workouts.start(day("Legs"))
+
+        val history = workouts.history.first()
+
+        assertEquals(listOf(newer.id, older.id), history.map { it.id })
+        assertEquals("heavy", history.last().note)
+    }
+
+    @Test
+    fun savedGymReplacesTheEquipment() = runTest {
+        val seeded = gym.gym.first()
+        val smaller = seeded.copy(plates = listOf(PlatePair(Weight.kg(10.0), 3)), stackAddOn = null)
+
+        gym.save(smaller)
+        assertEquals(smaller, gym.gym.first())
+
+        gym.save(seeded)
+        assertEquals(seeded, gym.gym.first())
+    }
+}
