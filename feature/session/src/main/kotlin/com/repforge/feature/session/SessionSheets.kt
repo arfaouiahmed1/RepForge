@@ -12,8 +12,9 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,7 +34,10 @@ import kotlinx.coroutines.launch
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun Sheet(title: String, onDismiss: () -> Unit, content: @Composable ColumnScope.(close: () -> Unit) -> Unit) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+    )
     val scope = rememberCoroutineScope()
     val close: () -> Unit = { scope.launch { sheetState.hide() }.invokeOnCompletion { onDismiss() } }
     ModalBottomSheet(
@@ -91,6 +95,38 @@ internal fun SwapSheet(options: List<Exercise>, onPick: (Exercise) -> Unit, onDi
                     },
                 )
             }
+        }
+    }
+}
+
+/** Skips the rest of this lift, or ends the workout before the plan does. */
+@Composable
+internal fun MoveOnSheet(nextExercise: String?, actions: SessionActions, onDismiss: () -> Unit) {
+    Sheet(title = stringResource(R.string.move_on), onDismiss = onDismiss) { close ->
+        SegmentedColumn {
+            val count = if (nextExercise == null) 1 else 2
+            if (nextExercise != null) {
+                SegmentedRow(
+                    index = 0,
+                    count = count,
+                    title = stringResource(R.string.skip_to, nextExercise),
+                    supporting = stringResource(R.string.skip_to_detail),
+                    onClick = {
+                        actions.nextExercise()
+                        close()
+                    },
+                )
+            }
+            SegmentedRow(
+                index = count - 1,
+                count = count,
+                title = stringResource(R.string.finish_workout),
+                supporting = stringResource(R.string.finish_workout_detail),
+                onClick = {
+                    onDismiss()
+                    actions.reviewWorkout()
+                },
+            )
         }
     }
 }

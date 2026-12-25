@@ -24,6 +24,7 @@ fun SessionScreen(state: SessionUiState, actions: SessionActions, onLeave: () ->
     val currentOnLeave by rememberUpdatedState(onLeave)
     LaunchedEffect(state) { if (state is SessionUiState.Closed) currentOnLeave() }
     BackHandler(enabled = state is SessionUiState.Lifting) { actions.changeWeight() }
+    BackHandler(enabled = state is SessionUiState.Summary && state.canContinue) { actions.continueWorkout() }
 
     val fade = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
     AnimatedContent(

@@ -40,6 +40,7 @@ object RepForgeIcons {
     val Calendar: ImageVector by lazy { icon("Calendar", "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4") }
     val SoundOn: ImageVector by lazy { icon("SoundOn", "M4 10v4h4l5 4V6L8 10zM17 9c1.5 2 1.5 4 0 6") }
     val SoundOff: ImageVector by lazy { icon("SoundOff", "M4 10v4h4l5 4V6L8 10zM17 10l4 4M21 10l-4 4") }
+    val Skip: ImageVector by lazy { icon("Skip", "M5 5l9 7-9 7zM18 5v14") }
     val Up: ImageVector by lazy { icon("Up", "M12 19V5M6 11l6-6 6 6") }
     val Check: ImageVector by lazy { icon("Check", "M5 13l4.5 4.5 9.5 -10.5") }
 }

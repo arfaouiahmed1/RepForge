@@ -45,7 +45,7 @@ import com.repforge.core.model.Weight
 import com.repforge.core.model.format
 import com.repforge.core.training.SuggestionReason
 
-private enum class LoadSheet { Note, Swap, Form }
+private enum class LoadSheet { Note, Swap, Form, MoveOn }
 
 @Composable
 internal fun LoadContent(state: SessionUiState.Load, actions: SessionActions, onLeave: () -> Unit) {
@@ -68,6 +68,11 @@ internal fun LoadContent(state: SessionUiState.Load, actions: SessionActions, on
                 contentDescription = stringResource(if (state.soundOn) R.string.sound_off else R.string.sound_on),
                 onClick = actions::toggleSound,
             )
+            RoundIconButton(
+                icon = RepForgeIcons.Skip,
+                contentDescription = stringResource(R.string.move_on),
+                onClick = { sheet = LoadSheet.MoveOn },
+            )
         }
         Equipment(
             state = state,
@@ -85,24 +90,15 @@ internal fun LoadContent(state: SessionUiState.Load, actions: SessionActions, on
         WeightControls(state, actions)
         SetsAndTools(state, onSheet = { sheet = it })
         ActionButton(
-            text = when {
-                !state.isDone -> stringResource(R.string.start_set, state.setsDone + 1)
-                state.nextExercise != null -> stringResource(R.string.next_exercise, state.nextExercise)
-                else -> stringResource(R.string.finish_workout)
-            },
-            onClick = {
-                when {
-                    !state.isDone -> actions.startSet()
-                    state.nextExercise != null -> actions.nextExercise()
-                    else -> actions.reviewWorkout()
-                }
-            },
+            text = stringResource(R.string.start_set, state.setsDone + 1),
+            onClick = actions::startSet,
         )
     }
     when (sheet) {
         LoadSheet.Note -> NoteSheet(state.note, onSave = actions::saveNote, onDismiss = { sheet = null })
         LoadSheet.Swap -> SwapSheet(state.swapOptions, onPick = actions::swapExercise, onDismiss = { sheet = null })
         LoadSheet.Form -> FormSheet(state.exercise, onDismiss = { sheet = null })
+        LoadSheet.MoveOn -> MoveOnSheet(state.nextExercise, actions, onDismiss = { sheet = null })
         null -> Unit
     }
 }

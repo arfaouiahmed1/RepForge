@@ -80,6 +80,12 @@ internal fun SummaryContent(state: SessionUiState.Summary, actions: SessionActio
                     label = { Text(stringResource(R.string.workout_note)) },
                     minLines = 2,
                 )
+                if (state.canContinue) {
+                    TextButton(
+                        onClick = actions::continueWorkout,
+                        modifier = Modifier.align(Alignment.CenterHorizontally),
+                    ) { Text(stringResource(R.string.back_to_workout)) }
+                }
                 TextButton(
                     onClick = { asksToDiscard = true },
                     modifier = Modifier.align(Alignment.CenterHorizontally),

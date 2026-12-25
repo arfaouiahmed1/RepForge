@@ -34,9 +34,7 @@ sealed interface SessionUiState {
         val unit: WeightUnit,
         val soundOn: Boolean,
         val keepScreenOn: Boolean,
-    ) : SessionUiState {
-        val isDone: Boolean get() = setsDone >= setsPlanned
-    }
+    ) : SessionUiState
 
     /** The set is under way. */
     data class Lifting(
@@ -75,6 +73,8 @@ sealed interface SessionUiState {
         val tonnage: Weight,
         val setCount: Int,
         val lifts: List<SummaryLift>,
+        /** The plan still has sets left, so the lifter can go back to it. */
+        val canContinue: Boolean,
         val unit: WeightUnit,
     ) : SessionUiState
 
@@ -130,6 +130,9 @@ interface SessionActions {
 
     /** Goes to the summary, whatever is left of the plan. */
     fun reviewWorkout()
+
+    /** Leaves the summary for the sets that are left. */
+    fun continueWorkout()
 
     fun saveWorkout(note: String)
 

@@ -237,6 +237,10 @@ class SessionViewModel(
         if (!busy && data.value?.workout != null) move { copy(phase = Phase.Summary) }
     }
 
+    override fun continueWorkout() {
+        if (isIn(Phase.Summary) && currentLift() != null) move { copy(phase = Phase.Load) }
+    }
+
     override fun saveWorkout(note: String) {
         val workout = data.value?.workout ?: return
         write { workouts.finish(workout.id, note) }
@@ -291,7 +295,7 @@ class SessionViewModel(
         val phase = cursor.phase ?: return SessionUiState.Loading
         if (phase == Phase.NewBest) newBest(workout, data.history)?.let { return celebration(data, it) }
         val lift = workout.currentLift(cursor.liftId)
-        if (lift == null || phase == Phase.Summary) return summary(data, workout)
+        if (lift == null || phase == Phase.Summary) return summary(data, workout, canContinue = lift != null)
         val draft = draft(data, lift, cursor)
         return when (phase) {
             Phase.Load -> load(data, workout, lift, draft)
@@ -365,7 +369,7 @@ class SessionViewModel(
         unit = data.settings.unit,
     )
 
-    private fun summary(data: Data, workout: Workout) = SessionUiState.Summary(
+    private fun summary(data: Data, workout: Workout, canContinue: Boolean) = SessionUiState.Summary(
         workoutName = workout.name,
         duration = Duration.between(workout.startedAt, clock.instant()),
         tonnage = workout.tonnage(),
@@ -373,6 +377,7 @@ class SessionViewModel(
         lifts = workout.lifts.filter { it.sets.isNotEmpty() }.map { lift ->
             SummaryLift(lift.id, lift.exercise.name, lift.sets.map { PastSet(it.weight, it.reps) })
         },
+        canContinue = canContinue,
         unit = data.settings.unit,
     )
 

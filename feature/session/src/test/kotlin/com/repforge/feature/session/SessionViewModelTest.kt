@@ -256,6 +256,7 @@ class SessionViewModelTest {
 
         val summary = viewModel.state.value as SessionUiState.Summary
         assertEquals(1, summary.setCount)
+        assertFalse(summary.canContinue)
         assertEquals(listOf("lift-bench"), summary.lifts.map { it.id })
         viewModel.saveWorkout("good")
         assertEquals(SessionUiState.Closed, viewModel.state.value)
@@ -272,7 +273,10 @@ class SessionViewModelTest {
         assertEquals(CURL, viewModel.loading().exercise)
 
         viewModel.nextExercise()
-        assertTrue(viewModel.state.value is SessionUiState.Summary)
+        assertTrue((viewModel.state.value as SessionUiState.Summary).canContinue)
+
+        viewModel.continueWorkout()
+        assertEquals(CURL, viewModel.loading().exercise)
     }
 
     @Test
