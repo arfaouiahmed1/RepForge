@@ -76,7 +76,8 @@ jobs:
       - name: Work out the formatting fix
         if: failure() && matrix.name == 'format'
         run: |
-          ./gradlew spotlessApply
+          # Some violations have no automatic fix; the patch still helps with the rest.
+          ./gradlew --continue spotlessApply || true
           git diff >format.patch
       - name: Upload the formatting fix
         if: failure() && matrix.name == 'format'
