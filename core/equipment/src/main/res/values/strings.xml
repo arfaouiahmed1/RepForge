@@ -4,6 +4,9 @@
     <string name="unit_lb">lb</string>
     <string name="add_plate">Add %1$s %2$s to each side</string>
     <string name="remove_plate">Take off %1$s %2$s</string>
+    <string name="weight_on_day">%1$s %2$s, %3$s</string>
+    <string name="weight_from_to">From %1$s to %2$s %3$s</string>
+    <string name="weight_forecast">%1$s %2$s by %3$s, most likely %4$s to %5$s</string>
     <string name="muscle_chest">Chest</string>
     <string name="muscle_upper_chest">Upper chest</string>
     <string name="muscle_shoulders">Shoulders</string>

@@ -27,7 +27,7 @@ fun EquipmentThumbnail(
             .clearAndSetSemantics {},
     ) {
         when (kind) {
-            EquipmentKind.Barbell -> drawSmallBarbell(perSide, colors)
+            EquipmentKind.Barbell -> drawSmallBarbell(perSide)
             EquipmentKind.Dumbbell -> drawSmallDumbbell(weight, colors)
             EquipmentKind.Stack -> drawSmallStack(weight, gym, colors)
             EquipmentKind.BodyWeight -> drawSmallPullUpBar(weight, colors)

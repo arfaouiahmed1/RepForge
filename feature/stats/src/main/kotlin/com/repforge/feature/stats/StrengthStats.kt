@@ -2,7 +2,6 @@ package com.repforge.feature.stats
 
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -11,10 +10,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -22,16 +18,19 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.repforge.core.designsystem.component.BarChart
 import com.repforge.core.designsystem.component.BigNumber
+import com.repforge.core.designsystem.component.CardTile
 import com.repforge.core.designsystem.component.ChartBar
-import com.repforge.core.designsystem.component.LineChart
+import com.repforge.core.designsystem.component.HelpButton
 import com.repforge.core.designsystem.component.SectionTitle
 import com.repforge.core.designsystem.component.Tile
 import com.repforge.core.designsystem.theme.RepForgeTheme
+import com.repforge.core.equipment.WeightChart
+import com.repforge.core.equipment.forecastText
+import com.repforge.core.equipment.formatEstimate
 import com.repforge.core.equipment.unitName
-import com.repforge.core.equipment.weightChartPoints
-import com.repforge.core.model.Weight
 import com.repforge.core.model.WeightUnit
 import com.repforge.core.model.format
+import com.repforge.core.training.Plateau
 
 private const val FEWEST_CHART_POINTS = 3
 
@@ -43,12 +42,14 @@ internal fun StrengthStats(state: StatsUiState, onSelectLift: (String) -> Unit) 
     } else {
         LiftPicker(state, onSelectLift)
         MaxTile(strength, state.unit)
-        MaxChart(strength, state.unit)
+        Direction(strength, state.unit)
+        strength.plateau?.let { PlateauTile(it) }
     }
     if (state.weeks.isNotEmpty()) {
         ThisWeek(state)
         Tonnage(state)
     }
+    if (state.muscles.isNotEmpty()) Muscles(state)
 }
 
 @Composable
@@ -71,53 +72,72 @@ private fun LiftPicker(state: StatsUiState, onSelect: (String) -> Unit) {
 private fun MaxTile(strength: LiftStrength, unit: WeightUnit) {
     val colors = RepForgeTheme.colors
     val best = strength.points.maxOfOrNull { it.max } ?: return
-    Tile(color = colors.forest, modifier = Modifier.fillMaxWidth(), contentColor = colors.onForest) {
-        Text(strength.exercise.name, style = MaterialTheme.typography.titleMedium)
-        BigNumber(text = best.rounded(unit), maxSize = 112.sp, color = colors.lime)
-        Text(stringResource(R.string.stats_estimated_max, unitName(unit)), style = MaterialTheme.typography.titleMedium)
+    Tile(color = colors.hero, modifier = Modifier.fillMaxWidth(), contentColor = colors.onHero) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = stringResource(R.string.stats_estimated_max, unitName(unit)),
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            HelpButton(
+                topic = stringResource(R.string.stats_estimated_max, unitName(unit)),
+                text = stringResource(R.string.stats_estimated_max_help),
+            )
+        }
+        BigNumber(text = best.formatEstimate(unit), maxSize = 128.sp, color = colors.accent)
         strength.best?.let {
             Text(
                 text = stringResource(R.string.stats_from_set, it.weight.format(unit), unitName(unit), it.reps),
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.titleMedium,
+            )
+        }
+    }
+}
+
+/** The lift over time and, once there is enough to go on, where it is heading. */
+@Composable
+private fun Direction(strength: LiftStrength, unit: WeightUnit) {
+    val title = stringResource(R.string.stats_direction, strength.exercise.name)
+    CardTile {
+        if (strength.points.size < FEWEST_CHART_POINTS) {
+            Text(stringResource(R.string.stats_more_workouts), style = MaterialTheme.typography.titleMedium)
+            return@CardTile
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(text = title, modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+            HelpButton(topic = title, text = stringResource(R.string.stats_direction_help))
+        }
+        WeightChart(
+            history = strength.points.map { it.date to it.max },
+            forecast = strength.forecast,
+            unit = unit,
+            color = RepForgeTheme.colors.lift,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(210.dp),
+        )
+        strength.forecast?.let { Text(forecastText(it, unit), style = MaterialTheme.typography.titleMedium) }
+    }
+}
+
+@Composable
+private fun PlateauTile(plateau: Plateau) {
+    val title = pluralStringResource(R.plurals.stats_plateau, plateau.weeks, plateau.weeks)
+    Tile(color = RepForgeTheme.colors.second, modifier = Modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(text = title, modifier = Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)
+            HelpButton(
+                topic = title,
+                text = pluralStringResource(R.plurals.stats_plateau_help, plateau.sessions, plateau.sessions),
             )
         }
     }
 }
 
 @Composable
-private fun MaxChart(strength: LiftStrength, unit: WeightUnit) {
-    val points = strength.points
-    CardTile {
-        if (points.size < FEWEST_CHART_POINTS) {
-            Text(stringResource(R.string.stats_more_workouts), style = MaterialTheme.typography.bodyMedium)
-            return@CardTile
-        }
-        var selected by rememberSaveable(strength.exercise.id, points.size) { mutableIntStateOf(points.lastIndex) }
-        val point = points[selected]
-        val name = unitName(unit)
-        LineChart(
-            points = weightChartPoints(points.map { it.date to it.max }),
-            selected = selected,
-            onSelect = { selected = it },
-            label = stringResource(R.string.stats_point, point.max.rounded(unit), name, point.date.text()),
-            contentDescription = stringResource(
-                R.string.stats_from_to,
-                points.first().max.rounded(unit),
-                points.last().max.rounded(unit),
-                name,
-            ),
-            color = RepForgeTheme.colors.lift,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(180.dp),
-        )
-    }
-}
-
-@Composable
 private fun ThisWeek(state: StatsUiState) {
     val week = state.weeks.last()
-    Tile(color = RepForgeTheme.colors.lime, modifier = Modifier.fillMaxWidth()) {
+    Tile(color = RepForgeTheme.colors.accent, modifier = Modifier.fillMaxWidth()) {
         BigNumber(text = week.done.toString(), maxSize = 54.sp)
         Text(
             text = pluralStringResource(R.plurals.stats_workouts_this_week, week.planned, week.planned),
@@ -140,8 +160,8 @@ private fun Tonnage(state: StatsUiState) {
                 )
             },
             contentDescription = stringResource(R.string.stats_tonnage_now, current, unitName(state.unit)),
-            color = RepForgeTheme.colors.forest,
-            markedColor = RepForgeTheme.colors.coral,
+            color = MaterialTheme.colorScheme.primary,
+            markedColor = RepForgeTheme.colors.second,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(160.dp),
@@ -151,20 +171,4 @@ private fun Tonnage(state: StatsUiState) {
             style = MaterialTheme.typography.titleSmall,
         )
     }
-}
-
-@Composable
-internal fun CardTile(content: @Composable ColumnScope.() -> Unit) {
-    Tile(
-        color = MaterialTheme.colorScheme.surfaceBright,
-        modifier = Modifier.fillMaxWidth(),
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        content = content,
-    )
-}
-
-/** An estimate does not deserve more than a tenth. */
-internal fun Weight.rounded(unit: WeightUnit): String {
-    val step = unit.grams / 10
-    return Weight((Math.round(grams / step) * step).toInt()).format(unit)
 }

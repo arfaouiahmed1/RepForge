@@ -18,7 +18,8 @@ import com.repforge.core.model.WorkoutLift
 import com.repforge.core.model.WorkoutSet
 import com.repforge.core.sound.GymFeedback
 import com.repforge.core.sound.GymSound
-import com.repforge.core.sound.RestAlert
+import com.repforge.core.sound.SetCard
+import com.repforge.core.sound.SetNotice
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneId
@@ -147,18 +148,25 @@ internal class FakeSettings : SettingsRepository {
 
 internal data class Played(val sound: GymSound, val audible: Boolean, val vibrate: Boolean)
 
-internal class FakeRestAlert : RestAlert {
-    /** The rest being shown, or null. */
-    var shown: Pair<Instant, String>? = null
+internal class FakeSetNotice : SetNotice {
+    var set: SetCard? = null
 
-    override fun start(endsAt: Instant, next: String) {
-        shown = endsAt to next
+    /** The rest being shown and what follows it, or null. */
+    var rest: Pair<Instant, SetCard>? = null
+
+    override fun showSet(set: SetCard) {
+        this.set = set
+        rest = null
     }
 
-    override fun ring(next: String) = cancel()
+    override fun showRest(endsAt: Instant, next: SetCard) {
+        set = null
+        rest = endsAt to next
+    }
 
-    override fun cancel() {
-        shown = null
+    override fun clear() {
+        set = null
+        rest = null
     }
 }
 

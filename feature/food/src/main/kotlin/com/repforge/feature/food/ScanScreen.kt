@@ -151,7 +151,7 @@ private fun CameraFrame(onBarcode: (String) -> Unit, modifier: Modifier = Modifi
             .fillMaxWidth()
             .clip(FrameShape)
             .background(colors.onBlock)
-            .border(5.dp, colors.lime, FrameShape),
+            .border(5.dp, colors.accent, FrameShape),
         contentAlignment = Alignment.Center,
     ) {
         if (isAllowed && hasCamera) {
@@ -160,7 +160,7 @@ private fun CameraFrame(onBarcode: (String) -> Unit, modifier: Modifier = Modifi
             Text(
                 text = stringResource(if (hasCamera) R.string.food_no_permission else R.string.food_no_camera),
                 modifier = Modifier.padding(24.dp),
-                color = colors.onForest,
+                color = colors.onHero,
                 style = MaterialTheme.typography.titleMedium,
                 textAlign = TextAlign.Center,
             )

@@ -9,14 +9,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.material3.LinearWavyProgressIndicator
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
@@ -25,6 +24,7 @@ import androidx.compose.ui.unit.sp
 import com.repforge.core.designsystem.component.ActionButton
 import com.repforge.core.designsystem.component.ActionRow
 import com.repforge.core.designsystem.component.BigNumber
+import com.repforge.core.designsystem.component.RepBall
 import com.repforge.core.designsystem.component.ScreenPadding
 import com.repforge.core.designsystem.component.StepAction
 import com.repforge.core.designsystem.theme.RepForgeTheme
@@ -41,19 +41,26 @@ internal fun LiftingContent(state: SessionUiState.Lifting, actions: SessionActio
             .safeDrawingPadding()
             .padding(horizontal = ScreenPadding, vertical = 12.dp),
     ) {
-        Header(
-            start = state.exerciseName,
-            end = stringResource(R.string.session_set_of, state.setNumber, state.setsPlanned),
-            color = colors.onLift,
-        )
-        LinearWavyProgressIndicator(
-            progress = { state.setNumber.toFloat() / state.setsPlanned.coerceAtLeast(state.setNumber) },
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 14.dp),
-            color = colors.onLift,
-            trackColor = colors.liftControl,
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(state.exerciseName, color = colors.onLift, style = MaterialTheme.typography.headlineMedium)
+                Text(
+                    text = stringResource(R.string.session_set_of, state.setNumber, state.setsPlanned),
+                    color = colors.onLift,
+                    style = MaterialTheme.typography.titleLarge,
+                )
+            }
+            RepBall(
+                reps = state.reps,
+                sets = state.setsPlanned.coerceAtLeast(state.setNumber),
+                setsDone = state.setNumber - 1,
+                description = ballText(state.reps, state.setNumber - 1, state.setsPlanned),
+                numberSize = 66.sp,
+                modifier = Modifier.size(148.dp),
+                color = colors.onLift,
+                contentColor = colors.liftAccent,
+            )
+        }
         Box(
             modifier = Modifier
                 .weight(1f)
@@ -68,9 +75,8 @@ internal fun LiftingContent(state: SessionUiState.Lifting, actions: SessionActio
                 textAlign = TextAlign.Center,
             )
         }
-        Header(
-            start = weightUnitText(state.kind, state.unit),
-            end = pluralStringResource(R.plurals.session_reps, state.reps, state.reps),
+        Text(
+            text = weightUnitText(state.kind, state.unit),
             color = colors.onLift,
             style = MaterialTheme.typography.headlineMedium,
         )

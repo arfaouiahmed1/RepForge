@@ -23,6 +23,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.repforge.core.designsystem.component.ChoiceRow
 import com.repforge.core.designsystem.component.RoundIconButton
 import com.repforge.core.designsystem.component.ScreenHeader
 import com.repforge.core.designsystem.component.ScreenPadding
@@ -32,13 +33,14 @@ import com.repforge.core.designsystem.component.SegmentedRow
 import com.repforge.core.designsystem.component.TextAction
 import com.repforge.core.designsystem.icon.RepForgeIcons
 import com.repforge.core.model.Food
+import com.repforge.core.model.Meal
 import java.util.UUID
 
 @Composable
 fun AddFoodScreen(
     viewModel: AddFoodViewModel,
     onBack: () -> Unit,
-    onScan: () -> Unit,
+    onScan: (Meal) -> Unit,
     onLogged: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -47,7 +49,7 @@ fun AddFoodScreen(
     val chosen by viewModel.chosen.collectAsStateWithLifecycle()
     var isAddingOwn by rememberSaveable { mutableStateOf(false) }
     val focus = LocalFocusManager.current
-    val meal = mealName(viewModel.meal)
+    val meal by viewModel.meal.collectAsStateWithLifecycle()
     BackHandler(enabled = chosen != null) { viewModel.choose(null) }
     Column(
         modifier = modifier
@@ -57,10 +59,16 @@ fun AddFoodScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         ScreenHeader(
-            title = stringResource(R.string.food_add_to, meal),
+            title = stringResource(R.string.food_add_to, mealName(meal)),
             backLabel = stringResource(R.string.food_back),
             onBack = onBack,
-            actions = { RoundIconButton(RepForgeIcons.Scan, stringResource(R.string.food_scan), onClick = onScan) },
+            actions = { RoundIconButton(RepForgeIcons.Scan, stringResource(R.string.food_scan), onClick = { onScan(meal) }) },
+        )
+        ChoiceRow(
+            options = Meal.entries,
+            selected = meal,
+            onSelect = viewModel::setMeal,
+            label = { mealName(it) },
         )
         SearchField(query, onQueryChange = viewModel::search, label = stringResource(R.string.food_search))
         Results(

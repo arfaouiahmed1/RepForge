@@ -23,7 +23,8 @@ import com.repforge.core.model.WorkoutLift
 import com.repforge.core.model.WorkoutSet
 import com.repforge.core.sound.GymFeedback
 import com.repforge.core.sound.GymSound
-import com.repforge.core.sound.RestAlert
+import com.repforge.core.sound.SetCard
+import com.repforge.core.sound.SetNotice
 import com.repforge.core.training.currentLift
 import com.repforge.core.training.newestSet
 import com.repforge.core.training.nextLoadable
@@ -33,9 +34,11 @@ import java.time.Clock
 import java.time.Duration
 import java.time.Instant
 import java.util.UUID
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
@@ -50,6 +53,8 @@ private const val NEAREST_WEIGHTS = 2
 
 /** Later than this, the sound for the end of a rest would only confuse. */
 private const val LATE_MILLIS = 2_000L
+
+private const val SETTLE_MILLIS = 400L
 
 private const val PHASE = "phase"
 private const val LIFT = "lift"
@@ -93,7 +98,7 @@ class SessionViewModel(
     private val workouts: WorkoutRepository,
     private val settings: SettingsRepository,
     private val feedback: GymFeedback,
-    private val restAlert: RestAlert,
+    private val setNotice: SetNotice,
     private val savedState: SavedStateHandle,
     private val clock: Clock = Clock.systemDefaultZone(),
 ) : ViewModel(),
@@ -116,7 +121,7 @@ class SessionViewModel(
                     data.value = it
                 }
         }
-        viewModelScope.launch { showRestOutside() }
+        viewModelScope.launch { showOutside() }
     }
 
     override fun addPlate(plate: Weight) = changeLoad { data, _, draft ->
@@ -263,16 +268,49 @@ class SessionViewModel(
         write { workouts.discard(workout.id) }
     }
 
-    /** Not cancelled when this screen closes, because the rest goes on without it. */
-    private suspend fun showRestOutside() {
-        combine(data.filterNotNull(), cursor) { data, cursor ->
-            val lift = data.workout?.currentLift(cursor.liftId)
-            val end = cursor.restEnd
-            val isShown = cursor.phase == Phase.Resting && data.settings.restNotification
-            if (isShown && lift != null && end != null) Instant.ofEpochMilli(end) to lift.exercise.name else null
-        }.distinctUntilChanged().collect { rest ->
-            if (rest == null) restAlert.cancel() else restAlert.start(endsAt = rest.first, next = rest.second)
+    /** Not cleared when this screen closes, because the workout goes on without it. */
+    private suspend fun showOutside() {
+        var isResting = false
+        combine(data.filterNotNull(), cursor, ::notice).distinctUntilChanged().collectLatest { notice ->
+            when (notice) {
+                null -> setNotice.clear()
+
+                is Notice.Rest -> setNotice.showRest(notice.endsAt, notice.next)
+
+                is Notice.Lift -> {
+                    if (isResting) setNotice.clear()
+                    // Loading a bar takes many quick taps, and only the last one is worth showing.
+                    delay(SETTLE_MILLIS)
+                    setNotice.showSet(notice.set)
+                }
+            }
+            isResting = notice is Notice.Rest
         }
+    }
+
+    private fun notice(data: Data, cursor: Cursor): Notice? {
+        val lift = data.workout?.currentLift(cursor.liftId)
+        if (lift == null || !data.settings.restNotification) return null
+        val draft = draft(data, lift, cursor)
+        val card = SetCard(
+            exercise = lift.exercise.name,
+            weight = draft.weight,
+            unit = data.settings.unit,
+            reps = draft.reps,
+            setsDone = lift.sets.size,
+            sets = lift.plannedSets,
+        )
+        return when (cursor.phase) {
+            Phase.Resting -> cursor.restEnd?.let { Notice.Rest(Instant.ofEpochMilli(it), card) }
+            Phase.Load, Phase.Lifting -> Notice.Lift(card)
+            else -> null
+        }
+    }
+
+    private sealed interface Notice {
+        data class Lift(val set: SetCard) : Notice
+
+        data class Rest(val endsAt: Instant, val next: SetCard) : Notice
     }
 
     private suspend fun afterSet(lift: WorkoutLift, set: WorkoutSet, draft: Draft) {
@@ -494,7 +532,7 @@ class SessionViewModel(
         fun factory(
             repositories: Repositories,
             feedback: GymFeedback,
-            restAlert: RestAlert,
+            setNotice: SetNotice,
         ): ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 SessionViewModel(
@@ -503,7 +541,7 @@ class SessionViewModel(
                     workouts = repositories.workouts,
                     settings = repositories.settings,
                     feedback = feedback,
-                    restAlert = restAlert,
+                    setNotice = setNotice,
                     savedState = createSavedStateHandle(),
                 )
             }

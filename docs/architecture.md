@@ -61,7 +61,7 @@ core/model           plain Kotlin data types shared everywhere
 core/training        pure functions: plates, estimated max, suggestions
 core/database        Room: entities, DAOs, migrations
 core/data            repositories
-core/sound           gym sounds and vibration
+core/sound           gym sounds, vibration and the workout notification
 ```
 
 - `core` modules never depend on `feature` or `app` modules.
@@ -69,7 +69,8 @@ core/sound           gym sounds and vibration
   navigation.
 - A class used by one feature lives in that feature. It moves to `core` when a second
   feature needs it.
-- `core/designsystem` depends on nothing else in the project.
+- `core/designsystem` depends only on `core/brand` and `core/model`, so a colour or type
+  choice has one name in the settings and in the theme.
 
 Now in Android calls its structure "a general guideline"; split further only when build
 times or ownership make it worth it.

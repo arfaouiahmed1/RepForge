@@ -1,0 +1,219 @@
+package com.repforge.feature.you
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.repforge.core.designsystem.component.BigNumber
+import com.repforge.core.designsystem.component.HelpButton
+import com.repforge.core.designsystem.component.RoundIconButton
+import com.repforge.core.designsystem.component.ScreenPadding
+import com.repforge.core.designsystem.component.SectionTitle
+import com.repforge.core.designsystem.component.SegmentedColumn
+import com.repforge.core.designsystem.component.SegmentedRow
+import com.repforge.core.designsystem.component.TabTitle
+import com.repforge.core.designsystem.component.TextAction
+import com.repforge.core.designsystem.component.Tile
+import com.repforge.core.designsystem.component.clearOfTabs
+import com.repforge.core.designsystem.icon.RepForgeIcons
+import com.repforge.core.designsystem.theme.RepForgeTheme
+import com.repforge.core.equipment.WeightChart
+import com.repforge.core.equipment.forecastText
+import com.repforge.core.equipment.formatEstimate
+import com.repforge.core.equipment.unitName
+import com.repforge.core.model.BodyWeightEntry
+import com.repforge.core.model.format
+
+private const val FEWEST_CHART_POINTS = 3
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun YouScreen(
+    state: YouUiState?,
+    viewModel: YouViewModel,
+    onOpenSettings: () -> Unit,
+    onOpenHistory: () -> Unit,
+    onOpenExercise: (id: String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    if (state == null) {
+        Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LoadingIndicator() }
+        return
+    }
+    var isLogging by rememberSaveable { mutableStateOf(false) }
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .statusBarsPadding()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = ScreenPadding, vertical = 8.dp)
+            .clearOfTabs(),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        TabTitle(stringResource(R.string.you_title)) {
+            RoundIconButton(RepForgeIcons.Calendar, stringResource(R.string.you_past_workouts), onClick = onOpenHistory)
+            RoundIconButton(RepForgeIcons.Tune, stringResource(R.string.you_open_settings), onClick = onOpenSettings)
+        }
+        GridTile(state)
+        OnPlanTile(state.weeksOnPlan)
+        BodyWeightTile(state, onLog = { isLogging = true }, onRemoveLast = viewModel::removeBodyWeight)
+        if (state.bests.isNotEmpty()) Bests(state, onOpenExercise)
+    }
+    if (isLogging) {
+        WeighInSheet(state.unit, onSave = viewModel::logBodyWeight, onDismiss = { isLogging = false })
+    }
+}
+
+@Composable
+private fun GridTile(state: YouUiState) {
+    val colors = RepForgeTheme.colors
+    val weeks = YouViewModel.GRID_WEEKS
+    val title = pluralStringResource(R.plurals.you_workouts, state.workouts, state.workouts, weeks)
+    Tile(color = colors.hero, modifier = Modifier.fillMaxWidth(), contentColor = colors.onHero) {
+        Titled(title, stringResource(R.string.you_grid_help))
+        TrainingGrid(days = state.grid, description = title, modifier = Modifier.fillMaxWidth())
+        if (state.workouts == 0) {
+            Text(
+                text = stringResource(R.string.you_grid_empty),
+                modifier = Modifier.padding(top = 12.dp),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
+    }
+}
+
+@Composable
+private fun OnPlanTile(weeks: Int) {
+    Tile(color = RepForgeTheme.colors.accent, modifier = Modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f)) {
+                Titled(stringResource(R.string.you_on_plan), stringResource(R.string.you_on_plan_help))
+            }
+            BigNumber(text = weeks.toString(), maxSize = 96.sp)
+        }
+    }
+}
+
+@Composable
+private fun BodyWeightTile(
+    state: YouUiState,
+    onLog: () -> Unit,
+    onRemoveLast: (BodyWeightEntry) -> Unit,
+) {
+    val colors = RepForgeTheme.colors
+    Tile(color = colors.third, modifier = Modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f)) {
+                Titled(stringResource(R.string.you_body_weight), stringResource(R.string.you_body_help))
+            }
+            RoundIconButton(
+                icon = RepForgeIcons.Plus,
+                contentDescription = stringResource(R.string.you_log_weight),
+                onClick = onLog,
+                containerColor = colors.onBlock,
+                contentColor = colors.third,
+            )
+        }
+        val last = state.lastWeighIn
+        if (last == null) {
+            Text(stringResource(R.string.you_no_weight), style = MaterialTheme.typography.headlineSmall)
+            return@Tile
+        }
+        Row {
+            BigNumber(
+                text = last.weight.format(state.unit),
+                maxSize = 96.sp,
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .alignByBaseline(),
+            )
+            Text(
+                text = unitName(state.unit),
+                modifier = Modifier
+                    .padding(start = 4.dp)
+                    .alignByBaseline(),
+                style = MaterialTheme.typography.titleMedium,
+            )
+        }
+        if (state.bodyWeight.size >= FEWEST_CHART_POINTS) {
+            WeightChart(
+                history = state.bodyWeight.map { it.date to it.average },
+                forecast = state.bodyForecast,
+                unit = state.unit,
+                color = colors.hero,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(170.dp),
+            )
+        }
+        state.bodyForecast?.let { Text(forecastText(it, state.unit), style = MaterialTheme.typography.titleMedium) }
+        TextAction(
+            text = stringResource(R.string.you_remove_last),
+            onClick = { onRemoveLast(last) },
+            modifier = Modifier.offset(x = (-4).dp),
+            color = colors.onBlock,
+        )
+    }
+}
+
+@Composable
+private fun Bests(state: YouUiState, onOpenExercise: (String) -> Unit) {
+    SectionTitle(stringResource(R.string.you_bests), help = stringResource(R.string.you_bests_help))
+    SegmentedColumn {
+        state.bests.forEachIndexed { index, best ->
+            SegmentedRow(
+                index = index,
+                count = state.bests.size,
+                title = best.exercise.name,
+                onClick = { onOpenExercise(best.exercise.id) },
+                trailing = {
+                    Row {
+                        BigNumber(
+                            text = best.max.formatEstimate(state.unit),
+                            maxSize = 34.sp,
+                            modifier = Modifier.alignByBaseline(),
+                        )
+                        Text(
+                            text = unitName(state.unit),
+                            modifier = Modifier
+                                .padding(start = 3.dp)
+                                .alignByBaseline(),
+                            style = MaterialTheme.typography.labelMedium,
+                        )
+                    }
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun Titled(title: String, help: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(text = title, modifier = Modifier.weight(1f, fill = false), style = MaterialTheme.typography.titleLarge)
+        HelpButton(topic = title, text = help)
+    }
+}

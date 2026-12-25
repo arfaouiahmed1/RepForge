@@ -2,14 +2,19 @@ package com.repforge.core.data
 
 import com.repforge.core.database.BodyMeasureRow
 import com.repforge.core.database.ExerciseMuscleRow
+import com.repforge.core.model.AppIcon
+import com.repforge.core.model.BackgroundChoice
+import com.repforge.core.model.ColorChoice
 import com.repforge.core.model.EquipmentKind
 import com.repforge.core.model.FoodSource
 import com.repforge.core.model.Goal
+import com.repforge.core.model.Look
 import com.repforge.core.model.Meal
 import com.repforge.core.model.Muscle
 import com.repforge.core.model.SetType
 import com.repforge.core.model.Settings
 import com.repforge.core.model.ThemeChoice
+import com.repforge.core.model.TypeWidth
 import com.repforge.core.model.WeightUnit
 import java.time.DateTimeException
 import java.time.DayOfWeek
@@ -23,11 +28,19 @@ internal fun BackupSettings.toModel() = Settings(
     daysPerWeek = daysPerWeek,
     unit = WeightUnit.valueOf(unit),
     theme = ThemeChoice.valueOf(theme),
+    look = look?.toModel() ?: Look(),
     metalSounds = metalSounds,
     vibration = vibration,
     suggestWeights = suggestWeights,
     keepScreenOn = keepScreenOn,
     restNotification = restNotification,
+)
+
+private fun BackupLook.toModel() = Look(
+    colors = ColorChoice.valueOf(colors),
+    background = BackgroundChoice.valueOf(background),
+    typeWidth = TypeWidth.valueOf(typeWidth),
+    icon = AppIcon.valueOf(icon),
 )
 
 internal fun Settings.toBackup() = BackupSettings(
@@ -36,6 +49,7 @@ internal fun Settings.toBackup() = BackupSettings(
     daysPerWeek = daysPerWeek,
     unit = unit.name,
     theme = theme.name,
+    look = BackupLook(look.colors.name, look.background.name, look.typeWidth.name, look.icon.name),
     metalSounds = metalSounds,
     vibration = vibration,
     suggestWeights = suggestWeights,

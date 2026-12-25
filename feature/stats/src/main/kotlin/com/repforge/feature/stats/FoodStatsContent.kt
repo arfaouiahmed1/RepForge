@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.repforge.core.designsystem.component.BarChart
 import com.repforge.core.designsystem.component.BigNumber
+import com.repforge.core.designsystem.component.CardTile
 import com.repforge.core.designsystem.component.ChartBar
 import com.repforge.core.designsystem.component.SectionTitle
 import com.repforge.core.designsystem.component.SegmentedColumn
@@ -42,8 +43,8 @@ internal fun FoodStatsContent(viewModel: StatsViewModel) {
                 )
             },
             contentDescription = stringResource(R.string.stats_food_chart),
-            color = RepForgeTheme.colors.forest,
-            markedColor = RepForgeTheme.colors.coral,
+            color = MaterialTheme.colorScheme.primary,
+            markedColor = RepForgeTheme.colors.second,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(200.dp),
@@ -56,7 +57,7 @@ internal fun FoodStatsContent(viewModel: StatsViewModel) {
 
 @Composable
 private fun Average(stats: FoodStats) {
-    Tile(color = RepForgeTheme.colors.coral, modifier = Modifier.fillMaxWidth()) {
+    Tile(color = RepForgeTheme.colors.second, modifier = Modifier.fillMaxWidth()) {
         val average = stats.averageKcal
         if (average == null) {
             Text(stringResource(R.string.stats_food_only_today), style = MaterialTheme.typography.titleLarge)

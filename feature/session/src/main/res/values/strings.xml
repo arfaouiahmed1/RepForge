@@ -16,13 +16,8 @@
     <string name="session_weight_times_reps">%1$s %2$s × %3$d</string>
     <string name="session_unit_each">%1$s each</string>
     <string name="session_unit_added">%1$s added</string>
-    <string name="session_fewer_reps">Fewer reps</string>
-    <string name="session_more_reps">More reps</string>
     <string name="session_add_on">Add %1$s %2$s on top</string>
     <string name="session_add_on_off">Take off the %1$s %2$s add-on</string>
-    <string name="session_set_done">Set %1$d, done</string>
-    <string name="session_set_current">Set %1$d, next</string>
-    <string name="session_set_ahead">Set %1$d</string>
     <string name="session_add_note">Add a note</string>
     <string name="session_how_to">How to do it</string>
     <string name="session_swap">Swap this lift</string>
@@ -31,12 +26,13 @@
     <string name="session_why_missed_once">Same weight again. Last time fell short of the range.</string>
     <string name="session_why_missed_twice">Two sessions fell short, so this is about 10% lighter.</string>
     <string name="session_why_limit">This is as far as your equipment goes.</string>
-    <string name="session_hint_empty_bar">Empty bar. Tap a plate to load both sides.</string>
-    <string name="session_hint_per_side">Each side: %1$s %2$s. Tap a plate to take it off.</string>
-    <string name="session_hint_dumbbell">Weight of one dumbbell.</string>
+    <string name="session_why_first_time">There is nothing to go by yet, so start light.</string>
+    <string name="session_why_and_how">%1$s\n\n%2$s</string>
+    <string name="session_ball">%1$s. Sets done: %2$d of %3$d</string>
+    <string name="session_hint_barbell">Tap a plate to put one on each side of the bar. Tap it on the bar to take it off.</string>
+    <string name="session_hint_dumbbell">This is the weight of one dumbbell. The buttons below step through the ones in your gym.</string>
     <string name="session_hint_stack">Tap the stack or drag to move the pin.</string>
-    <string name="session_hint_body_weight_only">Body weight only.</string>
-    <string name="session_hint_belt">Plate on a belt.</string>
+    <string name="session_hint_belt">Your body weight counts too. The number is what hangs from a belt.</string>
     <string name="session_note_title">Note for this lift</string>
     <string name="session_note_label">Seat height, grip, how it felt</string>
     <string name="session_save_note">Save note</string>
@@ -67,10 +63,6 @@
     <string name="session_discard_title">Discard this workout?</string>
     <string name="session_discard_confirm">Discard</string>
     <string name="session_keep_workout">Keep it</string>
-    <plurals name="session_reps_unit">
-        <item quantity="one">rep</item>
-        <item quantity="other">reps</item>
-    </plurals>
     <plurals name="session_reps">
         <item quantity="one">%1$d rep</item>
         <item quantity="other">%1$d reps</item>

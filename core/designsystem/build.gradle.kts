@@ -24,6 +24,7 @@ android {
 
 dependencies {
     api(project(":core:brand"))
+    api(project(":core:model"))
     api(platform(libs.androidx.compose.bom))
     api(libs.androidx.compose.material3)
     implementation(libs.androidx.activity.compose)

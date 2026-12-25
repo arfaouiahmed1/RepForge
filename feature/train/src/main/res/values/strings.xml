@@ -13,7 +13,7 @@
     <string name="train_undo">Undo</string>
     <string name="train_add_lift">Add a lift</string>
     <string name="train_add_day">Add a day</string>
-    <string name="train_start">Start %1$s</string>
+    <string name="train_start">Start</string>
     <string name="train_resume">Resume workout</string>
     <string name="train_new_day">New day</string>
     <string name="train_change_day">Change the day</string>

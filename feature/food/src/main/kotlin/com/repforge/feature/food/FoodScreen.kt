@@ -1,6 +1,5 @@
 package com.repforge.feature.food
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -8,16 +7,17 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -38,18 +38,22 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.repforge.core.designsystem.component.BigNumber
+import com.repforge.core.designsystem.component.CardTile
 import com.repforge.core.designsystem.component.RoundIconButton
 import com.repforge.core.designsystem.component.ScreenPadding
 import com.repforge.core.designsystem.component.SectionTitle
 import com.repforge.core.designsystem.component.SegmentedColumn
 import com.repforge.core.designsystem.component.SegmentedRow
-import com.repforge.core.designsystem.component.SystemBarIcons
+import com.repforge.core.designsystem.component.TabTitle
 import com.repforge.core.designsystem.component.TextAction
+import com.repforge.core.designsystem.component.Tile
+import com.repforge.core.designsystem.component.clearOfTabs
 import com.repforge.core.designsystem.icon.RepForgeIcons
 import com.repforge.core.designsystem.theme.RepForgeTheme
 import com.repforge.core.model.Meal
 import com.repforge.core.model.MealEntry
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import kotlin.math.abs
@@ -61,9 +65,9 @@ fun FoodScreen(
     state: FoodUiState?,
     viewModel: FoodViewModel,
     onAdd: (LocalDate, Meal) -> Unit,
+    onScan: (LocalDate, Meal) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    SystemBarIcons(darkStatus = if (state == null) null else true, darkNavigation = null)
     if (state == null) {
         Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LoadingIndicator() }
         return
@@ -73,11 +77,21 @@ fun FoodScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState()),
+            .statusBarsPadding()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = ScreenPadding, vertical = 8.dp)
+            .clearOfTabs(),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Hero(state, viewModel, onSetTarget = { isSettingTarget = true })
-        Column(Modifier.padding(start = ScreenPadding, end = ScreenPadding, bottom = 18.dp)) {
-            Macros(state)
+        TabTitle(stringResource(R.string.food_title))
+        SearchBar(
+            onSearch = { onAdd(state.date, mealAt(LocalTime.now())) },
+            onScan = { onScan(state.date, mealAt(LocalTime.now())) },
+        )
+        DayPicker(state, viewModel)
+        Energy(state, onSetTarget = { isSettingTarget = true })
+        Macros(state)
+        Column {
             Meal.entries.forEach { meal ->
                 MealSection(
                     meal = meal,
@@ -103,61 +117,82 @@ fun FoodScreen(
     }
 }
 
+/** Opens the search for the meal the time of day suggests; the screen after it can still change that. */
 @Composable
-private fun Hero(state: FoodUiState, viewModel: FoodViewModel, onSetTarget: () -> Unit) {
-    val ink = RepForgeTheme.colors.onBlock
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(RepForgeTheme.colors.coral, RoundedCornerShape(bottomStart = 52.dp, bottomEnd = 52.dp))
-            .statusBarsPadding()
-            .padding(start = 22.dp, top = 8.dp, end = 14.dp, bottom = 18.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+private fun SearchBar(onSearch: () -> Unit, onScan: () -> Unit) {
+    val colors = RepForgeTheme.colors
+    Surface(onClick = onSearch, shape = CircleShape, color = MaterialTheme.colorScheme.surfaceBright) {
+        Row(
+            modifier = Modifier.padding(start = 18.dp, top = 6.dp, end = 6.dp, bottom = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Icon(RepForgeIcons.Search, contentDescription = null)
             Text(
-                text = dayName(state),
-                modifier = Modifier
-                    .weight(1f)
-                    .semantics { heading() },
-                color = ink,
-                style = MaterialTheme.typography.headlineSmall,
+                text = stringResource(R.string.food_search),
+                modifier = Modifier.weight(1f),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyLarge,
             )
             RoundIconButton(
-                icon = RepForgeIcons.Previous,
-                contentDescription = stringResource(R.string.food_earlier_day),
-                onClick = viewModel::showEarlierDay,
-                containerColor = ink,
-                contentColor = RepForgeTheme.colors.coral,
+                icon = RepForgeIcons.Scan,
+                contentDescription = stringResource(R.string.food_scan),
+                onClick = onScan,
+                containerColor = colors.accent,
+                contentColor = colors.onBlock,
             )
-            if (state.date < state.today) {
-                RoundIconButton(
-                    icon = RepForgeIcons.Next,
-                    contentDescription = stringResource(R.string.food_later_day),
-                    onClick = viewModel::showLaterDay,
-                    containerColor = ink,
-                    contentColor = RepForgeTheme.colors.coral,
-                )
-            }
         }
-        val eaten = (state.total.kcal ?: 0.0).roundToInt()
-        val target = state.target
-        val number = if (target == null) eaten else abs(target.kcal - eaten)
-        BigNumber(text = number.toString(), maxSize = 118.sp, color = ink)
+    }
+}
+
+@Composable
+private fun DayPicker(state: FoodUiState, viewModel: FoodViewModel) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(
-            text = when {
-                target == null -> stringResource(R.string.food_eaten)
-                eaten > target.kcal -> stringResource(R.string.food_over, target.kcal)
-                else -> stringResource(R.string.food_left, target.kcal)
-            },
-            color = ink,
-            style = MaterialTheme.typography.titleMedium,
+            text = dayName(state),
+            modifier = Modifier
+                .weight(1f)
+                .padding(start = 4.dp)
+                .semantics { heading() },
+            style = MaterialTheme.typography.headlineSmall,
         )
-        TextAction(
-            text = stringResource(if (target == null) R.string.food_set_target else R.string.food_change_target),
-            onClick = onSetTarget,
-            modifier = Modifier.offset(x = (-4).dp),
-            color = ink,
+        RoundIconButton(
+            icon = RepForgeIcons.Previous,
+            contentDescription = stringResource(R.string.food_earlier_day),
+            onClick = viewModel::showEarlierDay,
         )
+        RoundIconButton(
+            icon = RepForgeIcons.Next,
+            contentDescription = stringResource(R.string.food_later_day),
+            onClick = viewModel::showLaterDay,
+            enabled = state.date < state.today,
+        )
+    }
+}
+
+@Composable
+private fun Energy(state: FoodUiState, onSetTarget: () -> Unit) {
+    val eaten = (state.total.kcal ?: 0.0).roundToInt()
+    val target = state.target
+    val number = if (target == null) eaten else abs(target.kcal - eaten)
+    Tile(color = RepForgeTheme.colors.accent, modifier = Modifier.fillMaxWidth()) {
+        BigNumber(text = number.toString(), maxSize = 128.sp)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = when {
+                    target == null -> stringResource(R.string.food_eaten)
+                    eaten > target.kcal -> stringResource(R.string.food_over, target.kcal)
+                    else -> stringResource(R.string.food_left, target.kcal)
+                },
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            TextAction(
+                text = stringResource(if (target == null) R.string.food_set_target else R.string.food_change_target),
+                onClick = onSetTarget,
+                color = RepForgeTheme.colors.onBlock,
+            )
+        }
     }
 }
 
@@ -178,18 +213,17 @@ private fun Macros(state: FoodUiState) {
     val colors = RepForgeTheme.colors
     val total = state.total
     val target = state.target
-    Column(
-        modifier = Modifier.padding(start = 6.dp, top = 18.dp, end = 6.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Macro(stringResource(R.string.food_protein), total.protein, target?.protein, colors.protein)
-        Macro(stringResource(R.string.food_carbs), total.carbs, target?.carbs, colors.carbs)
-        Macro(stringResource(R.string.food_fat), total.fat, target?.fat, colors.fat)
-        if (state.incomplete > 0) {
-            Text(
-                text = pluralStringResource(R.plurals.food_incomplete, state.incomplete, state.incomplete),
-                style = MaterialTheme.typography.bodySmall,
-            )
+    CardTile {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Macro(stringResource(R.string.food_protein), total.protein, target?.protein, colors.protein)
+            Macro(stringResource(R.string.food_carbs), total.carbs, target?.carbs, colors.carbs)
+            Macro(stringResource(R.string.food_fat), total.fat, target?.fat, colors.fat)
+            if (state.incomplete > 0) {
+                Text(
+                    text = pluralStringResource(R.plurals.food_incomplete, state.incomplete, state.incomplete),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
         }
     }
 }

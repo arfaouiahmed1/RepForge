@@ -9,7 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -19,19 +19,17 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.repforge.core.designsystem.component.ActionButton
 import com.repforge.core.designsystem.component.ActionRow
 import com.repforge.core.designsystem.component.BigNumber
+import com.repforge.core.designsystem.component.HelpButton
+import com.repforge.core.designsystem.component.RepBall
 import com.repforge.core.designsystem.component.RoundIconButton
 import com.repforge.core.designsystem.component.ScreenHeader
 import com.repforge.core.designsystem.component.ScreenPadding
-import com.repforge.core.designsystem.component.SetBadge
-import com.repforge.core.designsystem.component.SetState
 import com.repforge.core.designsystem.component.StepAction
 import com.repforge.core.designsystem.icon.RepForgeIcons
 import com.repforge.core.equipment.Barbell
@@ -41,7 +39,6 @@ import com.repforge.core.equipment.PullUpBar
 import com.repforge.core.equipment.WeightStack
 import com.repforge.core.equipment.unitName
 import com.repforge.core.model.EquipmentKind
-import com.repforge.core.model.Weight
 import com.repforge.core.model.format
 import com.repforge.core.training.SuggestionReason
 
@@ -83,14 +80,9 @@ internal fun LoadContent(state: SessionUiState.Load, actions: SessionActions, on
                 .weight(1f)
                 .fillMaxWidth(),
         )
-        WeightAndReps(state, actions)
-        Text(
-            text = hint(state),
-            modifier = Modifier.padding(start = 4.dp, top = 6.dp, bottom = 8.dp),
-            style = MaterialTheme.typography.bodySmall,
-        )
+        WeightAndReps(state)
         WeightControls(state, actions)
-        SetsAndTools(state, onSheet = { sheet = it })
+        RepsAndTools(state, actions, onSheet = { sheet = it })
         ActionButton(
             text = stringResource(R.string.session_start_set, state.setsDone + 1),
             onClick = actions::startSet,
@@ -151,12 +143,12 @@ private fun Equipment(state: SessionUiState.Load, actions: SessionActions, modif
 }
 
 @Composable
-private fun WeightAndReps(state: SessionUiState.Load, actions: SessionActions) {
-    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
+private fun WeightAndReps(state: SessionUiState.Load) {
+    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.Bottom) {
             BigNumber(
                 text = state.weight.format(state.unit),
-                maxSize = 86.sp,
+                maxSize = 104.sp,
                 modifier = Modifier
                     .weight(1f, fill = false)
                     .alignByBaseline(),
@@ -169,27 +161,15 @@ private fun WeightAndReps(state: SessionUiState.Load, actions: SessionActions) {
                 style = MaterialTheme.typography.titleMedium,
                 maxLines = 1,
             )
+            HelpButton(topic = stringResource(R.string.session_change_weight), text = hint(state))
         }
-        RoundIconButton(
-            icon = RepForgeIcons.Minus,
-            contentDescription = stringResource(R.string.session_fewer_reps),
-            onClick = { actions.setReps(state.reps - 1) },
-            enabled = state.reps > 1,
-        )
-        Column(
-            modifier = Modifier.widthIn(min = 54.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            BigNumber(text = state.reps.toString(), maxSize = 42.sp, textAlign = TextAlign.Center)
-            Text(
-                text = pluralStringResource(R.plurals.session_reps_unit, state.reps),
-                style = MaterialTheme.typography.labelSmall,
-            )
-        }
-        RoundIconButton(
-            icon = RepForgeIcons.Plus,
-            contentDescription = stringResource(R.string.session_more_reps),
-            onClick = { actions.setReps(state.reps + 1) },
+        RepBall(
+            reps = state.reps,
+            sets = state.setsPlanned,
+            setsDone = state.setsDone,
+            description = ballText(state.reps, state.setsDone, state.setsPlanned),
+            numberSize = 48.sp,
+            modifier = Modifier.size(112.dp),
         )
     }
 }
@@ -221,7 +201,7 @@ private fun WeightControls(state: SessionUiState.Load, actions: SessionActions) 
 }
 
 @Composable
-private fun SetsAndTools(state: SessionUiState.Load, onSheet: (LoadSheet) -> Unit) {
+private fun RepsAndTools(state: SessionUiState.Load, actions: SessionActions, onSheet: (LoadSheet) -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -229,25 +209,20 @@ private fun SetsAndTools(state: SessionUiState.Load, onSheet: (LoadSheet) -> Uni
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Row(
+        ActionRow(
+            actions = listOf(
+                StepAction(
+                    label = stringResource(R.string.session_one_rep_less),
+                    onClick = { actions.setReps(state.reps - 1) },
+                    enabled = state.reps > 1,
+                ),
+                StepAction(
+                    label = stringResource(R.string.session_one_rep_more),
+                    onClick = { actions.setReps(state.reps + 1) },
+                ),
+            ),
             modifier = Modifier.weight(1f),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            for (number in 1..state.setsPlanned) {
-                val setState = when {
-                    number <= state.setsDone -> SetState.Done
-                    number == state.setsDone + 1 -> SetState.Current
-                    else -> SetState.Ahead
-                }
-                val description = when (setState) {
-                    SetState.Done -> R.string.session_set_done
-                    SetState.Current -> R.string.session_set_current
-                    SetState.Ahead -> R.string.session_set_ahead
-                }
-                SetBadge(number = number, state = setState, contentDescription = stringResource(description, number))
-            }
-        }
+        )
         RoundIconButton(
             RepForgeIcons.Note,
             stringResource(R.string.session_add_note),
@@ -268,6 +243,7 @@ private fun SetsAndTools(state: SessionUiState.Load, onSheet: (LoadSheet) -> Uni
     }
 }
 
+/** Why this weight, and how to change it. */
 @Composable
 private fun hint(state: SessionUiState.Load): String {
     val why = when (state.reason) {
@@ -276,23 +252,13 @@ private fun hint(state: SessionUiState.Load): String {
         SuggestionReason.MissedOnce -> R.string.session_why_missed_once
         SuggestionReason.MissedTwice -> R.string.session_why_missed_twice
         SuggestionReason.AtEquipmentLimit -> R.string.session_why_limit
-        SuggestionReason.NoHistory, null -> null
+        SuggestionReason.NoHistory, null -> R.string.session_why_first_time
     }
-    if (why != null) return stringResource(why)
-    return when (state.exercise.kind) {
-        EquipmentKind.Barbell -> if (state.perSide.isEmpty()) {
-            stringResource(R.string.session_hint_empty_bar)
-        } else {
-            val plates = state.perSide.joinToString(" + ") { it.format(state.unit) }
-            stringResource(R.string.session_hint_per_side, plates, unitName(state.unit))
-        }
-
-        EquipmentKind.Dumbbell -> stringResource(R.string.session_hint_dumbbell)
-
-        EquipmentKind.Stack -> stringResource(R.string.session_hint_stack)
-
-        EquipmentKind.BodyWeight -> stringResource(
-            if (state.weight == Weight.Zero) R.string.session_hint_body_weight_only else R.string.session_hint_belt,
-        )
+    val how = when (state.exercise.kind) {
+        EquipmentKind.Barbell -> R.string.session_hint_barbell
+        EquipmentKind.Dumbbell -> R.string.session_hint_dumbbell
+        EquipmentKind.Stack -> R.string.session_hint_stack
+        EquipmentKind.BodyWeight -> R.string.session_hint_belt
     }
+    return stringResource(R.string.session_why_and_how, stringResource(why), stringResource(how))
 }

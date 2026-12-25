@@ -125,7 +125,7 @@ private fun DrawScope.drawRails(stack: StackGeometry, rail: Float, cable: Float,
 private fun DrawScope.drawPlates(stack: StackGeometry, gap: Float, corner: Float, colors: RepForgeColors) {
     for (plate in 1..stack.count) {
         drawRoundRect(
-            color = if (plate <= stack.pinned) colors.lime else colors.iron,
+            color = if (plate <= stack.pinned) colors.accent else colors.iron,
             topLeft = Offset(stack.left, plateTop(stack, plate)),
             size = Size(stack.width, plateHeight(stack) - gap),
             cornerRadius = CornerRadius(corner),
@@ -164,8 +164,8 @@ private fun DrawScope.drawPin(stack: StackGeometry, colors: RepForgeColors) {
     if (stack.pinned !in 1..stack.count) return
     val y = plateTop(stack, stack.pinned) + plateHeight(stack) / 2 - 1.dp.toPx()
     val end = stack.left + stack.width + 34.dp.toPx()
-    drawLine(colors.coral, Offset(stack.middle, y), Offset(end, y), 6.dp.toPx(), StrokeCap.Round)
-    drawCircle(colors.coral, 13.dp.toPx(), Offset(end, y))
+    drawLine(colors.second, Offset(stack.middle, y), Offset(end, y), 6.dp.toPx(), StrokeCap.Round)
+    drawCircle(colors.second, 13.dp.toPx(), Offset(end, y))
 }
 
 private fun DrawScope.drawAddOn(
@@ -178,7 +178,7 @@ private fun DrawScope.drawAddOn(
     val box = Size(stack.width * 0.44f, 18.dp.toPx())
     val corner = Offset(stack.middle - box.width / 2, stack.top - box.height - 2.dp.toPx())
     val text = measurer.measure(label, style, maxLines = 1)
-    drawRoundRect(colors.coral, corner, box, CornerRadius(5.dp.toPx()))
+    drawRoundRect(colors.second, corner, box, CornerRadius(5.dp.toPx()))
     drawText(
         textLayoutResult = text,
         color = colors.onBlock,

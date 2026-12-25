@@ -41,6 +41,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.repforge.core.designsystem.component.CardTile
 import com.repforge.core.designsystem.component.RoundIconButton
 import com.repforge.core.designsystem.component.ScreenHeader
 import com.repforge.core.designsystem.component.ScreenPadding
@@ -50,6 +51,7 @@ import com.repforge.core.designsystem.component.SegmentedRow
 import com.repforge.core.designsystem.component.TextAction
 import com.repforge.core.designsystem.icon.RepForgeIcons
 import com.repforge.core.designsystem.theme.RepForgeTheme
+import com.repforge.core.equipment.mediumText
 import com.repforge.core.equipment.unitName
 import com.repforge.core.model.Workout
 import com.repforge.core.model.format
@@ -206,7 +208,7 @@ private fun RowScope.DayCell(
         }
         return
     }
-    val description = stringResource(R.string.stats_day, workouts.joinToString { it.name }, date.text())
+    val description = stringResource(R.string.stats_day, workouts.joinToString { it.name }, date.mediumText())
     val ring = if (isChosen) MaterialTheme.colorScheme.onSurface else Color.Transparent
     Box(
         modifier = Modifier
@@ -240,7 +242,7 @@ private fun RowScope.DayCell(
 @Composable
 private fun blockColor(index: Int): Color {
     val colors = RepForgeTheme.colors
-    return listOf(colors.coral, colors.lime, colors.sky)[index.coerceAtLeast(0) % 3]
+    return listOf(colors.second, colors.accent, colors.third)[index.coerceAtLeast(0) % 3]
 }
 
 @Composable

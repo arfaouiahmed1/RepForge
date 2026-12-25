@@ -9,6 +9,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
+import com.repforge.core.designsystem.theme.RepForgeTheme
 import com.repforge.core.designsystem.theme.numberStyle
 
 /** A number as large as [maxSize] allows; it shrinks instead of wrapping or being cut off. */
@@ -23,7 +24,7 @@ fun BigNumber(
     BasicText(
         text = text,
         modifier = modifier,
-        style = numberStyle(maxSize).copy(color = color, textAlign = textAlign),
+        style = numberStyle(maxSize, RepForgeTheme.typeWidth).copy(color = color, textAlign = textAlign),
         maxLines = 1,
         softWrap = false,
         autoSize = TextAutoSize.StepBased(minFontSize = 24.sp, maxFontSize = maxSize, stepSize = 2.sp),

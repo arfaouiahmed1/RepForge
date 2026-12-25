@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.repforge.core.model.Look
 import com.repforge.core.model.Settings
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -16,6 +17,10 @@ private val GOAL = stringPreferencesKey("goal")
 private val DAYS_PER_WEEK = intPreferencesKey("days_per_week")
 private val UNIT = stringPreferencesKey("unit")
 private val THEME = stringPreferencesKey("theme")
+private val COLORS = stringPreferencesKey("colors")
+private val BACKGROUND = stringPreferencesKey("background")
+private val TYPE_WIDTH = stringPreferencesKey("type_width")
+private val APP_ICON = stringPreferencesKey("app_icon")
 private val METAL_SOUNDS = booleanPreferencesKey("metal_sounds")
 private val VIBRATION = booleanPreferencesKey("vibration")
 private val SUGGEST_WEIGHTS = booleanPreferencesKey("suggest_weights")
@@ -34,6 +39,10 @@ internal class DataStoreSettingsRepository(private val store: DataStore<Preferen
             preferences[DAYS_PER_WEEK] = next.daysPerWeek
             preferences[UNIT] = next.unit.name
             preferences[THEME] = next.theme.name
+            preferences[COLORS] = next.look.colors.name
+            preferences[BACKGROUND] = next.look.background.name
+            preferences[TYPE_WIDTH] = next.look.typeWidth.name
+            preferences[APP_ICON] = next.look.icon.name
             preferences[METAL_SOUNDS] = next.metalSounds
             preferences[VIBRATION] = next.vibration
             preferences[SUGGEST_WEIGHTS] = next.suggestWeights
@@ -51,6 +60,12 @@ internal class DataStoreSettingsRepository(private val store: DataStore<Preferen
             daysPerWeek = this[DAYS_PER_WEEK] ?: defaults.daysPerWeek,
             unit = enumOr(this[UNIT], defaults.unit),
             theme = enumOr(this[THEME], defaults.theme),
+            look = Look(
+                colors = enumOr(this[COLORS], defaults.look.colors),
+                background = enumOr(this[BACKGROUND], defaults.look.background),
+                typeWidth = enumOr(this[TYPE_WIDTH], defaults.look.typeWidth),
+                icon = enumOr(this[APP_ICON], defaults.look.icon),
+            ),
             metalSounds = this[METAL_SOUNDS] ?: defaults.metalSounds,
             vibration = this[VIBRATION] ?: defaults.vibration,
             suggestWeights = this[SUGGEST_WEIGHTS] ?: defaults.suggestWeights,

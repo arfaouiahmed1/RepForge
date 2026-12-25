@@ -65,50 +65,55 @@ type_in() {
   adb shell input keyevent KEYCODE_ESCAPE
 }
 
+# Moves the page up by the given number of pixels, a third of a screen unless told otherwise.
+scroll() {
+  adb shell input swipe 500 1700 500 $((1700 - ${1:-800})) 400
+  sleep 1
+}
+
 adb shell cmd uimode night "$([[ $theme == dark ]] && echo yes || echo no)"
 adb shell pm clear "$package" >/dev/null
 adb shell pm grant "$package" android.permission.POST_NOTIFICATIONS
 adb shell am start -W -n "$package/com.repforge.app.MainActivity" >/dev/null
 sleep 4
 dismiss_frozen_app "$(adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml)"
-shot 1-welcome
+shot 01-welcome
 tap "Set up my gym"
-shot 2-gym
+shot 02-gym
 tap "Save my gym"
-shot 3-today
+shot 03-today
+scroll
+shot 04-today-end
 tap "Start"
-shot 4-load-empty
+shot 05-load-empty
 tap "Add 20 kg to each side"
 tap "Add 10 kg to each side"
 tap "Add 1.25 kg to each side"
-shot 5-load
+shot 06-load
 tap "Start set 1"
-shot 6-lift
+shot 07-lift
 tap "Done"
-shot 7-rest
+shot 08-rest
 adb shell cmd statusbar expand-notifications
-shot 7-rest-notification
+shot 09-rest-notification
 adb shell cmd statusbar collapse
 sleep 1
 tap "Skip rest"
-shot 8-load-second
+shot 10-load-second
 tap "Skip or finish"
-shot 9-skip-or-finish
+shot 11-skip-or-finish
 tap "Finish workout"
-shot 10-summary
+shot 12-summary
 tap "Save workout"
-shot 11-today-after
+shot 13-today-after
 
-tap "Train"
-shot 12-train
+tap "Train" last
+shot 14-train
 tap "All lifts"
-shot 13-library
+shot 15-library
 tap "Bench press"
-shot 14-exercise
+shot 16-exercise
 tap "Back"
-tap "Back"
-tap "Past workouts"
-shot 15-history
 tap "Back"
 
 tap "Food" last
@@ -117,35 +122,63 @@ type_in "Calories" 2600
 type_in "Protein" 160
 type_in "Carbs" 300
 type_in "Fat" 80
-shot 16-target
+shot 17-target
 tap "Save"
-tap "Add to Breakfast"
-type_in "Search foods" banana
-shot 17-food-search
-tap "Banana.*"
-shot 18-portion
-tap "Add"
-shot 19-food
-# The last meal starts below the tabs.
-adb shell input swipe 500 1600 500 700 300
+# The first one opens the search, the second one is its text field.
+tap "Search foods"
 sleep 1
-tap "Add to Snacks"
+type_in "Search foods" banana
+shot 18-food-search
+tap "Banana.*"
+shot 19-portion
+tap "Add"
+shot 20-food
+scroll
+shot 21-food-end
+scroll -800
 tap "Scan a barcode"
-shot 20-scan-permission
+shot 22-scan-permission
 # The permission dialog belongs to the system and its wording changes, so decline it with back.
 adb shell input keyevent KEYCODE_BACK
-shot 21-scan
-tap "Back"
+shot 23-scan
 tap "Back"
 
-tap "Stats"
-shot 22-strength
-tap "Body"
-shot 23-body
+tap "Stats" last
+shot 24-strength
+scroll
+shot 25-strength-end
+scroll -800
 tap "Food"
-shot 24-food-stats
-tap "Today"
+shot 26-food-stats
+
+tap "You" last
+shot 27-you
+tap "Log body weight"
+type_in "Body weight" 82.4
+shot 28-weigh-in
+tap "Save"
+scroll
+shot 29-you-end
+scroll -800
+tap "Past workouts"
+shot 30-history
+tap "Back"
 tap "Settings"
-shot 25-settings
-adb shell input swipe 500 1800 500 600 300
-shot 26-settings-end
+shot 31-settings
+tap "Colours, background, type and icon"
+shot 32-look
+tap "Cobalt"
+tap "Dots"
+scroll
+shot 33-look-end
+tap "Wide"
+scroll -800
+shot 34-look-cobalt
+tap "Back"
+scroll 1200
+shot 35-settings-end
+scroll -1200
+tap "Back"
+shot 36-you-cobalt
+tap "Today" last
+shot 37-today-cobalt

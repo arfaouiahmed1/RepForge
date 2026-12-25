@@ -2,49 +2,69 @@ package com.repforge.core.designsystem.theme
 
 import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
+import com.repforge.core.designsystem.component.PATTERN_ALPHA
+import com.repforge.core.model.ColorChoice
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** Every text and background pair must meet WCAG AA for body text, 4.5:1. */
 class ColorContrastTest {
     @Test
-    fun `light scheme pairs are readable`() = assertReadable(schemePairs(lightScheme()))
+    fun `every scheme is readable`() = forEachPalette { palette, dark ->
+        assertReadable(schemePairs(schemeFor(palette, dark)))
+    }
 
     @Test
-    fun `dark scheme pairs are readable`() = assertReadable(schemePairs(darkScheme()))
-
-    @Test
-    fun `blocks, lift and rest pairs are readable`() = listOf(LightExtras, DarkExtras).forEach { extras ->
+    fun `every block is readable`() = forEachPalette { palette, dark ->
+        val colors = blockColors(palette, dark)
         assertReadable(
             mapOf(
-                "lime" to (extras.lime to extras.onBlock),
-                "coral" to (extras.coral to extras.onBlock),
-                "sky" to (extras.sky to extras.onBlock),
-                "forest" to (extras.forest to extras.onForest),
-                "lime on forest" to (extras.forest to extras.lime),
-                "lift" to (extras.lift to extras.onLift),
-                "liftControl" to (extras.liftControl to extras.onLift),
-                "liftAccent on its button" to (extras.onLift to extras.liftAccent),
-                "rest" to (extras.rest to extras.onRest),
-                "restFill" to (extras.restFill to extras.onRest),
-                "restControl" to (extras.restControl to extras.onRest),
-                "iron" to (extras.iron to Color.White),
+                "accent" to (colors.accent to colors.onBlock),
+                "second" to (colors.second to colors.onBlock),
+                "third" to (colors.third to colors.onBlock),
+                "hero" to (colors.hero to colors.onHero),
+                "accent on hero" to (colors.hero to colors.accent),
+                "lift" to (colors.lift to colors.onLift),
+                "liftControl" to (colors.liftControl to colors.onLift),
+                "liftAccent on its button" to (colors.onLift to colors.liftAccent),
+                "rest" to (colors.rest to colors.onRest),
+                "restFill" to (colors.restFill to colors.onRest),
+                "restControl" to (colors.restControl to colors.onRest),
+                "iron" to (colors.iron to Color.White),
             ),
+        )
+    }
+
+    @Test
+    fun `text stays readable on the background pattern`() = forEachPalette { palette, dark ->
+        val scheme = schemeFor(palette, dark)
+        val mark = lerp(scheme.surface, scheme.onSurface, PATTERN_ALPHA)
+        assertReadable(
+            mapOf("text" to (mark to scheme.onSurface), "quiet text" to (mark to scheme.onSurfaceVariant)),
         )
     }
 
     @Test
     fun `disc numbers are readable`() = assertReadable(
         mapOf(
-            "red" to (SteelColors.DiscRed to Color.White),
-            "blue" to (SteelColors.DiscBlue to Color.White),
-            "yellow" to (SteelColors.DiscYellow to Palette.Night),
-            "green" to (SteelColors.DiscGreen to Color.White),
-            "white" to (SteelColors.DiscWhite to Palette.Night),
-            "grey" to (SteelColors.DiscGrey to Palette.Night),
+            "red" to (SteelColors.DiscRed to SteelColors.OnDarkDisc),
+            "blue" to (SteelColors.DiscBlue to SteelColors.OnDarkDisc),
+            "yellow" to (SteelColors.DiscYellow to SteelColors.OnLightDisc),
+            "green" to (SteelColors.DiscGreen to SteelColors.OnDarkDisc),
+            "white" to (SteelColors.DiscWhite to SteelColors.OnLightDisc),
+            "black" to (SteelColors.DiscBlack to SteelColors.OnDarkDisc),
+            "grey" to (SteelColors.DiscGrey to SteelColors.OnLightDisc),
         ),
     )
+
+    private fun forEachPalette(check: (Palette, Boolean) -> Unit) {
+        ColorChoice.entries.forEach { choice ->
+            check(presetPalette(choice, dark = false), false)
+            check(presetPalette(choice, dark = true), true)
+        }
+    }
 
     private fun schemePairs(scheme: ColorScheme) = mapOf(
         "primary" to (scheme.primary to scheme.onPrimary),
@@ -56,6 +76,7 @@ class ColorContrastTest {
         "error" to (scheme.error to scheme.onError),
         "errorContainer" to (scheme.errorContainer to scheme.onErrorContainer),
         "surface" to (scheme.surface to scheme.onSurface),
+        "quiet text" to (scheme.surface to scheme.onSurfaceVariant),
         "surfaceVariant" to (scheme.surfaceVariant to scheme.onSurfaceVariant),
         "surfaceBright" to (scheme.surfaceBright to scheme.onSurface),
         "surfaceContainerHighest" to (scheme.surfaceContainerHighest to scheme.onSurface),

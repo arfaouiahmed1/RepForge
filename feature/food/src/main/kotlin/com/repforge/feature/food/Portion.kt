@@ -60,7 +60,7 @@ internal fun PortionTile(
     }
     val grams = text.toIntOrNull() ?: 0
     val nutrients = food.per100g.forGrams(grams)
-    Tile(color = RepForgeTheme.colors.lime, modifier = modifier.fillMaxWidth()) {
+    Tile(color = RepForgeTheme.colors.accent, modifier = modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(text = food.name, style = MaterialTheme.typography.titleLarge)
             food.brand?.let { Text(it) }
@@ -86,7 +86,7 @@ internal fun PortionTile(
                 onClick = { onAdd(grams) },
                 height = 64.dp,
                 containerColor = RepForgeTheme.colors.onBlock,
-                contentColor = RepForgeTheme.colors.onForest,
+                contentColor = RepForgeTheme.colors.onHero,
                 enabled = grams > 0,
             )
         }

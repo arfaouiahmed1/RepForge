@@ -30,8 +30,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.repforge.core.designsystem.component.ActionButton
@@ -43,7 +41,9 @@ import com.repforge.core.designsystem.component.ScreenPadding
 import com.repforge.core.designsystem.component.SegmentedColumn
 import com.repforge.core.designsystem.component.SegmentedRow
 import com.repforge.core.designsystem.component.StepAction
+import com.repforge.core.designsystem.component.TabTitle
 import com.repforge.core.designsystem.component.Tile
+import com.repforge.core.designsystem.component.clearOfTabs
 import com.repforge.core.designsystem.icon.RepForgeIcons
 import com.repforge.core.designsystem.theme.RepForgeTheme
 import com.repforge.core.model.PlanDay
@@ -77,33 +77,36 @@ fun TrainScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .statusBarsPadding(),
+                .statusBarsPadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = ScreenPadding, vertical = 8.dp)
+                .clearOfTabs(),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = ScreenPadding, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Title(onOpenLibrary, onOpenHistory)
-                if (state.days.size > 1) {
-                    ChoiceRow(
-                        options = state.days,
-                        selected = state.selected,
-                        onSelect = { viewModel.select(it.id) },
-                        label = { it.name },
-                    )
-                }
-                state.selected?.let { day ->
-                    DayTile(day, onEdit = { editedDay = day.id })
-                    Lifts(day, viewModel, onEdit = { editedLift = it.id })
-                }
-                PlanActions(state, onAddLift = onAddLift, onAddDay = { editedDay = NEW_DAY })
+            TabTitle(stringResource(R.string.train_title)) {
+                RoundIconButton(RepForgeIcons.Search, stringResource(R.string.train_all_lifts), onClick = onOpenLibrary)
+                RoundIconButton(RepForgeIcons.Calendar, stringResource(R.string.train_history), onClick = onOpenHistory)
             }
-            StartButton(state, onStart = { viewModel.start(onStarted) })
+            if (state.days.size > 1) {
+                ChoiceRow(
+                    options = state.days,
+                    selected = state.selected,
+                    onSelect = { viewModel.select(it.id) },
+                    label = { it.name },
+                )
+            }
+            state.selected?.let { day ->
+                DayTile(day, state.isWorkoutRunning, onEdit = { editedDay = day.id }) { viewModel.start(onStarted) }
+                Lifts(day, viewModel, onEdit = { editedLift = it.id })
+            }
+            PlanActions(state, onAddLift = onAddLift, onAddDay = { editedDay = NEW_DAY })
         }
-        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
+        SnackbarHost(
+            hostState = snackbar,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .clearOfTabs(),
+        )
     }
 
     editedDay?.let { id ->
@@ -144,27 +147,11 @@ private fun OfferUndo(removed: RemovedLift?, snackbar: SnackbarHostState, viewMo
 }
 
 @Composable
-private fun Title(onOpenLibrary: () -> Unit, onOpenHistory: () -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            text = stringResource(R.string.train_title),
-            modifier = Modifier
-                .weight(1f)
-                .padding(start = 4.dp)
-                .semantics { heading() },
-            style = MaterialTheme.typography.headlineMedium,
-        )
-        RoundIconButton(RepForgeIcons.Search, stringResource(R.string.train_all_lifts), onClick = onOpenLibrary)
-        RoundIconButton(RepForgeIcons.Calendar, stringResource(R.string.train_history), onClick = onOpenHistory)
-    }
-}
-
-@Composable
-private fun DayTile(day: PlanDay, onEdit: () -> Unit) {
-    Tile(color = RepForgeTheme.colors.lime, modifier = Modifier.fillMaxWidth()) {
+private fun DayTile(day: PlanDay, isWorkoutRunning: Boolean, onEdit: () -> Unit, onStart: () -> Unit) {
+    Tile(color = RepForgeTheme.colors.accent, modifier = Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(modifier = Modifier.weight(1f)) {
-                BigNumber(text = day.name, maxSize = 54.sp)
+                BigNumber(text = day.name, maxSize = 72.sp)
                 val locale = LocalLocale.current.platformLocale
                 val weekday = day.weekday?.getDisplayName(TextStyle.FULL, locale)
                     ?: stringResource(R.string.train_any_day)
@@ -183,9 +170,18 @@ private fun DayTile(day: PlanDay, onEdit: () -> Unit) {
                 contentDescription = stringResource(R.string.train_edit_day, day.name),
                 onClick = onEdit,
                 containerColor = RepForgeTheme.colors.onBlock,
-                contentColor = RepForgeTheme.colors.lime,
+                contentColor = RepForgeTheme.colors.accent,
             )
         }
+        ActionButton(
+            text = stringResource(if (isWorkoutRunning) R.string.train_resume else R.string.train_start),
+            onClick = onStart,
+            modifier = Modifier.padding(top = 14.dp),
+            height = 68.dp,
+            containerColor = RepForgeTheme.colors.onBlock,
+            contentColor = RepForgeTheme.colors.accent,
+            enabled = isWorkoutRunning || day.exercises.isNotEmpty(),
+        )
     }
 }
 
@@ -239,22 +235,5 @@ private fun PlanActions(state: TrainUiState, onAddLift: (String) -> Unit, onAddD
             state.selected?.let { day -> StepAction(addLift, onClick = { onAddLift(day.id) }) },
             StepAction(addDay, onClick = onAddDay).takeIf { state.canAddDay },
         ),
-    )
-}
-
-@Composable
-private fun StartButton(state: TrainUiState, onStart: () -> Unit) {
-    val day = state.selected
-    val text = when {
-        state.isWorkoutRunning -> stringResource(R.string.train_resume)
-        day != null -> stringResource(R.string.train_start, day.name)
-        else -> return
-    }
-    ActionButton(
-        text = text,
-        onClick = onStart,
-        modifier = Modifier.padding(horizontal = ScreenPadding, vertical = 8.dp),
-        height = 72.dp,
-        enabled = state.isWorkoutRunning || day?.exercises.orEmpty().isNotEmpty(),
     )
 }

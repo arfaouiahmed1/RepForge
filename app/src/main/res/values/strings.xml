@@ -5,6 +5,7 @@
     <string name="tab_train">Train</string>
     <string name="tab_food">Food</string>
     <string name="tab_stats">Stats</string>
+    <string name="tab_you">You</string>
     <string name="shortcut_start">Start workout</string>
     <string name="health_title">Your health data</string>
     <string name="health_back">Back</string>

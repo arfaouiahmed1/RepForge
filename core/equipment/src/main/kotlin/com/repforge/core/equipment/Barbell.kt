@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -37,7 +39,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.repforge.core.designsystem.theme.RepForgeColors
 import com.repforge.core.designsystem.theme.RepForgeTheme
 import com.repforge.core.designsystem.theme.SteelColors
 import com.repforge.core.model.Weight
@@ -57,7 +58,7 @@ private const val MIN_LABEL_WIDTH = 20f
 fun Barbell(perSide: List<Weight>, unit: WeightUnit, onRemove: (index: Int) -> Unit, modifier: Modifier = Modifier) {
     val colors = RepForgeTheme.colors
     BoxWithConstraints(modifier) {
-        val discs = perSide.map { discFor(it, colors) }
+        val discs = perSide.map { discFor(it) }
         val room = (maxWidth - SleeveStart - CollarSpace).value.coerceAtLeast(1f)
         val scale = (room / totalWidth(discs)).coerceAtMost(MAX_PLATE_SCALE)
         Canvas(Modifier.fillMaxSize()) { drawBar(SleeveStart.toPx(), 1.5.dp.toPx(), knurled = true) }
@@ -87,7 +88,7 @@ private fun Plate(disc: Disc, label: String, removeLabel: String, width: Dp, onR
     val spec = MaterialTheme.motionScheme.fastSpatialSpec<Float>()
     LaunchedEffect(Unit) { slide.animateTo(0f, spec) }
     val shape = RoundedCornerShape((width * 0.28f).coerceAtMost(12.dp))
-    val isWhite = disc.color == Color.White
+    val isWhite = disc.color == SteelColors.DiscWhite
     val outline = if (isWhite) Modifier.border(1.dp, disc.ink.copy(alpha = 0.35f), shape) else Modifier
     Box(
         modifier = Modifier
@@ -103,6 +104,13 @@ private fun Plate(disc: Disc, label: String, removeLabel: String, width: Dp, onR
     ) {
         Canvas(Modifier.fillMaxSize()) { drawEdges(isWhite) }
         if (width.value > MIN_LABEL_WIDTH) {
+            // The recess the number is cast in.
+            Box(
+                Modifier
+                    .fillMaxWidth(0.46f)
+                    .height(56.dp)
+                    .background(Color.Black.copy(alpha = 0.14f), RoundedCornerShape(6.dp)),
+            )
             Text(
                 text = label,
                 modifier = Modifier
@@ -193,8 +201,8 @@ private fun DrawScope.drawBar(sleeveStart: Float, thickness: Float, knurled: Boo
 private fun totalWidth(discs: List<Disc>): Float =
     discs.fold(0f) { total, disc -> total + disc.width }.coerceAtLeast(1f)
 
-internal fun DrawScope.drawSmallBarbell(perSide: List<Weight>, colors: RepForgeColors) {
-    val discs = perSide.map { discFor(it, colors) }
+internal fun DrawScope.drawSmallBarbell(perSide: List<Weight>) {
+    val discs = perSide.map { discFor(it) }
     val start = 20.dp.toPx()
     val thickness = size.height / 104
     drawBar(start, thickness, knurled = false)

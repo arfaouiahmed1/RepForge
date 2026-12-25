@@ -51,14 +51,15 @@ jobs:
               :core:food:lintDebug :core:health:lintDebug :core:watchlink:lintDebug :feature:food:lintDebug :feature:library:lintDebug
               :feature:session:lintDebug :feature:settings:lintDebug
               :feature:setup:lintDebug :feature:stats:lintDebug :feature:today:lintDebug :feature:train:lintDebug
-              :feature:widget:lintDebug
+              :feature:widget:lintDebug :feature:you:lintDebug
           - name: unit tests
             tasks: >-
               :core:model:test :core:training:test :core:designsystem:testDebugUnitTest
               :core:sound:testDebugUnitTest :core:data:testDebugUnitTest :core:food:testDebugUnitTest
               :feature:food:testDebugUnitTest :feature:library:testDebugUnitTest :feature:session:testDebugUnitTest
               :feature:setup:testDebugUnitTest :feature:stats:testDebugUnitTest :core:health:testDebugUnitTest
-              :core:watchlink:testDebugUnitTest :wear:testDebugUnitTest
+              :core:watchlink:testDebugUnitTest :feature:today:testDebugUnitTest :feature:you:testDebugUnitTest
+              :wear:testDebugUnitTest
           - name: debug builds
             tasks: :app:assembleDebug :wear:assembleDebug
           - name: release builds, R8, unsigned

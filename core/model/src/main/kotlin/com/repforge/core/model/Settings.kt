@@ -10,6 +10,7 @@ data class Settings(
     val daysPerWeek: Int = 3,
     val unit: WeightUnit = WeightUnit.Kilograms,
     val theme: ThemeChoice = ThemeChoice.System,
+    val look: Look = Look(),
     val metalSounds: Boolean = true,
     val vibration: Boolean = true,
     val suggestWeights: Boolean = true,

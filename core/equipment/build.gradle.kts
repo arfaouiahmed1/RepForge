@@ -24,6 +24,7 @@ android {
 
 dependencies {
     api(project(":core:model"))
+    api(project(":core:training"))
     implementation(project(":core:designsystem"))
     implementation(libs.androidx.compose.ui)
 }

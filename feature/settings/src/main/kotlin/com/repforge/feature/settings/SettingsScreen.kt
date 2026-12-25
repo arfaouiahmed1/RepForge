@@ -1,6 +1,5 @@
 package com.repforge.feature.settings
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -25,7 +24,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.repforge.core.designsystem.component.ChoiceRow
 import com.repforge.core.designsystem.component.ScreenHeader
 import com.repforge.core.designsystem.component.ScreenPadding
 import com.repforge.core.designsystem.component.SectionTitle
@@ -35,7 +33,6 @@ import com.repforge.core.designsystem.component.SwitchRow
 import com.repforge.core.designsystem.icon.RepForgeIcons
 import com.repforge.core.equipment.unitName
 import com.repforge.core.model.Settings
-import com.repforge.core.model.ThemeChoice
 import com.repforge.core.model.format
 
 private const val LIFTING_ROWS = 5
@@ -48,6 +45,7 @@ fun SettingsScreen(
     appVersion: String,
     onBack: () -> Unit,
     onOpenGym: () -> Unit,
+    onOpenLook: () -> Unit,
     onDeleted: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -81,12 +79,16 @@ fun SettingsScreen(
             SectionTitle(stringResource(R.string.settings_rest))
             Rest(state.settings, viewModel)
             SectionTitle(stringResource(R.string.settings_look))
-            ChoiceRow(
-                options = ThemeChoice.entries,
-                selected = state.settings.theme,
-                onSelect = { theme -> viewModel.update { it.copy(theme = theme) } },
-                label = { stringResource(it.label) },
-            )
+            SegmentedColumn {
+                SegmentedRow(
+                    index = 0,
+                    count = 1,
+                    title = stringResource(R.string.settings_look_open),
+                    supporting = state.settings.look.colors.label(),
+                    onClick = onOpenLook,
+                    trailing = { Icon(RepForgeIcons.Next, contentDescription = null) },
+                )
+            }
             SectionTitle(stringResource(R.string.settings_data))
             YourData(state, viewModel, onDeleted)
             SectionTitle(stringResource(R.string.settings_about))
@@ -167,13 +169,6 @@ private fun About(appVersion: String) {
     }
     if (isOpen) AboutSheet(onDismiss = { isOpen = false })
 }
-
-private val ThemeChoice.label: Int
-    get() = when (this) {
-        ThemeChoice.System -> R.string.settings_theme_system
-        ThemeChoice.Light -> R.string.settings_theme_light
-        ThemeChoice.Dark -> R.string.settings_theme_dark
-    }
 
 @Composable
 private fun SettingsMessage.text(): String = when (this) {

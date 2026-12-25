@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.repforge.core.data.FoodDiaryRepository
 import com.repforge.core.data.GymRepository
 import com.repforge.core.data.PlanRepository
 import com.repforge.core.data.Repositories
@@ -19,20 +20,24 @@ import com.repforge.core.model.Weight
 import com.repforge.core.model.WeightUnit
 import com.repforge.core.model.Workout
 import com.repforge.core.training.LoadResult
+import com.repforge.core.training.SuggestionReason
 import com.repforge.core.training.daysAway
 import com.repforge.core.training.daysDoneOn
 import com.repforge.core.training.loadBar
 import com.repforge.core.training.nextDay
 import com.repforge.core.training.suggestNext
-import com.repforge.core.training.tonnage
 import java.time.Clock
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.temporal.TemporalAdjusters
+import kotlin.math.roundToInt
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -49,12 +54,18 @@ sealed interface TodayUiState {
         val weekday: DayOfWeek?,
         val isInProgress: Boolean,
         val lifts: List<TodayLift>,
-        /** Null when nothing has been finished this week. */
-        val weekTonnage: Weight?,
+        /** Monday to Sunday of this week. */
+        val week: List<WeekDay>,
+        val food: FoodToday,
         val gym: Gym,
         val unit: WeightUnit,
     ) : TodayUiState
 }
+
+data class WeekDay(val day: DayOfWeek, val isTrained: Boolean, val isPlanned: Boolean, val isToday: Boolean)
+
+/** [target] is null until the lifter sets one. */
+data class FoodToday(val eaten: Int, val target: Int?)
 
 /** [weight] is null until the exercise has been done once. */
 data class TodayLift(
@@ -65,6 +76,7 @@ data class TodayLift(
     val sets: Int,
     val reps: IntRange,
     val weight: Weight?,
+    val reason: SuggestionReason,
     val perSide: List<Weight>,
 )
 
@@ -73,16 +85,26 @@ class TodayViewModel(
     private val workouts: WorkoutRepository,
     gym: GymRepository,
     settings: SettingsRepository,
+    diary: FoodDiaryRepository,
     private val clock: Clock = Clock.systemDefaultZone(),
 ) : ViewModel() {
+    private val food: Flow<FoodToday> = flow {
+        val today = LocalDate.now(clock)
+        emitAll(
+            combine(diary.entries(today, today), diary.target) { entries, target ->
+                FoodToday(entries.sumOf { it.nutrients.kcal ?: 0.0 }.roundToInt(), target?.kcal)
+            },
+        )
+    }
+
     val state: StateFlow<TodayUiState> = combine(
         plan.days,
         workouts.active,
         workouts.history,
-        gym.gym,
-        settings.settings,
-    ) { days, active, history, currentGym, currentSettings ->
-        buildState(days, active, history, currentGym, currentSettings)
+        combine(gym.gym, settings.settings, ::Pair),
+        food,
+    ) { days, active, history, (currentGym, currentSettings), foodToday ->
+        buildState(days, active, history, currentGym, currentSettings, foodToday)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), TodayUiState.Loading)
 
     /** Starts the shown workout, or picks up the one in progress, then calls [onStarted]. */
@@ -96,6 +118,7 @@ class TodayViewModel(
         history: List<Workout>,
         gym: Gym,
         settings: Settings,
+        food: FoodToday,
     ): TodayUiState {
         val today = LocalDate.now(clock)
         val done = history.daysDoneOn(today, clock.zone)
@@ -106,7 +129,8 @@ class TodayViewModel(
             weekday = day.weekday,
             isInProgress = active != null,
             lifts = day.exercises.map { toLift(it, history, gym) },
-            weekTonnage = weekTonnage(history, today),
+            week = week(days, history, today),
+            food = food,
             gym = gym,
             unit = settings.unit,
         )
@@ -115,14 +139,15 @@ class TodayViewModel(
     private fun toLift(planned: PlannedExercise, history: List<Workout>, gym: Gym): TodayLift {
         val exercise = planned.exercise
         val past = history.flatMap { it.lifts }.filter { it.exercise.id == exercise.id }
-        val weight = suggestNext(
+        val next = suggestNext(
             sessions = past,
             reps = planned.reps,
             targetRepsLeft = planned.targetRepsLeft,
             plannedSets = planned.sets,
             kind = exercise.kind,
             gym = gym,
-        ).weight
+        )
+        val weight = next.weight
         return TodayLift(
             id = planned.id,
             exerciseId = exercise.id,
@@ -131,6 +156,7 @@ class TodayViewModel(
             sets = planned.sets,
             reps = planned.reps,
             weight = weight,
+            reason = next.reason,
             perSide = weight?.takeIf { exercise.kind == EquipmentKind.Barbell }?.let { plates(it, gym) }.orEmpty(),
         )
     }
@@ -140,12 +166,14 @@ class TodayViewModel(
         is LoadResult.Between -> (result.below ?: result.above)?.perSide.orEmpty()
     }
 
-    private fun weekTonnage(history: List<Workout>, today: LocalDate): Weight? {
+    private fun week(days: List<PlanDay>, history: List<Workout>, today: LocalDate): List<WeekDay> {
         val monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
-        val start = monday.atStartOfDay(clock.zone).toInstant()
-        val thisWeek = history.filter { it.startedAt >= start }
-        if (thisWeek.isEmpty()) return null
-        return thisWeek.fold(Weight.Zero) { total, workout -> total + workout.tonnage() }
+        val trained = history.map { it.startedAt.atZone(clock.zone).toLocalDate() }.toSet()
+        val planned = days.filter { it.exercises.isNotEmpty() }.mapNotNull { it.weekday }.toSet()
+        return DayOfWeek.entries.map { day ->
+            val date = monday.with(TemporalAdjusters.nextOrSame(day))
+            WeekDay(day, isTrained = date in trained, isPlanned = day in planned, isToday = date == today)
+        }
     }
 
     companion object {
@@ -153,7 +181,13 @@ class TodayViewModel(
 
         fun factory(repositories: Repositories): ViewModelProvider.Factory = viewModelFactory {
             initializer {
-                TodayViewModel(repositories.plan, repositories.workouts, repositories.gym, repositories.settings)
+                TodayViewModel(
+                    repositories.plan,
+                    repositories.workouts,
+                    repositories.gym,
+                    repositories.settings,
+                    repositories.foodDiary,
+                )
             }
         }
     }

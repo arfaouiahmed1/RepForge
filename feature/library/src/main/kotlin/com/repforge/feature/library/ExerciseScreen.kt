@@ -130,7 +130,7 @@ private fun Hero(exercise: Exercise, onBack: () -> Unit, onEdit: () -> Unit, onD
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(colors.sky, RoundedCornerShape(bottomStart = 48.dp, bottomEnd = 48.dp))
+            .background(colors.third, RoundedCornerShape(bottomStart = 48.dp, bottomEnd = 48.dp))
             .statusBarsPadding()
             .padding(horizontal = ScreenPadding, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -159,13 +159,13 @@ private fun Hero(exercise: Exercise, onBack: () -> Unit, onEdit: () -> Unit, onD
 @Composable
 private fun HeroButton(icon: ImageVector, label: String, onClick: () -> Unit) {
     val colors = RepForgeTheme.colors
-    RoundIconButton(icon, label, onClick, containerColor = colors.sky, contentColor = colors.onBlock)
+    RoundIconButton(icon, label, onClick, containerColor = colors.third, contentColor = colors.onBlock)
 }
 
 @Composable
 private fun Muscles(exercise: Exercise) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Tile(color = RepForgeTheme.colors.coral, modifier = Modifier.weight(1f)) {
+        Tile(color = RepForgeTheme.colors.second, modifier = Modifier.weight(1f)) {
             Text(stringResource(R.string.library_main_muscle), style = MaterialTheme.typography.labelMedium)
             Text(muscleName(exercise.muscle), style = MaterialTheme.typography.titleLarge)
         }
@@ -194,7 +194,7 @@ private fun Steps(steps: List<String>) {
                 Box(
                     modifier = Modifier
                         .size(46.dp)
-                        .background(RepForgeTheme.colors.lime, MaterialShapes.Cookie9Sided.toShape()),
+                        .background(RepForgeTheme.colors.accent, MaterialShapes.Cookie9Sided.toShape()),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(

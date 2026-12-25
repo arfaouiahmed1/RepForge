@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="you_title">You</string>
+    <string name="you_open_settings">Settings</string>
+    <string name="you_grid_help">Each square is a day, a column is a week. Brighter means you moved more weight than on your other days. A round one is a personal best.</string>
+    <string name="you_grid_empty">Your training days fill this in, one square at a time.</string>
+    <string name="you_on_plan">Weeks on plan</string>
+    <string name="you_on_plan_help">Weeks in a row with every planned workout done. This week joins once it is complete.</string>
+    <string name="you_body_weight">Body weight</string>
+    <string name="you_body_help">The line is your seven-day average, so one salty dinner is not a trend. The dashed part continues it from your last four months.</string>
+    <string name="you_no_weight">Not logged yet</string>
+    <string name="you_log_weight">Log body weight</string>
+    <string name="you_remove_last">Remove the last entry</string>
+    <string name="you_save">Save</string>
+    <string name="you_bests">Best lifts</string>
+    <string name="you_bests_help">Your highest estimated max for the lifts you train most.</string>
+    <string name="you_past_workouts">Past workouts</string>
+    <plurals name="you_workouts">
+        <item quantity="one">%1$d workout in %2$d weeks</item>
+        <item quantity="other">%1$d workouts in %2$d weeks</item>
+    </plurals>
+</resources>

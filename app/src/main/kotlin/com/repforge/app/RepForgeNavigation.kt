@@ -28,6 +28,8 @@ import com.repforge.feature.library.LibraryScreen
 import com.repforge.feature.library.LibraryViewModel
 import com.repforge.feature.session.SessionScreen
 import com.repforge.feature.session.SessionViewModel
+import com.repforge.feature.settings.LookScreen
+import com.repforge.feature.settings.LookViewModel
 import com.repforge.feature.settings.SettingsScreen
 import com.repforge.feature.settings.SettingsViewModel
 import com.repforge.feature.setup.GymScreen
@@ -42,6 +44,8 @@ import com.repforge.feature.today.TodayViewModel
 import com.repforge.feature.today.startNextWorkout
 import com.repforge.feature.train.TrainScreen
 import com.repforge.feature.train.TrainViewModel
+import com.repforge.feature.you.YouScreen
+import com.repforge.feature.you.YouViewModel
 import java.time.LocalDate
 import kotlinx.serialization.Serializable
 
@@ -68,6 +72,9 @@ internal data class ScanFood(val date: String, val meal: Meal) : NavKey
 internal data object Stats : NavKey
 
 @Serializable
+internal data object You : NavKey
+
+@Serializable
 internal data object Session : NavKey
 
 @Serializable
@@ -85,6 +92,9 @@ internal data object History : NavKey
 
 @Serializable
 internal data object AppSettings : NavKey
+
+@Serializable
+internal data object AppLook : NavKey
 
 /** [isOnboarded] only picks the first screen; later changes to it do not move anyone. */
 @Composable
@@ -120,7 +130,7 @@ internal fun RepForgeNavigation(
                 recordEntries(app.repositories, backStack)
                 entry<Session> {
                     val viewModel = viewModel<SessionViewModel>(
-                        factory = SessionViewModel.factory(app.repositories, app.feedback, app.restAlert),
+                        factory = SessionViewModel.factory(app.repositories, app.feedback, app.setNotice),
                     )
                     val state by viewModel.state.collectAsStateWithLifecycle()
                     SessionScreen(state = state, actions = viewModel, onLeave = { backStack.pop() })
@@ -153,8 +163,14 @@ private fun EntryProviderScope<NavKey>.setupEntries(app: RepForgeApplication, ba
             appVersion = app.version,
             onBack = { backStack.pop() },
             onOpenGym = { backStack.open(YourGym) },
+            onOpenLook = { backStack.open(AppLook) },
             onDeleted = { backStack.replaceWith(Welcome) },
         )
+    }
+    entry<AppLook> {
+        val viewModel = viewModel<LookViewModel>(factory = LookViewModel.factory(app.repositories.settings))
+        val settings by viewModel.settings.collectAsStateWithLifecycle()
+        LookScreen(settings = settings, viewModel = viewModel, onBack = { backStack.pop() })
     }
 }
 
@@ -165,7 +181,7 @@ private fun EntryProviderScope<NavKey>.trainingEntries(repositories: Repositorie
         TodayScreen(
             state = state,
             onStart = { viewModel.start { backStack.open(Session) } },
-            onOpenSettings = { backStack.open(AppSettings) },
+            onOpenFood = { backStack.openTab(FoodDiary) },
             onOpenExercise = { backStack.open(ExerciseDetails(it)) },
             onEditPlan = { backStack.openTab(Train) },
         )
@@ -208,6 +224,7 @@ private fun EntryProviderScope<NavKey>.foodEntries(app: RepForgeApplication, bac
             state = state,
             viewModel = viewModel,
             onAdd = { date, meal -> backStack.open(AddFood(date.toString(), meal)) },
+            onScan = { date, meal -> backStack.open(ScanFood(date.toString(), meal)) },
         )
     }
     entry<AddFood> { key ->
@@ -222,7 +239,7 @@ private fun EntryProviderScope<NavKey>.foodEntries(app: RepForgeApplication, bac
         AddFoodScreen(
             viewModel = viewModel,
             onBack = { backStack.pop() },
-            onScan = { backStack.open(ScanFood(key.date, key.meal)) },
+            onScan = { meal -> backStack.open(ScanFood(key.date, meal)) },
             onLogged = { backStack.popTo(FoodDiary) },
         )
     }
@@ -250,6 +267,17 @@ private fun EntryProviderScope<NavKey>.recordEntries(repositories: Repositories,
         val viewModel = viewModel<StatsViewModel>(factory = StatsViewModel.factory(repositories))
         val state by viewModel.state.collectAsStateWithLifecycle()
         StatsScreen(state = state, viewModel = viewModel, onOpenHistory = { backStack.open(History) })
+    }
+    entry<You> {
+        val viewModel = viewModel<YouViewModel>(factory = YouViewModel.factory(repositories))
+        val state by viewModel.state.collectAsStateWithLifecycle()
+        YouScreen(
+            state = state,
+            viewModel = viewModel,
+            onOpenSettings = { backStack.open(AppSettings) },
+            onOpenHistory = { backStack.open(History) },
+            onOpenExercise = { backStack.open(ExerciseDetails(it)) },
+        )
     }
     entry<History> {
         val viewModel = viewModel<HistoryViewModel>(factory = HistoryViewModel.factory(repositories))

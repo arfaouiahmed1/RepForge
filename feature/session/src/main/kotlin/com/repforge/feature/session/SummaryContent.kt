@@ -110,7 +110,7 @@ private fun Totals(state: SessionUiState.Summary) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(colors.coral, RoundedCornerShape(bottomStart = 52.dp, bottomEnd = 52.dp))
+            .background(colors.second, RoundedCornerShape(bottomStart = 52.dp, bottomEnd = 52.dp))
             .windowInsetsPadding(WindowInsets.statusBars)
             .padding(start = 22.dp, top = 20.dp, end = 22.dp, bottom = 26.dp),
     ) {

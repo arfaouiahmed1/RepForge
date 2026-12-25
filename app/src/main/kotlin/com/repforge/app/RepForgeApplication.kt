@@ -13,9 +13,9 @@ import com.repforge.core.health.ConnectHealthLink
 import com.repforge.core.health.HealthLink
 import com.repforge.core.model.Workout
 import com.repforge.core.sound.DeviceGymFeedback
-import com.repforge.core.sound.DeviceRestAlert
+import com.repforge.core.sound.DeviceSetNotice
 import com.repforge.core.sound.GymFeedback
-import com.repforge.core.sound.RestAlert
+import com.repforge.core.sound.SetNotice
 import com.repforge.core.watchlink.DataLayerWatchPublisher
 import com.repforge.core.watchlink.WatchInbox
 import com.repforge.feature.widget.TodayWidget
@@ -23,6 +23,7 @@ import com.repforge.feature.widget.WidgetHost
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /** Holds what lives as long as the process, such as the repositories and the loaded sounds. */
@@ -36,7 +37,7 @@ class RepForgeApplication :
         private set
     lateinit var feedback: GymFeedback
         private set
-    lateinit var restAlert: RestAlert
+    lateinit var setNotice: SetNotice
         private set
     lateinit var health: HealthLink
         private set
@@ -51,13 +52,22 @@ class RepForgeApplication :
         repositories = createRepositories(this)
         food = createFoodServices(this, version)
         feedback = DeviceGymFeedback(this)
-        restAlert = DeviceRestAlert(this)
+        setNotice = DeviceSetNotice(this)
         health = ConnectHealthLink(this)
         OutsideSync(this, repositories, DataLayerWatchPublisher(this), health).start(scope)
         scope.launch { addStartShortcut() }
     }
 
     override suspend fun save(workout: Workout) = repositories.workouts.import(workout)
+
+    /** The chosen icon shows once the app has left the screen. */
+    fun applyIcon() {
+        scope.launch {
+            val icon = repositories.settings.settings.first().look.icon
+            // Shortcuts belong to a launcher entry and go with it.
+            if (switchAppIcon(this@RepForgeApplication, icon)) addStartShortcut()
+        }
+    }
 
     private fun addStartShortcut() {
         val shortcut = ShortcutInfoCompat.Builder(this, "start")

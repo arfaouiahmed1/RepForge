@@ -33,11 +33,17 @@ import kotlin.math.abs
 /** [position] runs from 0 to 1 along the time axis, so days without a value leave a longer line. */
 data class ChartPoint(val position: Float, val value: Float)
 
+/** A value that has not happened yet, on the same axis as [ChartPoint], and where it could land. */
+data class ChartRange(val position: Float, val value: Float, val low: Float, val high: Float)
+
 private val SidePadding = 18.dp
 private val TopPadding = 40.dp
 private val BottomPadding = 14.dp
 
-/** A line through [points] with the [selected] one marked and labelled. Tapping picks the nearest. */
+/**
+ * A line through [points] with the [selected] one marked and labelled. Tapping picks the nearest. [ahead]
+ * continues it as a dashed line inside a widening band.
+ */
 @Composable
 fun LineChart(
     points: List<ChartPoint>,
@@ -47,6 +53,7 @@ fun LineChart(
     contentDescription: String,
     color: Color,
     modifier: Modifier = Modifier,
+    ahead: List<ChartRange> = emptyList(),
 ) {
     val measurer = rememberTextMeasurer()
     val ink = LocalContentColor.current
@@ -64,16 +71,31 @@ fun LineChart(
             },
     ) {
         if (points.isEmpty()) return@Canvas
-        val low = points.minOf { it.value }
-        val span = (points.maxOf { it.value } - low).takeIf { it > 0f } ?: 1f
+        val low = minOf(points.minOf { it.value }, ahead.minOfOrNull { it.low } ?: Float.MAX_VALUE)
+        val high = maxOf(points.maxOf { it.value }, ahead.maxOfOrNull { it.high } ?: 0f)
+        val span = (high - low).takeIf { it > 0f } ?: 1f
         val side = SidePadding.toPx()
         val floor = size.height - BottomPadding.toPx()
         val plotHeight = floor - TopPadding.toPx() - BottomPadding.toPx()
-        val places = points.map {
-            Offset(
-                x = side + it.position * (size.width - 2 * side),
-                y = floor - BottomPadding.toPx() - (it.value - low) / span * plotHeight,
-            )
+        fun place(position: Float, value: Float) = Offset(
+            x = side + position * (size.width - 2 * side),
+            y = floor - BottomPadding.toPx() - (value - low) / span * plotHeight,
+        )
+        val places = points.map { place(it.position, it.value) }
+        if (ahead.isNotEmpty()) {
+            val band = Path().apply {
+                moveTo(places.last().x, places.last().y)
+                ahead.map { place(it.position, it.high) }.forEach { lineTo(it.x, it.y) }
+                ahead.asReversed().map { place(it.position, it.low) }.forEach { lineTo(it.x, it.y) }
+                close()
+            }
+            val expected = Path().apply {
+                moveTo(places.last().x, places.last().y)
+                ahead.map { place(it.position, it.value) }.forEach { lineTo(it.x, it.y) }
+            }
+            val dashes = PathEffect.dashPathEffect(floatArrayOf(2.dp.toPx(), 9.dp.toPx()))
+            drawPath(band, color.copy(alpha = 0.3f))
+            drawPath(expected, ink, style = Stroke(4.dp.toPx(), cap = StrokeCap.Round, pathEffect = dashes))
         }
         val line = Path().apply {
             places.forEachIndexed { index, place ->

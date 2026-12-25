@@ -1,6 +1,7 @@
 package com.repforge.feature.session
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.repforge.core.equipment.unitName
 import com.repforge.core.model.EquipmentKind
@@ -22,3 +23,8 @@ internal fun weightUnitText(kind: EquipmentKind, unit: WeightUnit): String {
         EquipmentKind.BodyWeight -> stringResource(R.string.session_unit_added, name)
     }
 }
+
+/** What a screen reader says for the rep ball. */
+@Composable
+internal fun ballText(reps: Int, setsDone: Int, sets: Int): String =
+    stringResource(R.string.session_ball, pluralStringResource(R.plurals.session_reps, reps, reps), setsDone, sets)

@@ -1,16 +1,14 @@
 package com.repforge.feature.today
 
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.background
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -18,36 +16,32 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.LoadingIndicator
-import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.repforge.core.designsystem.component.ActionButton
 import com.repforge.core.designsystem.component.BigNumber
-import com.repforge.core.designsystem.component.RoundIconButton
 import com.repforge.core.designsystem.component.ScreenPadding
 import com.repforge.core.designsystem.component.SectionTitle
 import com.repforge.core.designsystem.component.SegmentedColumn
 import com.repforge.core.designsystem.component.SegmentedRow
-import com.repforge.core.designsystem.component.SystemBarIcons
 import com.repforge.core.designsystem.component.Tile
-import com.repforge.core.designsystem.icon.RepForgeIcons
+import com.repforge.core.designsystem.component.clearOfTabs
+import com.repforge.core.designsystem.component.describedAs
 import com.repforge.core.designsystem.theme.RepForgeTheme
 import com.repforge.core.equipment.EquipmentThumbnail
 import com.repforge.core.equipment.ExercisePicture
@@ -56,19 +50,20 @@ import com.repforge.core.equipment.unitName
 import com.repforge.core.model.EquipmentKind
 import com.repforge.core.model.WeightUnit
 import com.repforge.core.model.format
+import com.repforge.core.training.SuggestionReason
 import java.time.format.TextStyle
+import kotlin.math.abs
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun TodayScreen(
     state: TodayUiState,
     onStart: () -> Unit,
-    onOpenSettings: () -> Unit,
+    onOpenFood: () -> Unit,
     onOpenExercise: (id: String) -> Unit,
     onEditPlan: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    SystemBarIcons(darkStatus = if (state is TodayUiState.Ready) false else null, darkNavigation = null)
     when (state) {
         TodayUiState.Loading -> Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LoadingIndicator() }
 
@@ -86,81 +81,205 @@ fun TodayScreen(
         is TodayUiState.Ready -> Column(
             modifier = modifier
                 .fillMaxSize()
+                .statusBarsPadding()
                 .verticalScroll(rememberScrollState())
-                .navigationBarsPadding(),
+                .padding(horizontal = ScreenPadding, vertical = 8.dp)
+                .clearOfTabs(),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Box {
-                Hero(state, onOpenSettings)
-                StartButton(
-                    text = stringResource(if (state.isInProgress) R.string.today_resume else R.string.today_start),
-                    onClick = onStart,
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .offset(x = (-10).dp, y = StartOverlap),
-                )
+            Text(
+                text = dayText(state),
+                modifier = Modifier.padding(start = 4.dp, top = 6.dp),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            BigNumber(
+                text = state.workoutName,
+                maxSize = 96.sp,
+                modifier = Modifier
+                    .padding(start = 4.dp)
+                    .semantics { heading() },
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            WeekStrip(state.week)
+            WorkoutTile(state, onStart)
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                state.lifts.firstOrNull { it.weight != null }?.let { NextWeight(it, state.unit, Modifier.weight(1.2f)) }
+                FoodTile(state.food, onOpenFood, Modifier.weight(1f))
             }
-            Column(modifier = Modifier.padding(horizontal = ScreenPadding, vertical = 14.dp)) {
-                WeekTile(state)
-                SectionTitle(stringResource(R.string.today_lifts))
-                SegmentedColumn {
-                    state.lifts.forEachIndexed { index, lift ->
-                        SegmentedRow(
-                            index = index,
-                            count = state.lifts.size,
-                            title = lift.name,
-                            supporting = lift.summary(state.unit),
-                            onClick = { onOpenExercise(lift.exerciseId) },
-                            trailing = {
-                                EquipmentThumbnail(
-                                    kind = lift.kind,
-                                    weight = lift.weight ?: sampleWeight(lift.kind),
-                                    perSide = lift.perSide,
-                                    gym = state.gym,
-                                )
-                            },
-                        )
-                    }
+            SectionTitle(stringResource(R.string.today_lifts))
+            Lifts(state, onOpenExercise)
+        }
+    }
+}
+
+/** This week: filled where a workout was done, ringed where one is planned, square today. */
+@Composable
+private fun WeekStrip(week: List<WeekDay>) {
+    val locale = LocalLocale.current.platformLocale
+    val colors = RepForgeTheme.colors
+    val scheme = MaterialTheme.colorScheme
+    Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+        week.forEach { day ->
+            val name = day.day.getDisplayName(TextStyle.FULL, locale)
+            val description = stringResource(
+                when {
+                    day.isTrained -> R.string.today_day_trained
+                    day.isPlanned -> R.string.today_day_planned
+                    else -> R.string.today_day_free
+                },
+                name,
+            )
+            Surface(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(52.dp)
+                    .describedAs(description),
+                shape = RoundedCornerShape(if (day.isToday) 14.dp else 26.dp),
+                color = when {
+                    day.isTrained -> colors.accent
+                    day.isToday -> scheme.inverseSurface
+                    else -> scheme.surfaceBright
+                },
+                contentColor = when {
+                    day.isTrained -> colors.onBlock
+                    day.isToday -> scheme.inverseOnSurface
+                    else -> scheme.onSurface
+                },
+                border = if (day.isPlanned && !day.isTrained) BorderStroke(2.5.dp, scheme.onSurface) else null,
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Text(
+                        text = day.day.getDisplayName(TextStyle.NARROW_STANDALONE, locale),
+                        style = MaterialTheme.typography.titleMedium,
+                    )
                 }
             }
         }
     }
 }
 
-private val StartOverlap = 58.dp
+@Composable
+private fun WorkoutTile(state: TodayUiState.Ready, onStart: () -> Unit) {
+    val colors = RepForgeTheme.colors
+    Tile(
+        color = colors.hero,
+        modifier = Modifier.fillMaxWidth(),
+        contentColor = colors.onHero,
+        contentPadding = PaddingValues(14.dp),
+    ) {
+        state.lifts.firstOrNull()?.let { lift ->
+            ExercisePicture(exerciseId = lift.exerciseId, kind = lift.kind, modifier = Modifier.fillMaxWidth())
+            Row(
+                modifier = Modifier.padding(start = 6.dp, top = 6.dp, end = 6.dp, bottom = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                BigNumber(text = lift.name, maxSize = 40.sp, modifier = Modifier.weight(1f))
+                Text(
+                    text = stringResource(R.string.today_sets_times_reps, lift.sets, lift.reps.first, lift.reps.last),
+                    style = MaterialTheme.typography.titleLarge,
+                )
+            }
+        }
+        ActionButton(
+            text = stringResource(if (state.isInProgress) R.string.today_resume else R.string.today_start),
+            onClick = onStart,
+            height = 76.dp,
+            containerColor = colors.accent,
+            contentColor = colors.onBlock,
+        )
+    }
+}
 
 @Composable
-private fun Hero(state: TodayUiState.Ready, onOpenSettings: () -> Unit) {
-    val colors = RepForgeTheme.colors
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(colors.forest, RoundedCornerShape(bottomStart = 52.dp, bottomEnd = 52.dp))
-            .statusBarsPadding()
-            .padding(start = 22.dp, top = 8.dp, end = 14.dp, bottom = 14.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = dayText(state),
-                modifier = Modifier.weight(1f),
-                color = colors.onForest,
-                style = MaterialTheme.typography.titleMedium,
-            )
-            RoundIconButton(
-                icon = RepForgeIcons.Tune,
-                contentDescription = stringResource(R.string.today_open_settings),
-                onClick = onOpenSettings,
-                containerColor = colors.forest,
-                contentColor = colors.onForest,
-            )
-        }
-        BigNumber(
-            text = state.workoutName,
-            maxSize = 138.sp,
-            modifier = Modifier.fillMaxWidth(),
-            color = colors.lime,
+private fun NextWeight(lift: TodayLift, unit: WeightUnit, modifier: Modifier = Modifier) {
+    val weight = lift.weight ?: return
+    Tile(color = RepForgeTheme.colors.second, modifier = modifier.height(PairHeight)) {
+        Text(
+            text = stringResource(R.string.today_next_lift, lift.name),
+            style = MaterialTheme.typography.titleSmall,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
-        state.lifts.firstOrNull()?.let {
-            ExercisePicture(exerciseId = it.exerciseId, kind = it.kind, modifier = Modifier.fillMaxWidth(0.74f))
+        BigNumber(text = weight.format(unit), maxSize = 72.sp, modifier = Modifier.weight(1f))
+        Text(
+            text = stringResource(
+                when (lift.reason) {
+                    SuggestionReason.ReachedTop -> R.string.today_step_up
+                    SuggestionReason.MissedTwice -> R.string.today_step_down
+                    else -> R.string.today_same_again
+                },
+                unitName(unit),
+            ),
+            style = MaterialTheme.typography.titleSmall,
+            maxLines = 1,
+        )
+    }
+}
+
+private val PairHeight = 156.dp
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun FoodTile(food: FoodToday, onOpen: () -> Unit, modifier: Modifier = Modifier) {
+    val scheme = MaterialTheme.colorScheme
+    val target = food.target
+    Surface(
+        onClick = onOpen,
+        modifier = modifier.height(PairHeight),
+        shape = MaterialTheme.shapes.large,
+        color = scheme.surfaceBright,
+        contentColor = scheme.onSurface,
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp)) {
+            val left = target?.minus(food.eaten)
+            Text(
+                text = stringResource(
+                    when {
+                        left == null -> R.string.today_food_eaten
+                        left < 0 -> R.string.today_food_over
+                        else -> R.string.today_food_left
+                    },
+                ),
+                style = MaterialTheme.typography.titleSmall,
+                maxLines = 1,
+            )
+            BigNumber(
+                text = abs(left ?: food.eaten).toString(),
+                maxSize = 60.sp,
+                modifier = Modifier.weight(1f),
+            )
+            if (target != null && target > 0) {
+                LinearWavyProgressIndicator(
+                    progress = { (food.eaten.toFloat() / target).coerceAtMost(1f) },
+                    modifier = Modifier.fillMaxWidth(),
+                    color = RepForgeTheme.colors.protein,
+                    trackColor = scheme.surfaceContainerHigh,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun Lifts(state: TodayUiState.Ready, onOpenExercise: (String) -> Unit) {
+    SegmentedColumn {
+        state.lifts.forEachIndexed { index, lift ->
+            SegmentedRow(
+                index = index,
+                count = state.lifts.size,
+                title = lift.name,
+                supporting = lift.summary(state.unit),
+                onClick = { onOpenExercise(lift.exerciseId) },
+                trailing = {
+                    EquipmentThumbnail(
+                        kind = lift.kind,
+                        weight = lift.weight ?: sampleWeight(lift.kind),
+                        perSide = lift.perSide,
+                        gym = state.gym,
+                    )
+                },
+            )
         }
     }
 }
@@ -173,50 +292,6 @@ private fun dayText(state: TodayUiState.Ready): String {
         state.daysAway == 0 -> stringResource(R.string.today_today)
         weekday != null -> stringResource(R.string.today_next_on, weekday)
         else -> stringResource(R.string.today_next_up)
-    }
-}
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun StartButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val colors = RepForgeTheme.colors
-    val interactionSource = remember { MutableInteractionSource() }
-    val pressed by interactionSource.collectIsPressedAsState()
-    val spec = MaterialTheme.motionScheme.fastSpatialSpec<Float>()
-    val turn by animateFloatAsState(if (pressed) 1f else 0f, spec, label = "turn")
-    Surface(
-        onClick = onClick,
-        modifier = modifier
-            .size(144.dp)
-            .graphicsLayer {
-                scaleX = 1f - turn * 0.08f
-                scaleY = 1f - turn * 0.08f
-            }
-            .semantics { role = Role.Button },
-        shape = MaterialShapes.Cookie12Sided.toShape(),
-        color = colors.coral,
-        contentColor = colors.onBlock,
-        interactionSource = interactionSource,
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            Text(text = text, style = MaterialTheme.typography.headlineSmall, maxLines = 1)
-        }
-    }
-}
-
-@Composable
-private fun WeekTile(state: TodayUiState.Ready) {
-    Tile(color = RepForgeTheme.colors.sky, modifier = Modifier.fillMaxWidth(0.58f)) {
-        val tonnage = state.weekTonnage
-        if (tonnage == null) {
-            Text(text = stringResource(R.string.today_nothing_this_week), style = MaterialTheme.typography.titleMedium)
-        } else {
-            BigNumber(text = tonnage.format(state.unit), maxSize = 42.sp)
-            Text(
-                text = stringResource(R.string.today_lifted_this_week, unitName(state.unit)),
-                style = MaterialTheme.typography.titleSmall,
-            )
-        }
     }
 }
 

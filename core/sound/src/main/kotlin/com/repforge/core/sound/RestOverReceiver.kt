@@ -8,7 +8,12 @@ import android.content.Intent
 class RestOverReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (AppVisibility.isOnScreen) return
-        RestNotifications(context).showOver(intent.getStringExtra(NEXT).orEmpty())
+        val card = intent.setCard()
+        if (card == null) {
+            RestNotifications(context).showOver(intent.getStringExtra(NEXT).orEmpty())
+        } else {
+            SetNotifications(context).showOver(card)
+        }
     }
 
     internal companion object {

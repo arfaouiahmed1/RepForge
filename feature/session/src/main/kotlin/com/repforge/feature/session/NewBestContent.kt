@@ -42,7 +42,7 @@ internal fun NewBestContent(state: SessionUiState.NewBest, actions: SessionActio
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(colors.lime)
+            .background(colors.accent)
             .safeDrawingPadding()
             .padding(horizontal = ScreenPadding, vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -60,7 +60,7 @@ internal fun NewBestContent(state: SessionUiState.NewBest, actions: SessionActio
                         scaleX = burst.value
                         scaleY = burst.value
                     }
-                    .background(colors.coral, MaterialShapes.Cookie9Sided.toShape()),
+                    .background(colors.second, MaterialShapes.Cookie9Sided.toShape()),
             )
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(state.exerciseName, color = colors.onBlock, style = MaterialTheme.typography.headlineSmall)
@@ -94,7 +94,7 @@ internal fun NewBestContent(state: SessionUiState.NewBest, actions: SessionActio
             text = stringResource(R.string.session_keep_going),
             onClick = actions::dismissNewBest,
             containerColor = colors.onBlock,
-            contentColor = colors.lime,
+            contentColor = colors.accent,
         )
     }
 }

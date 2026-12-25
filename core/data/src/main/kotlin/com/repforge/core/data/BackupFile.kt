@@ -44,12 +44,17 @@ internal class BackupData(
 )
 
 @Serializable
+internal class BackupLook(val colors: String, val background: String, val typeWidth: String, val icon: String)
+
+@Serializable
 internal class BackupSettings(
     val onboarded: Boolean,
     val goal: String,
     val daysPerWeek: Int,
     val unit: String,
     val theme: String,
+    /** Absent in backups from before there was a choice. */
+    val look: BackupLook? = null,
     val metalSounds: Boolean,
     val vibration: Boolean,
     val suggestWeights: Boolean,

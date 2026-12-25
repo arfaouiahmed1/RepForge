@@ -4,22 +4,16 @@
     <string name="stats_back">Back</string>
     <string name="stats_history">Past workouts</string>
     <string name="stats_strength">Strength</string>
-    <string name="stats_body">Body</string>
     <string name="stats_food">Food</string>
     <string name="stats_no_strength">Finish a workout and your estimated max shows up here.</string>
     <string name="stats_estimated_max">%1$s estimated max</string>
+    <string name="stats_estimated_max_help">The heaviest single rep your best set points to, by the Epley formula. Sets above ten reps do not count, because the estimate drifts there.</string>
+    <string name="stats_direction">Where %1$s is going</string>
+    <string name="stats_direction_help">Fitted to your own sessions of the last four months, recent ones counting more. The dashed line is the likely path and the band is where eight results out of ten should land. It appears after six training days over three weeks or more.</string>
     <string name="stats_from_set">From %1$s %2$s × %3$d</string>
     <string name="stats_more_workouts">A chart appears after three workouts with this lift.</string>
-    <string name="stats_point">%1$s %2$s, %3$s</string>
-    <string name="stats_from_to">From %1$s to %2$s %3$s</string>
     <string name="stats_tonnage">Lifted per week, %1$s</string>
     <string name="stats_tonnage_now">%1$s %2$s this week</string>
-    <string name="stats_body_weight">Body weight</string>
-    <string name="stats_no_weight">Not logged yet</string>
-    <string name="stats_log_weight">Log body weight</string>
-    <string name="stats_average">%1$s, seven-day average %2$s</string>
-    <string name="stats_remove_last">Remove the last entry</string>
-    <string name="stats_save">Save</string>
     <string name="stats_muscles">Sets per muscle this week</string>
     <string name="stats_muscles_hint">A lift counts one set for its main muscle and half for each helper.</string>
     <string name="stats_no_food">Log what you eat and your week shows up here.</string>
@@ -47,6 +41,14 @@
     <plurals name="stats_workouts_this_week">
         <item quantity="one">of %1$d planned workout done this week</item>
         <item quantity="other">of %1$d planned workouts done this week</item>
+    </plurals>
+    <plurals name="stats_plateau">
+        <item quantity="one">No new best for %1$d week</item>
+        <item quantity="other">No new best for %1$d weeks</item>
+    </plurals>
+    <plurals name="stats_plateau_help">
+        <item quantity="one">%1$d session since your best has not beaten it. A lighter week, more food or another rep range often gets a lift moving again.</item>
+        <item quantity="other">%1$d sessions since your best have not beaten it. A lighter week, more food or another rep range often gets a lift moving again.</item>
     </plurals>
     <plurals name="stats_sets">
         <item quantity="one">%1$s set</item>

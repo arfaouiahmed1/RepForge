@@ -28,8 +28,11 @@ class AddFoodViewModel(
     private val diary: FoodDiaryRepository,
     private val catalog: FoodCatalog,
     private val date: LocalDate,
-    val meal: Meal,
+    meal: Meal,
 ) : ViewModel() {
+    private val mutableMeal = MutableStateFlow(meal)
+    val meal: StateFlow<Meal> = mutableMeal.asStateFlow()
+
     private val mutableQuery = MutableStateFlow("")
     val query: StateFlow<String> = mutableQuery.asStateFlow()
 
@@ -54,6 +57,10 @@ class AddFoodViewModel(
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), null)
 
+    fun setMeal(meal: Meal) {
+        mutableMeal.value = meal
+    }
+
     fun search(query: String) {
         mutableQuery.value = query
     }
@@ -71,7 +78,7 @@ class AddFoodViewModel(
 
     fun log(food: Food, grams: Int, onLogged: () -> Unit) {
         viewModelScope.launch {
-            diary.log(date, meal, food, grams)
+            diary.log(date, mutableMeal.value, food, grams)
             onLogged()
         }
     }

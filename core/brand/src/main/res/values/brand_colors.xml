@@ -6,4 +6,17 @@
     <color name="repforge_mint">#DFEDE4</color>
     <color name="repforge_night">#06281D</color>
     <color name="repforge_pine">#0C1B15</color>
+    <color name="repforge_lift">#FF5A1F</color>
+    <color name="repforge_on_lift">#1E0700</color>
+    <color name="repforge_rest">#CFE6FF</color>
+    <color name="repforge_on_rest">#001B3A</color>
+    <color name="repforge_icon_lime">#D3F75C</color>
+    <color name="repforge_icon_lime_mark">#06281D</color>
+    <color name="repforge_icon_lime_fold">#FF835F</color>
+    <color name="repforge_icon_orange">#FF5A1F</color>
+    <color name="repforge_icon_orange_mark">#1E0700</color>
+    <color name="repforge_icon_orange_fold">#FFE3D6</color>
+    <color name="repforge_icon_black">#15191C</color>
+    <color name="repforge_icon_black_mark">#FFFFFF</color>
+    <color name="repforge_icon_black_fold">#FF5A1F</color>
 </resources>

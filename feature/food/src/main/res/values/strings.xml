@@ -41,6 +41,7 @@
     <string name="food_more">10 g more</string>
     <string name="food_save">Save</string>
     <string name="food_remove">Remove from this day</string>
+    <string name="food_title">Food</string>
     <string name="food_search">Search foods</string>
     <string name="food_search_hint">Search 6,500 common foods, or scan a barcode. It works offline.</string>
     <string name="food_no_match">No match. Try a simpler word, scan the barcode or add it yourself.</string>

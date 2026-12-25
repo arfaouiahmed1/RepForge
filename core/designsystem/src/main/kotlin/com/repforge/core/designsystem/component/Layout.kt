@@ -7,18 +7,21 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.repforge.core.designsystem.icon.RepForgeIcons
 import com.repforge.core.designsystem.theme.RepForgeTheme
 
@@ -90,15 +93,58 @@ fun Tile(
     }
 }
 
+/** A [Tile] in the colour of the page's cards. */
 @Composable
-fun SectionTitle(text: String, modifier: Modifier = Modifier) {
-    Text(
-        text = text,
-        modifier = modifier
-            .padding(start = 4.dp, top = 18.dp, bottom = 8.dp)
-            .semantics { heading() },
-        style = MaterialTheme.typography.titleLarge,
+fun CardTile(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    Tile(
+        color = MaterialTheme.colorScheme.surfaceBright,
+        modifier = modifier.fillMaxWidth(),
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        content = content,
     )
+}
+
+/** [help] hides behind a question mark. */
+@Composable
+fun SectionTitle(text: String, modifier: Modifier = Modifier, help: String? = null) {
+    Row(modifier = modifier.padding(start = 4.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            text = text,
+            modifier = Modifier
+                .padding(vertical = 12.dp)
+                .semantics { heading() },
+            style = MaterialTheme.typography.titleLarge,
+        )
+        if (help != null) HelpButton(topic = text, text = help)
+    }
+}
+
+/** How much of a tab's bottom the floating bar takes. Zero beside a side rail. */
+val LocalTabSpace = staticCompositionLocalOf { 0.dp }
+
+/** Keeps the end of a tab's content clear of the bar that floats over it. */
+@Composable
+fun Modifier.clearOfTabs(): Modifier = navigationBarsPadding().padding(bottom = LocalTabSpace.current)
+
+/** The name of a tab, as large as the width allows, with its actions beside it. */
+@Composable
+fun TabTitle(text: String, modifier: Modifier = Modifier, actions: @Composable () -> Unit = {}) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        BigNumber(
+            text = text,
+            maxSize = 68.sp,
+            modifier = Modifier
+                .weight(1f)
+                .padding(start = 4.dp)
+                .semantics { heading() },
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        actions()
+    }
 }
 
 /** Back button, title and optional actions at the top of a screen that is not a tab. */

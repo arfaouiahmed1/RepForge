@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.repforge.core.designsystem.R
+import com.repforge.core.model.TypeWidth
 
 private const val TABULAR = "tnum"
 
@@ -28,9 +29,25 @@ private fun flex(width: Float, vararg weights: Int) = FontFamily(
 )
 
 private val Text = flex(100f, 500, 700, 800)
-private val Heading = flex(80f, 850)
 private val Action = flex(88f, 850)
-private val Number = flex(62f, 900)
+
+private val Headings = TypeWidth.entries.associateWith { flex(it.heading, 850) }
+private val Numbers = TypeWidth.entries.associateWith { flex(it.number, 900) }
+
+/** Width of the headings on the font's own scale, where 100 is normal. */
+private val TypeWidth.heading: Float
+    get() = when (this) {
+        TypeWidth.Narrow -> 68f
+        TypeWidth.Normal -> 80f
+        TypeWidth.Wide -> 106f
+    }
+
+private val TypeWidth.number: Float
+    get() = when (this) {
+        TypeWidth.Narrow -> 54f
+        TypeWidth.Normal -> 70f
+        TypeWidth.Wide -> 112f
+    }
 
 private fun text(size: Int, line: Int, weight: Int = 500) = TextStyle(
     fontFamily = Text,
@@ -40,8 +57,8 @@ private fun text(size: Int, line: Int, weight: Int = 500) = TextStyle(
     fontFeatureSettings = TABULAR,
 )
 
-private fun heading(size: Int) = TextStyle(
-    fontFamily = Heading,
+private fun heading(size: Int, width: TypeWidth) = TextStyle(
+    fontFamily = Headings.getValue(width),
     fontWeight = FontWeight(850),
     fontSize = size.sp,
     lineHeight = 1.05.em,
@@ -49,9 +66,9 @@ private fun heading(size: Int) = TextStyle(
     fontFeatureSettings = TABULAR,
 )
 
-/** The narrow, heavy numerals that carry every screen: loads, clocks, totals. */
-fun numberStyle(size: TextUnit) = TextStyle(
-    fontFamily = Number,
+/** The heavy numerals that carry every screen: loads, clocks, totals. Drawings keep the narrow ones. */
+fun numberStyle(size: TextUnit, width: TypeWidth = TypeWidth.Narrow) = TextStyle(
+    fontFamily = Numbers.getValue(width),
     fontWeight = FontWeight.Black,
     fontSize = size,
     lineHeight = 0.9.em,
@@ -68,13 +85,13 @@ val ActionStyle = TextStyle(
     fontFeatureSettings = TABULAR,
 )
 
-internal val RepForgeTypography = Typography(
-    displayLarge = numberStyle(86.sp),
-    displayMedium = numberStyle(54.sp),
-    displaySmall = numberStyle(42.sp),
-    headlineLarge = heading(34),
-    headlineMedium = heading(27),
-    headlineSmall = heading(22),
+internal fun typographyFor(width: TypeWidth) = Typography(
+    displayLarge = numberStyle(86.sp, width),
+    displayMedium = numberStyle(54.sp, width),
+    displaySmall = numberStyle(42.sp, width),
+    headlineLarge = heading(34, width),
+    headlineMedium = heading(27, width),
+    headlineSmall = heading(22, width),
     titleLarge = text(19, 24, 800),
     titleMedium = text(16, 20, 700),
     titleSmall = text(14, 18, 700),

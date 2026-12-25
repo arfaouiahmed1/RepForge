@@ -26,7 +26,7 @@ class SessionViewModelTest {
     private val workouts = FakeWorkouts()
     private val settings = FakeSettings()
     private val feedback = FakeFeedback()
-    private val restAlert = FakeRestAlert()
+    private val setNotice = FakeSetNotice()
     private val clock = TestClock()
 
     @Before
@@ -36,7 +36,7 @@ class SessionViewModelTest {
     fun resetMainDispatcher() = Dispatchers.resetMain()
 
     private fun viewModel(savedState: SavedStateHandle = SavedStateHandle()) =
-        SessionViewModel(FakeExercises(), FakeGym(), workouts, settings, feedback, restAlert, savedState, clock)
+        SessionViewModel(FakeExercises(), FakeGym(), workouts, settings, feedback, setNotice, savedState, clock)
 
     private fun SessionViewModel.loading() = state.value as SessionUiState.Load
 
@@ -236,13 +236,40 @@ class SessionViewModelTest {
         workouts.active.value = workout(lift(BENCH))
         val viewModel = viewModel()
         viewModel.doSet()
-        assertEquals(viewModel.resting().endsAt to BENCH.name, restAlert.shown)
+        assertEquals(viewModel.resting().endsAt, setNotice.rest?.first)
+        assertEquals(BENCH.name, setNotice.rest?.second?.exercise)
+        assertEquals(1, setNotice.rest?.second?.setsDone)
 
         viewModel.adjustRest(30)
-        assertEquals(viewModel.resting().endsAt, restAlert.shown?.first)
+        assertEquals(viewModel.resting().endsAt, setNotice.rest?.first)
 
         viewModel.endRest(byClock = false)
-        assertNull(restAlert.shown)
+        assertNull(setNotice.rest)
+    }
+
+    @Test
+    fun `the notification shows the set to do once the weight has settled`() = runTest {
+        workouts.active.value = workout(lift(BENCH))
+        val viewModel = viewModel()
+        viewModel.addPlate(Weight.kg(20.0))
+        viewModel.addPlate(Weight.kg(10.0))
+        assertNull(setNotice.set)
+
+        advanceUntilIdle()
+
+        assertEquals(Weight.kg(80.0), setNotice.set?.weight)
+        assertEquals(0, setNotice.set?.setsDone)
+    }
+
+    @Test
+    fun `turning the notification off takes it away`() = runTest {
+        workouts.active.value = workout(lift(BENCH))
+        viewModel()
+        advanceUntilIdle()
+
+        settings.update { it.copy(restNotification = false) }
+
+        assertNull(setNotice.set)
     }
 
     @Test

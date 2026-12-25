@@ -1,0 +1,120 @@
+package com.repforge.feature.you
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.repforge.core.data.BodyWeightRepository
+import com.repforge.core.data.PlanRepository
+import com.repforge.core.data.Repositories
+import com.repforge.core.data.SettingsRepository
+import com.repforge.core.data.WorkoutRepository
+import com.repforge.core.model.BodyWeightEntry
+import com.repforge.core.model.Exercise
+import com.repforge.core.model.Weight
+import com.repforge.core.model.WeightUnit
+import com.repforge.core.model.Workout
+import com.repforge.core.training.BodyWeightPoint
+import com.repforge.core.training.Forecast
+import com.repforge.core.training.TrainingDay
+import com.repforge.core.training.bodyWeightTrend
+import com.repforge.core.training.forecast
+import com.repforge.core.training.strengthHistory
+import com.repforge.core.training.trainingGrid
+import com.repforge.core.training.weeksOnPlan
+import java.time.Clock
+import java.time.LocalDate
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+data class YouUiState(
+    val grid: List<TrainingDay>,
+    /** Finished inside the grid. */
+    val workouts: Int,
+    val weeksOnPlan: Int,
+    /** The most trained lift first. */
+    val bests: List<LiftBest>,
+    val bodyWeight: List<BodyWeightPoint>,
+    /** Null until there is enough to go on. */
+    val bodyForecast: Forecast?,
+    val lastWeighIn: BodyWeightEntry?,
+    val unit: WeightUnit,
+)
+
+data class LiftBest(val exercise: Exercise, val max: Weight)
+
+class YouViewModel(
+    plan: PlanRepository,
+    workouts: WorkoutRepository,
+    private val bodyWeights: BodyWeightRepository,
+    settings: SettingsRepository,
+    private val clock: Clock = Clock.systemDefaultZone(),
+) : ViewModel() {
+    /** Null while loading. */
+    val state: StateFlow<YouUiState?> = combine(
+        plan.days,
+        workouts.history,
+        bodyWeights.entries,
+        settings.settings,
+    ) { days, history, weights, currentSettings ->
+        buildState(days.count { it.exercises.isNotEmpty() }, history, weights, currentSettings.unit)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), null)
+
+    fun logBodyWeight(weight: Weight) {
+        viewModelScope.launch { bodyWeights.log(weight) }
+    }
+
+    fun removeBodyWeight(entry: BodyWeightEntry) {
+        viewModelScope.launch { bodyWeights.remove(entry.id) }
+    }
+
+    private fun buildState(
+        plannedPerWeek: Int,
+        history: List<Workout>,
+        weights: List<BodyWeightEntry>,
+        unit: WeightUnit,
+    ): YouUiState {
+        val today = LocalDate.now(clock)
+        val grid = trainingGrid(history, clock.zone, today, GRID_WEEKS)
+        val start = grid.first().date.atStartOfDay(clock.zone).toInstant()
+        val trend = bodyWeightTrend(weights, clock.zone)
+        return YouUiState(
+            grid = grid,
+            workouts = history.count { it.startedAt >= start },
+            weeksOnPlan = weeksOnPlan(history, plannedPerWeek, clock.zone, today),
+            bests = bests(history),
+            bodyWeight = trend,
+            bodyForecast = forecast(trend.map { it.date to it.average }, today, FORECAST_WEEKS),
+            lastWeighIn = weights.lastOrNull(),
+            unit = unit,
+        )
+    }
+
+    private fun bests(history: List<Workout>): List<LiftBest> = history.flatMap { it.lifts }
+        .filter { it.sets.isNotEmpty() }
+        .groupBy { it.exercise.id }
+        .values
+        .sortedByDescending { it.size }
+        .mapNotNull { lifts ->
+            val exercise = lifts.first().exercise
+            strengthHistory(history, exercise.id, clock.zone).maxOfOrNull { it.max }?.let { LiftBest(exercise, it) }
+        }
+        .take(SHOWN_BESTS)
+
+    companion object {
+        internal const val GRID_WEEKS = 20
+        private const val STOP_TIMEOUT_MILLIS = 5_000L
+        private const val FORECAST_WEEKS = 4
+        private const val SHOWN_BESTS = 5
+
+        fun factory(repositories: Repositories): ViewModelProvider.Factory = viewModelFactory {
+            initializer {
+                YouViewModel(repositories.plan, repositories.workouts, repositories.bodyWeight, repositories.settings)
+            }
+        }
+    }
+}
