@@ -80,7 +80,7 @@ class TodayViewModel(
         settings.settings,
     ) { days, active, history, currentGym, currentSettings ->
         buildState(days, active, history, currentGym, currentSettings)
-    }.stateIn(viewModelScope, SharingStarted.WhenSubscribed(STOP_TIMEOUT_MILLIS), TodayUiState.Loading)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), TodayUiState.Loading)
 
     /** Starts the shown workout, or picks up the one in progress, then calls [onStarted]. */
     fun start(onStarted: () -> Unit) {
