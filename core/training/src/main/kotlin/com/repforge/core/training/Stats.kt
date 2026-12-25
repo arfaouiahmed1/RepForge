@@ -74,13 +74,13 @@ fun workoutsInWeek(workouts: List<Workout>, zone: ZoneId, day: LocalDate): List<
     return workouts.finished().filter { it.day(zone).weekStart() == week }.sortedBy { it.startedAt }
 }
 
-private fun List<Workout>.finished(): List<Workout> = filter { it.endedAt != null }
+internal fun List<Workout>.finished(): List<Workout> = filter { it.endedAt != null }
 
-private fun Workout.day(zone: ZoneId): LocalDate = startedAt.atZone(zone).toLocalDate()
+internal fun Workout.day(zone: ZoneId): LocalDate = startedAt.atZone(zone).toLocalDate()
 
-private fun LocalDate.weekStart(): LocalDate = with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+internal fun LocalDate.weekStart(): LocalDate = with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
 
-private fun Workout.estimatedMaxes(exerciseId: String): List<Pair<WorkoutSet, Weight>> =
+internal fun Workout.estimatedMaxes(exerciseId: String): List<Pair<WorkoutSet, Weight>> =
     lifts.filter { it.exercise.id == exerciseId }.flatMap { lift ->
         lift.sets.mapNotNull { set -> set.estimatedMax(lift.exercise.kind, bodyWeight)?.let { set to it } }
     }
