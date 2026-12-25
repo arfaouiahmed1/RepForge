@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="library_title">All lifts</string>
+    <string name="library_add_to">Add to %1$s</string>
+    <string name="library_back">Back</string>
+    <string name="library_search">Search by lift or muscle</string>
+    <string name="library_all">All</string>
+    <string name="library_no_match">No lift matches. Try a muscle, like chest.</string>
+    <string name="library_on_this_day">%1$s, already on this day</string>
+    <string name="library_new">New lift</string>
+    <string name="library_change">Change this lift</string>
+    <string name="library_name">Name</string>
+    <string name="library_main_muscle">Main muscle</string>
+    <string name="library_also_works">Also works</string>
+    <string name="library_steps">Steps, one per line (optional)</string>
+    <string name="library_save">Save lift</string>
+    <string name="library_deleted">This lift was deleted</string>
+    <string name="library_how_to">How to do it</string>
+    <string name="library_strength">Estimated max</string>
+    <string name="library_best_set">Best set: %1$s</string>
+    <string name="library_more_sessions">A chart appears after three workouts with this lift.</string>
+    <string name="library_point">%1$s %2$s, %3$s</string>
+    <string name="library_chart">Estimated max from %1$s to %2$s %3$s</string>
+    <string name="library_history">Your last workouts</string>
+    <string name="library_set">%1$s %2$s × %3$d</string>
+    <string name="library_delete">Delete</string>
+    <string name="library_keep">Keep it</string>
+    <string name="library_delete_title">Delete %1$s?</string>
+    <string name="library_delete_text">It leaves your plan. Workouts you already logged keep it.</string>
+</resources>

@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="train_title">Train</string>
+    <string name="train_all_lifts">All lifts</string>
+    <string name="train_history">Past workouts</string>
+    <string name="train_any_day">Any day</string>
+    <string name="train_day_summary">%1$s, %2$s</string>
+    <string name="train_edit_day">Change %1$s</string>
+    <string name="train_no_lifts">No lifts on this day yet.</string>
+    <string name="train_move_up">Move %1$s up</string>
+    <string name="train_remove">Take off %1$s</string>
+    <string name="train_removed">%1$s removed</string>
+    <string name="train_undo">Undo</string>
+    <string name="train_add_lift">Add a lift</string>
+    <string name="train_add_day">Add a day</string>
+    <string name="train_start">Start %1$s</string>
+    <string name="train_resume">Resume workout</string>
+    <string name="train_new_day">New day</string>
+    <string name="train_change_day">Change the day</string>
+    <string name="train_day_name">Name</string>
+    <string name="train_weekday_hint">Tap the chosen weekday again for a day without a fixed date.</string>
+    <string name="train_save">Save</string>
+    <string name="train_delete_day">Delete this day</string>
+    <string name="train_delete_day_confirm">Tap again to delete it and its lifts</string>
+    <string name="train_sets">Sets</string>
+    <string name="train_fewest_reps">Fewest reps</string>
+    <string name="train_most_reps">Most reps</string>
+    <string name="train_reps_left">Reps left</string>
+    <string name="train_reps_left_hint">How many you should still have in you</string>
+    <string name="train_rest">Rest, seconds</string>
+    <string name="train_less">%1$s: less</string>
+    <string name="train_more">%1$s: more</string>
+    <string name="train_about_lift">How to do it, and your history</string>
+    <plurals name="train_sets">
+        <item quantity="one">%1$d set</item>
+        <item quantity="other">%1$d sets</item>
+    </plurals>
+    <plurals name="train_sets_of_reps">
+        <item quantity="one">%1$d set of %2$d to %3$d</item>
+        <item quantity="other">%1$d sets of %2$d to %3$d</item>
+    </plurals>
+</resources>
