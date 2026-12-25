@@ -16,6 +16,7 @@
             android:value="true" />
         <activity
             android:name=".WearMainActivity"
+            android:taskAffinity=""
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
