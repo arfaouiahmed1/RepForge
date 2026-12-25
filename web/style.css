@@ -1,20 +1,20 @@
-/* Colours follow core/designsystem FitnessVisualTokens: paper and forge surfaces, ember primary. */
+/* Colours follow RepForgeColors.kt in core/designsystem. */
 :root {
-  --surface: #fff8f4;
-  --on-surface: #1a1c1e;
-  --on-surface-variant: #2f3133;
-  --primary: #9c2a00;
-  --outline: #85736e;
+  --surface: #dfede4;
+  --on-surface: #06281d;
+  --on-surface-variant: #0b4a36;
+  --primary: #06281d;
+  --outline: #547265;
   color-scheme: light dark;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --surface: #201a18;
-    --on-surface: #ede0db;
-    --on-surface-variant: #d7c2bc;
-    --primary: #ffb59e;
-    --outline: #a08c87;
+    --surface: #0c1b15;
+    --on-surface: #e2f2e8;
+    --on-surface-variant: #cbdfd2;
+    --primary: #d3f75c;
+    --outline: #86a394;
   }
 }
 
