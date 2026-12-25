@@ -3,16 +3,21 @@ package com.repforge.core.data
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import com.repforge.core.database.UserDatabase
 import com.repforge.core.database.createUserDatabase
+import com.repforge.core.model.AppIcon
+import com.repforge.core.model.BackgroundChoice
+import com.repforge.core.model.ColorChoice
 import com.repforge.core.model.EquipmentKind
 import com.repforge.core.model.Exercise
 import com.repforge.core.model.Food
 import com.repforge.core.model.FoodSource
 import com.repforge.core.model.FoodTarget
+import com.repforge.core.model.Look
 import com.repforge.core.model.Meal
 import com.repforge.core.model.Muscle
 import com.repforge.core.model.Nutrients
 import com.repforge.core.model.SetType
 import com.repforge.core.model.Settings
+import com.repforge.core.model.TypeWidth
 import com.repforge.core.model.Weight
 import com.repforge.core.model.WeightUnit
 import com.repforge.core.model.WorkoutSet
@@ -24,6 +29,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -194,5 +200,87 @@ class BackupRepositoryTest {
                 "2026-01-05,Push,'=SUM(A1),2,Drop,40,8,,\"slow, \"\"paused\"\"\"\r\n",
             csv,
         )
+    }
+
+    @Test
+    fun backupCarriesTheLook() = runTest {
+        val app = repositories()
+        val look = Look(
+            colors = ColorChoice.Ember,
+            background = BackgroundChoice.Plates,
+            typeWidth = TypeWidth.Wide,
+            icon = AppIcon.Orange,
+        )
+        app.settings.update { it.copy(look = look) }
+        val file = app.exported()
+        app.backup.deleteEverything()
+
+        val result = app.restore(file)
+
+        assertEquals(RestoreResult.Restored(workouts = 0), result)
+        assertEquals(look, app.settings.settings.first().look)
+    }
+
+    @Test
+    fun oldBackupWithoutLookRestoresWithDefaultLook() = runTest {
+        val app = repositories()
+        app.fill()
+        val lookJson = "\"look\":{\"colors\":\"Forge\",\"background\":\"Dots\"," +
+            "\"typeWidth\":\"Normal\",\"icon\":\"Forest\"},"
+        val withoutLook = app.exported().replace(lookJson, "")
+        assertFalse(withoutLook.contains("\"look\":"))
+        app.settings.update {
+            it.copy(
+                look = Look(
+                    colors = ColorChoice.Cobalt,
+                    background = BackgroundChoice.Knurl,
+                    typeWidth = TypeWidth.Narrow,
+                    icon = AppIcon.Black,
+                ),
+            )
+        }
+
+        val result = app.restore(withoutLook)
+
+        assertEquals(RestoreResult.Restored(workouts = 1), result)
+        assertEquals(Look(), app.settings.settings.first().look)
+        assertEquals(WeightUnit.Pounds, app.settings.settings.first().unit)
+    }
+
+    @Test
+    fun unknownLookValueInBackupChangesNothing() = runTest {
+        val app = repositories()
+        app.settings.update {
+            it.copy(
+                look = Look(
+                    colors = ColorChoice.Ember,
+                    background = BackgroundChoice.Lines,
+                    typeWidth = TypeWidth.Wide,
+                    icon = AppIcon.Lime,
+                ),
+            )
+        }
+        val file = app.exported()
+        val current = Look(
+            colors = ColorChoice.Cobalt,
+            background = BackgroundChoice.Knurl,
+            typeWidth = TypeWidth.Narrow,
+            icon = AppIcon.Black,
+        )
+        app.settings.update { it.copy(look = current) }
+        val before = app.exported()
+        val bad = listOf(
+            file.replace("\"colors\":\"Ember\"", "\"colors\":\"Neon\""),
+            file.replace("\"background\":\"Lines\"", "\"background\":\"Stripes\""),
+            file.replace("\"typeWidth\":\"Wide\"", "\"typeWidth\":\"Ultra\""),
+            file.replace("\"icon\":\"Lime\"", "\"icon\":\"Gold\""),
+        )
+
+        bad.forEach { text ->
+            assertEquals(RestoreResult.Unreadable, app.restore(text))
+        }
+
+        assertEquals(before, app.exported())
+        assertEquals(current, app.settings.settings.first().look)
     }
 }

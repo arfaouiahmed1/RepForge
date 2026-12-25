@@ -52,7 +52,9 @@ class TrainingGridTest {
 
     @Test
     fun countsCompleteWeeksInARow() {
-        val history = listOf("2026-02-23", "2026-03-02", "2026-03-04", "2026-03-09", "2026-03-11").map { trained(it, 60.0) }
+        val history = listOf("2026-02-23", "2026-03-02", "2026-03-04", "2026-03-09", "2026-03-11").map {
+            trained(it, 60.0)
+        }
 
         assertEquals(2, weeksOnPlan(history, plannedPerWeek = 2, ZoneOffset.UTC, today))
         assertEquals(3, weeksOnPlan(history, plannedPerWeek = 1, ZoneOffset.UTC, today))

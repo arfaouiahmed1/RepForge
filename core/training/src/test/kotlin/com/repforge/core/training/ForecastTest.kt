@@ -65,7 +65,10 @@ class ForecastTest {
 
     @Test
     fun aPlateauNeedsTimeAndTries() {
-        assertEquals(Plateau(weeks = 5, sessions = 5), plateau(strength(95.0, 100.0, 98.0, 99.0, 100.0, 97.0, 99.0), today))
+        assertEquals(
+            Plateau(weeks = 5, sessions = 5),
+            plateau(strength(95.0, 100.0, 98.0, 99.0, 100.0, 97.0, 99.0), today),
+        )
         assertNull("still rising", plateau(strength(95.0, 96.0, 97.0, 98.0, 99.0, 100.0), today))
         assertNull("too few tries", plateau(strength(100.0, 99.0, 98.0), today))
         assertNull(plateau(emptyList(), today))
