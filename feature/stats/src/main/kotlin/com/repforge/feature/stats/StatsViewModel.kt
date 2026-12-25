@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.repforge.core.data.BodyWeightRepository
+import com.repforge.core.data.FoodDiaryRepository
 import com.repforge.core.data.PlanRepository
 import com.repforge.core.data.Repositories
 import com.repforge.core.data.SettingsRepository
@@ -33,6 +34,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -57,6 +60,7 @@ class StatsViewModel(
     workouts: WorkoutRepository,
     private val bodyWeights: BodyWeightRepository,
     settings: SettingsRepository,
+    diary: FoodDiaryRepository,
     private val clock: Clock = Clock.systemDefaultZone(),
 ) : ViewModel() {
     private val selectedLift = MutableStateFlow<String?>(null)
@@ -70,6 +74,18 @@ class StatsViewModel(
         selectedLift,
     ) { days, history, weights, currentSettings, liftId ->
         buildState(days.count { it.exercises.isNotEmpty() }, history, weights, currentSettings.unit, liftId)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), null)
+
+    /** Null while loading. */
+    val food: StateFlow<FoodStats?> = flow {
+        val today = LocalDate.now(clock)
+        val firstDay = today.minusDays(FOOD_DAYS - 1)
+        val entries = diary.entries(firstDay, today)
+        emitAll(
+            combine(entries, diary.targets, bodyWeights.entries) { eaten, targets, weights ->
+                foodStats(eaten, targets, weights.lastOrNull()?.weight, firstDay, today)
+            },
+        )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), null)
 
     fun selectLift(exerciseId: String) {
@@ -120,6 +136,7 @@ class StatsViewModel(
     companion object {
         private const val STOP_TIMEOUT_MILLIS = 5_000L
         private const val SHOWN_WEEKS = 8
+        private const val FOOD_DAYS = 7L
 
         fun factory(repositories: Repositories): ViewModelProvider.Factory = viewModelFactory {
             initializer {
@@ -128,6 +145,7 @@ class StatsViewModel(
                     repositories.workouts,
                     repositories.bodyWeight,
                     repositories.settings,
+                    repositories.foodDiary,
                 )
             }
         }

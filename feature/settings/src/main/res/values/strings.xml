@@ -47,7 +47,7 @@
     <string name="settings_version">RepForge %1$s</string>
     <string name="settings_about_hint">Licences and data sources</string>
     <string name="settings_about_code">RepForge is free software under the Apache License 2.0.</string>
-    <string name="settings_about_libraries">It is built with AndroidX, Jetpack Compose, Kotlin and their libraries, all under the Apache License 2.0.</string>
+    <string name="settings_about_libraries">It is built with AndroidX, Jetpack Compose, Kotlin, ZXing and their libraries, all under the Apache License 2.0.</string>
     <string name="settings_about_font">The typeface is Google Sans Flex, under the SIL Open Font License 1.1.</string>
     <string name="settings_about_usda">Generic foods come from USDA FoodData Central, Agricultural Research Service, U.S. Department of Agriculture.</string>
     <string name="settings_about_off">Packaged products come from Open Food Facts contributors, under the Open Database License.</string>

@@ -49,6 +49,7 @@ class UsdaFoodCatalogTest {
 
         assertTrue("Egg, whole, raw, fresh" in eggs)
         assertFalse(eggs.any { it.startsWith("Eggplant") })
+        assertFalse("dried" in eggs.first())
         assertEquals("Bananas, raw", names("banana").first())
     }
 

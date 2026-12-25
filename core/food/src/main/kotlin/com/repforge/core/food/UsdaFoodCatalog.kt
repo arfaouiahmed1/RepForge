@@ -35,10 +35,9 @@ class UsdaFoodCatalog(private val context: Context) : FoodCatalog {
             arrayOf(match),
         ).use { cursor ->
             val matches = generateSequence { if (cursor.moveToNext()) cursor.toFood() else null }.toList()
-            matches.map { it to tier(it.name, words) }
-                .sortedWith(compareBy({ it.second }, { it.first.name.length }, { it.first.name }, { it.first.id }))
-                .take(limit)
-                .map { it.first }
+            matches.sortedWith(
+                compareBy({ tier(it.name, words) }, { isProcessed(it.name) }, { it.name.length }, { it.name }, { it.id }),
+            ).take(limit)
         }
     }
 
@@ -74,6 +73,11 @@ private fun words(text: String): List<String> = WORD.findAll(text.lowercase(Loca
  */
 internal fun matchExpression(query: String): String? =
     words(query).takeIf { it.isNotEmpty() }?.joinToString(" ") { "$it*" }
+
+/** Powders and dried forms have short names, but someone who types "egg" means the egg. */
+private val PROCESSED = setOf("dried", "powder", "powdered", "dehydrated")
+
+private fun isProcessed(name: String): Boolean = words(name).any { it in PROCESSED }
 
 /** 0: the name begins with the typed words, plurals included. 1: it begins with them mid-word. 2: the rest. */
 private fun tier(name: String, typed: List<String>): Int {

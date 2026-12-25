@@ -1,0 +1,72 @@
+package com.repforge.feature.stats
+
+import com.repforge.core.model.FoodSource
+import com.repforge.core.model.FoodTarget
+import com.repforge.core.model.Meal
+import com.repforge.core.model.MealEntry
+import com.repforge.core.model.Nutrients
+import com.repforge.core.model.Weight
+import java.time.LocalDate
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class FoodStatsTest {
+    private val today = LocalDate.of(2026, 12, 25)
+    private val firstDay = today.minusDays(6)
+
+    @Test
+    fun `today and empty days stay out of the average`() {
+        val entries = listOf(
+            entry(today.minusDays(3), kcal = 2000.0, protein = 100.0),
+            entry(today.minusDays(3), kcal = 500.0, protein = 60.0),
+            entry(today.minusDays(1), kcal = 2300.0, protein = 120.0),
+            entry(today, kcal = 300.0, protein = 10.0),
+        )
+
+        val stats = foodStats(entries, emptyList(), Weight.kg(70.0), firstDay, today)
+
+        assertEquals(7, stats.days.size)
+        assertEquals(today, stats.days.last().date)
+        assertNull(stats.days.first().kcal)
+        assertEquals(2400.0, checkNotNull(stats.averageKcal), 0.01)
+        assertEquals(2.0, checkNotNull(stats.proteinPerKg), 0.01)
+    }
+
+    @Test
+    fun `a day is compared with the target it had`() {
+        val targets = listOf(target(today.minusDays(4), protein = 100), target(today.minusDays(1), protein = 150))
+        val entries = listOf(
+            entry(today.minusDays(5), kcal = 2000.0, protein = 300.0),
+            entry(today.minusDays(3), kcal = 2000.0, protein = 120.0),
+            entry(today.minusDays(1), kcal = 2000.0, protein = 120.0),
+        )
+
+        val stats = foodStats(entries, targets, bodyWeight = null, firstDay, today)
+
+        assertEquals(2, stats.daysWithTarget)
+        assertEquals(1, stats.daysOnProtein)
+        assertEquals(150, stats.target?.protein)
+        assertNull(stats.proteinPerKg)
+    }
+
+    @Test
+    fun `there is no average on the first day`() {
+        val stats = foodStats(listOf(entry(today, 900.0, 40.0)), emptyList(), null, firstDay, today)
+
+        assertNull(stats.averageKcal)
+    }
+
+    private fun target(from: LocalDate, protein: Int) = FoodTarget(from, kcal = 2500, protein, carbs = 300, fat = 80)
+
+    private fun entry(date: LocalDate, kcal: Double, protein: Double) = MealEntry(
+        id = "$date-$kcal",
+        date = date,
+        meal = Meal.Lunch,
+        foodId = "1",
+        source = FoodSource.Usda,
+        name = "Rice",
+        grams = 100,
+        nutrients = Nutrients(kcal, protein, carbs = 0.0, fat = 0.0),
+    )
+}

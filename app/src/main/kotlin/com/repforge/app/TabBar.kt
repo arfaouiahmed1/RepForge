@@ -34,6 +34,7 @@ import com.repforge.core.designsystem.theme.RepForgeTheme
 internal enum class Tab(val key: NavKey, @param:StringRes val label: Int, val icon: ImageVector) {
     TodayTab(Today, R.string.tab_today, RepForgeIcons.Today),
     TrainTab(Train, R.string.tab_train, RepForgeIcons.Train),
+    FoodTab(FoodDiary, R.string.tab_food, RepForgeIcons.Food),
     StatsTab(Stats, R.string.tab_stats, RepForgeIcons.Stats),
 }
 

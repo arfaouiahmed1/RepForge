@@ -70,6 +70,7 @@ dependencies {
     implementation(project(":core:food"))
     implementation(project(":core:sound"))
     implementation(project(":core:training"))
+    implementation(project(":feature:food"))
     implementation(project(":feature:library"))
     implementation(project(":feature:session"))
     implementation(project(":feature:settings"))

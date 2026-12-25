@@ -13,6 +13,13 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.repforge.core.data.Repositories
+import com.repforge.core.model.Meal
+import com.repforge.feature.food.AddFoodScreen
+import com.repforge.feature.food.AddFoodViewModel
+import com.repforge.feature.food.FoodScreen
+import com.repforge.feature.food.FoodViewModel
+import com.repforge.feature.food.ScanScreen
+import com.repforge.feature.food.ScanViewModel
 import com.repforge.feature.library.ExerciseScreen
 import com.repforge.feature.library.ExerciseViewModel
 import com.repforge.feature.library.LibraryScreen
@@ -32,6 +39,7 @@ import com.repforge.feature.today.TodayScreen
 import com.repforge.feature.today.TodayViewModel
 import com.repforge.feature.train.TrainScreen
 import com.repforge.feature.train.TrainViewModel
+import java.time.LocalDate
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -42,6 +50,16 @@ internal data object Today : NavKey
 
 @Serializable
 internal data object Train : NavKey
+
+@Serializable
+internal data object FoodDiary : NavKey
+
+/** [date] is an ISO date, because a key has to be serializable. */
+@Serializable
+internal data class AddFood(val date: String, val meal: Meal) : NavKey
+
+@Serializable
+internal data class ScanFood(val date: String, val meal: Meal) : NavKey
 
 @Serializable
 internal data object Stats : NavKey
@@ -81,6 +99,7 @@ internal fun RepForgeNavigation(app: RepForgeApplication, isOnboarded: Boolean) 
             entryProvider = entryProvider {
                 setupEntries(app, backStack)
                 trainingEntries(app.repositories, backStack)
+                foodEntries(app, backStack)
                 recordEntries(app.repositories, backStack)
                 entry<Session> {
                     val viewModel = viewModel<SessionViewModel>(
@@ -164,6 +183,51 @@ private fun EntryProviderScope<NavKey>.trainingEntries(repositories: Repositorie
     }
 }
 
+private fun EntryProviderScope<NavKey>.foodEntries(app: RepForgeApplication, backStack: NavBackStack<NavKey>) {
+    entry<FoodDiary> {
+        val viewModel = viewModel<FoodViewModel>(factory = FoodViewModel.factory(app.repositories))
+        val state by viewModel.state.collectAsStateWithLifecycle()
+        FoodScreen(
+            state = state,
+            viewModel = viewModel,
+            onAdd = { date, meal -> backStack.open(AddFood(date.toString(), meal)) },
+        )
+    }
+    entry<AddFood> { key ->
+        val viewModel = viewModel<AddFoodViewModel>(
+            factory = AddFoodViewModel.factory(
+                app.repositories,
+                app.food.catalog,
+                LocalDate.parse(key.date),
+                key.meal,
+            ),
+        )
+        AddFoodScreen(
+            viewModel = viewModel,
+            onBack = { backStack.pop() },
+            onScan = { backStack.open(ScanFood(key.date, key.meal)) },
+            onLogged = { backStack.popTo(FoodDiary) },
+        )
+    }
+    entry<ScanFood> { key ->
+        val viewModel = viewModel<ScanViewModel>(
+            factory = ScanViewModel.factory(
+                app.repositories,
+                app.food.products,
+                LocalDate.parse(key.date),
+                key.meal,
+            ),
+        )
+        val state by viewModel.state.collectAsStateWithLifecycle()
+        ScanScreen(
+            state = state,
+            viewModel = viewModel,
+            onBack = { backStack.pop() },
+            onLogged = { backStack.popTo(FoodDiary) },
+        )
+    }
+}
+
 private fun EntryProviderScope<NavKey>.recordEntries(repositories: Repositories, backStack: NavBackStack<NavKey>) {
     entry<Stats> {
         val viewModel = viewModel<StatsViewModel>(factory = StatsViewModel.factory(repositories))
@@ -197,6 +261,10 @@ private fun NavBackStack<NavKey>.openTab(key: NavKey) {
 /** Never removes the last screen: a double tap on back must not leave an empty stack. */
 private fun NavBackStack<NavKey>.pop() {
     if (size > 1) removeAt(lastIndex)
+}
+
+private fun NavBackStack<NavKey>.popTo(key: NavKey) {
+    while (size > 1 && last() != key) removeAt(lastIndex)
 }
 
 private fun NavBackStack<NavKey>.replaceWith(key: NavKey) {

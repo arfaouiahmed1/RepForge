@@ -1,5 +1,6 @@
 package com.repforge.feature.stats
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,7 +34,11 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
-private enum class StatsTab { Strength, Body }
+private enum class StatsTab(@param:StringRes val label: Int) {
+    Strength(R.string.stats_strength),
+    Body(R.string.stats_body),
+    Food(R.string.stats_food),
+}
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -71,13 +76,12 @@ fun StatsScreen(
             options = StatsTab.entries,
             selected = tab,
             onSelect = { tab = it },
-            label = {
-                stringResource(if (it == StatsTab.Strength) R.string.stats_strength else R.string.stats_body)
-            },
+            label = { stringResource(it.label) },
         )
         when (tab) {
             StatsTab.Strength -> StrengthStats(state, onSelectLift = viewModel::selectLift)
             StatsTab.Body -> BodyStats(state, viewModel)
+            StatsTab.Food -> FoodStatsContent(viewModel)
         }
     }
 }

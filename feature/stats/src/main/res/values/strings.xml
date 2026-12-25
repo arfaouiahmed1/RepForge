@@ -5,6 +5,7 @@
     <string name="stats_history">Past workouts</string>
     <string name="stats_strength">Strength</string>
     <string name="stats_body">Body</string>
+    <string name="stats_food">Food</string>
     <string name="stats_no_strength">Finish a workout and your estimated max shows up here.</string>
     <string name="stats_estimated_max">%1$s estimated max</string>
     <string name="stats_from_set">From %1$s %2$s × %3$d</string>
@@ -21,6 +22,17 @@
     <string name="stats_save">Save</string>
     <string name="stats_muscles">Sets per muscle this week</string>
     <string name="stats_muscles_hint">A lift counts one set for its main muscle and half for each helper.</string>
+    <string name="stats_no_food">Log what you eat and your week shows up here.</string>
+    <string name="stats_food_average">kcal a day on average</string>
+    <string name="stats_food_average_target">kcal a day, target %1$d</string>
+    <string name="stats_food_average_days">From finished days with something logged</string>
+    <string name="stats_food_only_today">Only today is logged so far. The average starts tomorrow.</string>
+    <string name="stats_food_chart">Calories over the last seven days</string>
+    <string name="stats_protein">Protein</string>
+    <string name="stats_protein_days">Days on target</string>
+    <string name="stats_protein_days_value">%1$d of %2$d</string>
+    <string name="stats_protein_per_kg">Average per kg of body weight</string>
+    <string name="stats_protein_per_kg_value">%1$s g</string>
     <string name="stats_no_history">Finished workouts show up here.</string>
     <string name="stats_rest_day">No workout on this day.</string>
     <string name="stats_earlier_month">Earlier month</string>
