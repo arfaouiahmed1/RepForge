@@ -1,0 +1,19 @@
+# Google's Android skills vendored from github.com/android/skills (Apache-2.0).
+# First line without '#' is the upstream commit; the rest are skill directories.
+# After editing, run scripts/sync-android-skills.sh and commit the result.
+c3391a1fd07434c7d4e4b34838cbca26e5f569d0
+devtools/android-cli
+system/edge-to-edge
+system/glance-canonical-layouts
+system/glance-appwidget-updates-and-memory
+jetpack-compose/adaptive
+jetpack-compose/jetpack-compose-performance
+navigation/navigation-3
+navigation/navigation-event
+testing/testing-setup
+wear/wear-compose-m3
+wear/wear-widgets
+performance/r8-analyzer
+security/android-permissions-security
+security/android-intent-security
+device-ai/appfunctions

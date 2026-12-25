@@ -41,3 +41,11 @@ Thumbs.db
 CLAUDE.md
 STATE.md
 .claude/settings.local.json
+# Copied from .agents/android-skills.txt by scripts/sync-android-skills.sh
+.claude/skills/
+
+# Local tool state
+.omc/
+graphify-out/
+design/app/node_modules/
+design/app/.runs/
