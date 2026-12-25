@@ -1,0 +1,79 @@
+package com.repforge.core.training
+
+import com.repforge.core.model.EquipmentKind
+import com.repforge.core.model.Muscle
+import com.repforge.core.model.SetType
+import com.repforge.core.model.Weight
+import com.repforge.core.model.Workout
+import com.repforge.core.model.WorkoutSet
+import kotlin.math.roundToInt
+
+/** The estimate drifts above this many reps. */
+const val MAX_RELIABLE_REPS = 10
+
+private const val EPLEY_DIVISOR = 30
+private const val HELPER_SHARE = 0.5
+
+/** Epley (1985): load * (1 + reps / 30). A single rep returns the load itself. */
+fun estimatedMax(load: Weight, reps: Int): Weight {
+    require(reps >= 1) { "reps must be at least 1, got $reps" }
+    require(load > Weight.Zero) { "load must be positive, got ${load.grams} g" }
+    if (reps == 1) return load
+    return Weight((load.grams * (1 + reps.toDouble() / EPLEY_DIVISOR)).roundToInt())
+}
+
+/** Null when the set says nothing reliable about strength. */
+fun WorkoutSet.estimatedMax(kind: EquipmentKind, bodyWeight: Weight?): Weight? {
+    if (!isWorkingSet() || reps !in 1..MAX_RELIABLE_REPS) return null
+    val load =
+        if (kind == EquipmentKind.BodyWeight) {
+            if (bodyWeight == null) return null
+            bodyWeight + weight
+        } else {
+            weight
+        }
+    return if (load > Weight.Zero) estimatedMax(load, reps) else null
+}
+
+/** Weight moved in the set. An unknown body weight leaves only the added weight. */
+fun WorkoutSet.tonnage(kind: EquipmentKind, bodyWeight: Weight?): Weight {
+    if (type == SetType.WarmUp) return Weight.Zero
+    val load =
+        when (kind) {
+            EquipmentKind.Dumbbell -> Math.multiplyExact(weight.grams, 2)
+            EquipmentKind.BodyWeight -> Math.addExact(weight.grams, bodyWeight?.grams ?: 0)
+            EquipmentKind.Barbell, EquipmentKind.Stack -> weight.grams
+        }
+    return Weight(Math.multiplyExact(load, reps))
+}
+
+fun Workout.tonnage(): Weight {
+    var grams = 0
+    for (lift in lifts) {
+        for (set in lift.sets) {
+            grams = Math.addExact(grams, set.tonnage(lift.exercise.kind, bodyWeight).grams)
+        }
+    }
+    return Weight(grams)
+}
+
+/** The first session only sets the baseline, so it is never a new best. */
+fun isNewBest(candidate: Weight, earlier: List<Weight>): Boolean =
+    earlier.isNotEmpty() && earlier.all { candidate > it }
+
+fun setsPerMuscle(workouts: List<Workout>): Map<Muscle, Double> {
+    val totals = mutableMapOf<Muscle, Double>()
+    for (lift in workouts.flatMap { it.lifts }) {
+        val sets = lift.sets.count { it.type != SetType.WarmUp }
+        if (sets == 0) continue
+        val main = lift.exercise.muscle
+        totals[main] = (totals[main] ?: 0.0) + sets
+        for (helper in lift.exercise.helpers - main) {
+            totals[helper] = (totals[helper] ?: 0.0) + sets * HELPER_SHARE
+        }
+    }
+    return totals
+}
+
+/** Sets done in earnest: warm-ups and drop sets say little about what to lift next. */
+internal fun WorkoutSet.isWorkingSet(): Boolean = type == SetType.Working || type == SetType.Failure
