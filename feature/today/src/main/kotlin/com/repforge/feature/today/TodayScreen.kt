@@ -66,7 +66,7 @@ fun TodayScreen(state: TodayUiState, onStart: () -> Unit, onOpenGym: () -> Unit,
         TodayUiState.Loading -> Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LoadingIndicator() }
 
         TodayUiState.NoPlan -> Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text(text = stringResource(R.string.no_plan), textAlign = TextAlign.Center)
+            Text(text = stringResource(R.string.today_no_plan), textAlign = TextAlign.Center)
         }
 
         is TodayUiState.Ready -> Column(
@@ -78,7 +78,7 @@ fun TodayScreen(state: TodayUiState, onStart: () -> Unit, onOpenGym: () -> Unit,
             Box {
                 Hero(state, onOpenGym)
                 StartButton(
-                    text = stringResource(if (state.isInProgress) R.string.resume else R.string.start),
+                    text = stringResource(if (state.isInProgress) R.string.today_resume else R.string.today_start),
                     onClick = onStart,
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
@@ -87,7 +87,7 @@ fun TodayScreen(state: TodayUiState, onStart: () -> Unit, onOpenGym: () -> Unit,
             }
             Column(modifier = Modifier.padding(horizontal = ScreenPadding, vertical = 14.dp)) {
                 WeekTile(state)
-                SectionTitle(stringResource(R.string.lifts))
+                SectionTitle(stringResource(R.string.today_lifts))
                 SegmentedColumn {
                     state.lifts.forEachIndexed { index, lift ->
                         SegmentedRow(
@@ -135,7 +135,7 @@ private fun Hero(state: TodayUiState.Ready, onOpenGym: () -> Unit) {
             )
             RoundIconButton(
                 icon = RepForgeIcons.Tune,
-                contentDescription = stringResource(R.string.open_gym),
+                contentDescription = stringResource(R.string.today_open_gym),
                 onClick = onOpenGym,
                 containerColor = colors.forest,
                 contentColor = colors.onForest,
@@ -159,10 +159,10 @@ private fun Hero(state: TodayUiState.Ready, onOpenGym: () -> Unit) {
 private fun dayText(state: TodayUiState.Ready): String {
     val weekday = state.weekday?.getDisplayName(TextStyle.FULL, LocalLocale.current.platformLocale)
     return when {
-        state.isInProgress -> stringResource(R.string.in_progress)
-        state.daysAway == 0 -> stringResource(R.string.today)
-        weekday != null -> stringResource(R.string.next_on, weekday)
-        else -> stringResource(R.string.next_up)
+        state.isInProgress -> stringResource(R.string.today_in_progress)
+        state.daysAway == 0 -> stringResource(R.string.today_today)
+        weekday != null -> stringResource(R.string.today_next_on, weekday)
+        else -> stringResource(R.string.today_next_up)
     }
 }
 
@@ -199,11 +199,11 @@ private fun WeekTile(state: TodayUiState.Ready) {
     Tile(color = RepForgeTheme.colors.sky, modifier = Modifier.fillMaxWidth(0.58f)) {
         val tonnage = state.weekTonnage
         if (tonnage == null) {
-            Text(text = stringResource(R.string.nothing_this_week), style = MaterialTheme.typography.titleMedium)
+            Text(text = stringResource(R.string.today_nothing_this_week), style = MaterialTheme.typography.titleMedium)
         } else {
             BigNumber(text = tonnage.format(state.unit), maxSize = 42.sp)
             Text(
-                text = stringResource(R.string.lifted_this_week, unitName(state.unit)),
+                text = stringResource(R.string.today_lifted_this_week, unitName(state.unit)),
                 style = MaterialTheme.typography.titleSmall,
             )
         }
@@ -212,13 +212,13 @@ private fun WeekTile(state: TodayUiState.Ready) {
 
 @Composable
 private fun TodayLift.summary(unit: WeightUnit): String {
-    val plan = pluralStringResource(R.plurals.sets_of_reps, sets, sets, reps.first, reps.last)
+    val plan = pluralStringResource(R.plurals.today_sets_of_reps, sets, sets, reps.first, reps.last)
     val load = weight ?: return plan
     val name = unitName(unit)
     val weightText = when (kind) {
-        EquipmentKind.Barbell, EquipmentKind.Stack -> stringResource(R.string.weight, load.format(unit), name)
-        EquipmentKind.Dumbbell -> stringResource(R.string.weight_each, load.format(unit), name)
-        EquipmentKind.BodyWeight -> stringResource(R.string.weight_added, load.format(unit), name)
+        EquipmentKind.Barbell, EquipmentKind.Stack -> stringResource(R.string.today_weight, load.format(unit), name)
+        EquipmentKind.Dumbbell -> stringResource(R.string.today_weight_each, load.format(unit), name)
+        EquipmentKind.BodyWeight -> stringResource(R.string.today_weight_added, load.format(unit), name)
     }
-    return stringResource(R.string.weight_and_plan, weightText, plan)
+    return stringResource(R.string.today_weight_and_plan, weightText, plan)
 }

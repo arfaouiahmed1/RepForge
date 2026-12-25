@@ -61,16 +61,16 @@ private fun Sheet(title: String, onDismiss: () -> Unit, content: @Composable Col
 @Composable
 internal fun NoteSheet(note: String, onSave: (String) -> Unit, onDismiss: () -> Unit) {
     var text by rememberSaveable { mutableStateOf(note) }
-    Sheet(title = stringResource(R.string.note_title), onDismiss = onDismiss) { close ->
+    Sheet(title = stringResource(R.string.session_note_title), onDismiss = onDismiss) { close ->
         OutlinedTextField(
             value = text,
             onValueChange = { text = it },
             modifier = Modifier.fillMaxWidth(),
-            label = { Text(stringResource(R.string.note_label)) },
+            label = { Text(stringResource(R.string.session_note_label)) },
             minLines = 3,
         )
         ActionButton(
-            text = stringResource(R.string.save_note),
+            text = stringResource(R.string.session_save_note),
             onClick = {
                 onSave(text.trim())
                 close()
@@ -82,7 +82,7 @@ internal fun NoteSheet(note: String, onSave: (String) -> Unit, onDismiss: () -> 
 
 @Composable
 internal fun SwapSheet(options: List<Exercise>, onPick: (Exercise) -> Unit, onDismiss: () -> Unit) {
-    Sheet(title = stringResource(R.string.swap_title), onDismiss = onDismiss) { close ->
+    Sheet(title = stringResource(R.string.session_swap_title), onDismiss = onDismiss) { close ->
         SegmentedColumn {
             options.forEachIndexed { index, exercise ->
                 SegmentedRow(
@@ -102,15 +102,15 @@ internal fun SwapSheet(options: List<Exercise>, onPick: (Exercise) -> Unit, onDi
 /** Skips the rest of this lift, or ends the workout before the plan does. */
 @Composable
 internal fun MoveOnSheet(nextExercise: String?, actions: SessionActions, onDismiss: () -> Unit) {
-    Sheet(title = stringResource(R.string.move_on), onDismiss = onDismiss) { close ->
+    Sheet(title = stringResource(R.string.session_move_on), onDismiss = onDismiss) { close ->
         SegmentedColumn {
             val count = if (nextExercise == null) 1 else 2
             if (nextExercise != null) {
                 SegmentedRow(
                     index = 0,
                     count = count,
-                    title = stringResource(R.string.skip_to, nextExercise),
-                    supporting = stringResource(R.string.skip_to_detail),
+                    title = stringResource(R.string.session_skip_to, nextExercise),
+                    supporting = stringResource(R.string.session_skip_to_detail),
                     onClick = {
                         actions.nextExercise()
                         close()
@@ -120,8 +120,8 @@ internal fun MoveOnSheet(nextExercise: String?, actions: SessionActions, onDismi
             SegmentedRow(
                 index = count - 1,
                 count = count,
-                title = stringResource(R.string.finish_workout),
-                supporting = stringResource(R.string.finish_workout_detail),
+                title = stringResource(R.string.session_finish_workout),
+                supporting = stringResource(R.string.session_finish_workout_detail),
                 onClick = {
                     onDismiss()
                     actions.reviewWorkout()

@@ -20,7 +20,9 @@
 - Every colour, type style and shape comes from `core/designsystem` tokens
   (`MaterialTheme`, `RepForgeTheme.colors`, `numberStyle`). Raw `Color(0x...)` values are
   allowed only in `RepForgeColors.kt`.
-- Every string a user can see goes in `res/values/strings.xml`. Use `pluralStringResource`
+- Every string a user can see goes in `res/values/strings.xml`.
+  Names start with the feature (`session_done`): all modules share one pool and a repeated name
+  silently overwrites the other. Lint checks this. Use `pluralStringResource`
   for counts.
 - A composable takes `modifier: Modifier = Modifier` as its first optional parameter.
 - Read state with `collectAsStateWithLifecycle()`, not `collectAsState()`.

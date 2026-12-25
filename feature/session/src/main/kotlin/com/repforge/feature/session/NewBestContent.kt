@@ -71,7 +71,7 @@ internal fun NewBestContent(state: SessionUiState.NewBest, actions: SessionActio
                     textAlign = TextAlign.Center,
                 )
                 Text(
-                    text = stringResource(R.string.new_best, unit),
+                    text = stringResource(R.string.session_new_best, unit),
                     color = colors.onBlock,
                     style = MaterialTheme.typography.titleLarge,
                     textAlign = TextAlign.Center,
@@ -80,7 +80,7 @@ internal fun NewBestContent(state: SessionUiState.NewBest, actions: SessionActio
         }
         Text(
             text = stringResource(
-                R.string.new_best_from,
+                R.string.session_new_best_from,
                 PastSet(state.weight, state.reps).text(state.unit),
                 state.previousMax.format(state.unit),
                 unit,
@@ -91,7 +91,7 @@ internal fun NewBestContent(state: SessionUiState.NewBest, actions: SessionActio
             textAlign = TextAlign.Center,
         )
         ActionButton(
-            text = stringResource(R.string.keep_going),
+            text = stringResource(R.string.session_keep_going),
             onClick = actions::dismissNewBest,
             containerColor = colors.onBlock,
             contentColor = colors.lime,

@@ -65,35 +65,35 @@ internal fun SummaryContent(state: SessionUiState.Summary, actions: SessionActio
                             supporting = lift.sets.distinct().map { it.text(state.unit) }.joinToString(),
                             trailing = {
                                 Text(
-                                    text = pluralStringResource(R.plurals.sets, lift.sets.size, lift.sets.size),
+                                    text = pluralStringResource(R.plurals.session_sets, lift.sets.size, lift.sets.size),
                                     style = MaterialTheme.typography.titleSmall,
                                 )
                             },
                         )
                     }
                 }
-                SectionTitle(stringResource(R.string.how_did_it_go))
+                SectionTitle(stringResource(R.string.session_how_did_it_go))
                 OutlinedTextField(
                     value = note,
                     onValueChange = { note = it },
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text(stringResource(R.string.workout_note)) },
+                    label = { Text(stringResource(R.string.session_workout_note)) },
                     minLines = 2,
                 )
                 if (state.canContinue) {
                     TextButton(
                         onClick = actions::continueWorkout,
                         modifier = Modifier.align(Alignment.CenterHorizontally),
-                    ) { Text(stringResource(R.string.back_to_workout)) }
+                    ) { Text(stringResource(R.string.session_back_to_workout)) }
                 }
                 TextButton(
                     onClick = { asksToDiscard = true },
                     modifier = Modifier.align(Alignment.CenterHorizontally),
-                ) { Text(stringResource(R.string.discard_workout)) }
+                ) { Text(stringResource(R.string.session_discard_workout)) }
             }
         }
         ActionButton(
-            text = stringResource(R.string.save_workout),
+            text = stringResource(R.string.session_save_workout),
             onClick = { actions.saveWorkout(note.trim()) },
             modifier = Modifier.padding(horizontal = ScreenPadding, vertical = 8.dp),
             enabled = state.setCount > 0,
@@ -117,9 +117,9 @@ private fun Totals(state: SessionUiState.Summary) {
         val minutes = state.duration.toMinutes().toInt()
         Text(
             text = stringResource(
-                R.string.workout_in_minutes,
+                R.string.session_workout_in_minutes,
                 state.workoutName,
-                pluralStringResource(R.plurals.minutes, minutes, minutes),
+                pluralStringResource(R.plurals.session_minutes, minutes, minutes),
             ),
             color = colors.onBlock,
             style = MaterialTheme.typography.titleLarge,
@@ -132,7 +132,7 @@ private fun Totals(state: SessionUiState.Summary) {
         )
         Text(
             text = pluralStringResource(
-                R.plurals.lifted_in_sets,
+                R.plurals.session_lifted_in_sets,
                 state.setCount,
                 unitName(state.unit),
                 state.setCount,
@@ -147,9 +147,9 @@ private fun Totals(state: SessionUiState.Summary) {
 private fun DiscardDialog(setCount: Int, onDiscard: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        confirmButton = { TextButton(onClick = onDiscard) { Text(stringResource(R.string.discard_confirm)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.keep_workout)) } },
-        title = { Text(stringResource(R.string.discard_title)) },
-        text = { Text(pluralStringResource(R.plurals.discard_body, setCount, setCount)) },
+        confirmButton = { TextButton(onClick = onDiscard) { Text(stringResource(R.string.session_discard_confirm)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.session_keep_workout)) } },
+        title = { Text(stringResource(R.string.session_discard_title)) },
+        text = { Text(pluralStringResource(R.plurals.session_discard_body, setCount, setCount)) },
     )
 }

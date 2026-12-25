@@ -5,6 +5,8 @@ plugins {
 
 android {
     namespace = "com.repforge.feature.today"
+    // Resources of all modules share one pool; the same name twice silently overwrites.
+    resourcePrefix = "today_"
     compileSdk {
         version = release(libs.versions.compileSdk.get().toInt()) {
             minorApiLevel = libs.versions.compileSdkMinor.get().toInt()

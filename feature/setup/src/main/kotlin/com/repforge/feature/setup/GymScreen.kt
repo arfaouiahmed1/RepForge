@@ -61,8 +61,8 @@ fun GymScreen(
             .padding(horizontal = ScreenPadding, vertical = 8.dp),
     ) {
         ScreenHeader(
-            title = stringResource(R.string.gym_title),
-            backLabel = stringResource(R.string.back),
+            title = stringResource(R.string.setup_gym_title),
+            backLabel = stringResource(R.string.setup_back),
             onBack = onBack,
         )
         Column(
@@ -71,7 +71,7 @@ fun GymScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(vertical = 12.dp),
         ) {
-            Text(text = stringResource(R.string.gym_text), modifier = Modifier.padding(horizontal = 4.dp))
+            Text(text = stringResource(R.string.setup_gym_text), modifier = Modifier.padding(horizontal = 4.dp))
             Units(state, viewModel)
             Bars(state, viewModel)
             Plates(state, viewModel)
@@ -79,7 +79,7 @@ fun GymScreen(
             BodyWeight(state, viewModel)
         }
         ActionButton(
-            text = stringResource(R.string.save_gym),
+            text = stringResource(R.string.setup_save_gym),
             onClick = { viewModel.save(onSaved) },
             enabled = !state.isSaving && !state.isBodyWeightWrong,
         )
@@ -88,17 +88,17 @@ fun GymScreen(
 
 @Composable
 private fun Units(state: GymUiState, viewModel: GymViewModel) {
-    SectionTitle(stringResource(R.string.units))
+    SectionTitle(stringResource(R.string.setup_units))
     ChoiceRow(
         options = WeightUnit.entries,
         selected = state.unit,
         onSelect = viewModel::setUnit,
         label = {
-            stringResource(if (it == WeightUnit.Kilograms) R.string.kilograms else R.string.pounds)
+            stringResource(if (it == WeightUnit.Kilograms) R.string.setup_kilograms else R.string.setup_pounds)
         },
     )
     Text(
-        text = stringResource(R.string.units_hint),
+        text = stringResource(R.string.setup_units_hint),
         modifier = Modifier.padding(start = 4.dp, top = 8.dp),
         style = MaterialTheme.typography.bodySmall,
     )
@@ -106,7 +106,7 @@ private fun Units(state: GymUiState, viewModel: GymViewModel) {
 
 @Composable
 private fun Bars(state: GymUiState, viewModel: GymViewModel) {
-    SectionTitle(stringResource(R.string.bar))
+    SectionTitle(stringResource(R.string.setup_bar))
     ChoiceRow(
         options = GymPreset.of(state.unit).barWeights,
         selected = state.gym.bar,
@@ -117,7 +117,7 @@ private fun Bars(state: GymUiState, viewModel: GymViewModel) {
 
 @Composable
 private fun Plates(state: GymUiState, viewModel: GymViewModel) {
-    SectionTitle(stringResource(R.string.plates))
+    SectionTitle(stringResource(R.string.setup_plates))
     val plates = GymPreset.of(state.unit).plateWeights
     SegmentedColumn {
         plates.forEachIndexed { index, plate ->
@@ -127,15 +127,15 @@ private fun Plates(state: GymUiState, viewModel: GymViewModel) {
                 count = plates.size,
                 title = plate.text(state.unit),
                 supporting = if (pairs == 0) {
-                    stringResource(R.string.no_plates)
+                    stringResource(R.string.setup_no_plates)
                 } else {
-                    pluralStringResource(R.plurals.pairs, pairs, pairs)
+                    pluralStringResource(R.plurals.setup_pairs, pairs, pairs)
                 },
                 trailing = {
                     Stepper(
                         value = pairs.toString(),
-                        lessLabel = stringResource(R.string.fewer_plates, plate.text(state.unit)),
-                        moreLabel = stringResource(R.string.more_plates, plate.text(state.unit)),
+                        lessLabel = stringResource(R.string.setup_fewer_plates, plate.text(state.unit)),
+                        moreLabel = stringResource(R.string.setup_more_plates, plate.text(state.unit)),
                         onLess = { viewModel.setPairs(plate, pairs - 1) },
                         onMore = { viewModel.setPairs(plate, pairs + 1) },
                         canLess = pairs > 0,
@@ -152,18 +152,18 @@ private fun DumbbellsAndCables(state: GymUiState, viewModel: GymViewModel) {
     val gym = state.gym
     val preset = GymPreset.of(state.unit)
     val heaviest = gym.dumbbells.maxOrNull() ?: preset.dumbbellSpacing
-    SectionTitle(stringResource(R.string.dumbbells_and_cables))
+    SectionTitle(stringResource(R.string.setup_dumbbells_and_cables))
     SegmentedColumn {
         SegmentedRow(
             index = 0,
             count = 3,
-            title = stringResource(R.string.heaviest_dumbbell),
-            supporting = stringResource(R.string.in_steps, preset.dumbbellSpacing.text(state.unit)),
+            title = stringResource(R.string.setup_heaviest_dumbbell),
+            supporting = stringResource(R.string.setup_in_steps, preset.dumbbellSpacing.text(state.unit)),
             trailing = {
                 Stepper(
                     value = heaviest.format(state.unit),
-                    lessLabel = stringResource(R.string.lighter_dumbbell),
-                    moreLabel = stringResource(R.string.heavier_dumbbell),
+                    lessLabel = stringResource(R.string.setup_lighter_dumbbell),
+                    moreLabel = stringResource(R.string.setup_heavier_dumbbell),
                     onLess = { viewModel.setHeaviestDumbbell(heaviest - preset.dumbbellSpacing) },
                     onMore = { viewModel.setHeaviestDumbbell(heaviest + preset.dumbbellSpacing) },
                     canLess = heaviest > preset.dumbbellSpacing,
@@ -173,13 +173,13 @@ private fun DumbbellsAndCables(state: GymUiState, viewModel: GymViewModel) {
         SegmentedRow(
             index = 1,
             count = 3,
-            title = stringResource(R.string.cable_stack),
-            supporting = stringResource(R.string.in_steps, gym.stackStep.text(state.unit)),
+            title = stringResource(R.string.setup_cable_stack),
+            supporting = stringResource(R.string.setup_in_steps, gym.stackStep.text(state.unit)),
             trailing = {
                 Stepper(
                     value = gym.stackMax.format(state.unit),
-                    lessLabel = stringResource(R.string.lighter_stack),
-                    moreLabel = stringResource(R.string.heavier_stack),
+                    lessLabel = stringResource(R.string.setup_lighter_stack),
+                    moreLabel = stringResource(R.string.setup_heavier_stack),
                     onLess = { viewModel.setStackMax(gym.stackMax - preset.stackSpacing) },
                     onMore = { viewModel.setStackMax(gym.stackMax + preset.stackSpacing) },
                     canLess = gym.stackMax > gym.stackStep,
@@ -189,8 +189,8 @@ private fun DumbbellsAndCables(state: GymUiState, viewModel: GymViewModel) {
         SegmentedRow(
             index = 2,
             count = 3,
-            title = stringResource(R.string.add_on, preset.addOn.text(state.unit)),
-            supporting = stringResource(R.string.add_on_hint),
+            title = stringResource(R.string.setup_add_on, preset.addOn.text(state.unit)),
+            supporting = stringResource(R.string.setup_add_on_hint),
             onClick = { viewModel.setAddOn(gym.stackAddOn == null) },
             trailing = { Switch(checked = gym.stackAddOn != null, onCheckedChange = viewModel::setAddOn) },
         )
@@ -199,16 +199,18 @@ private fun DumbbellsAndCables(state: GymUiState, viewModel: GymViewModel) {
 
 @Composable
 private fun BodyWeight(state: GymUiState, viewModel: GymViewModel) {
-    SectionTitle(stringResource(R.string.body_weight))
+    SectionTitle(stringResource(R.string.setup_body_weight))
     OutlinedTextField(
         value = state.bodyWeight,
         onValueChange = viewModel::setBodyWeight,
         modifier = Modifier.fillMaxWidth(),
-        label = { Text(stringResource(R.string.body_weight_label)) },
+        label = { Text(stringResource(R.string.setup_body_weight_label)) },
         suffix = { Text(unitName(state.unit)) },
         supportingText = {
             Text(
-                stringResource(if (state.isBodyWeightWrong) R.string.body_weight_wrong else R.string.body_weight_hint),
+                stringResource(
+                    if (state.isBodyWeightWrong) R.string.setup_body_weight_wrong else R.string.setup_body_weight_hint,
+                ),
             )
         },
         isError = state.isBodyWeightWrong,
@@ -241,4 +243,4 @@ private fun Stepper(
 
 @Composable
 private fun Weight.text(unit: WeightUnit): String =
-    stringResource(R.string.weight_with_unit, format(unit), unitName(unit))
+    stringResource(R.string.setup_weight_with_unit, format(unit), unitName(unit))

@@ -5,6 +5,8 @@ plugins {
 
 android {
     namespace = "com.repforge.feature.setup"
+    // Resources of all modules share one pool; the same name twice silently overwrites.
+    resourcePrefix = "setup_"
     compileSdk {
         version = release(libs.versions.compileSdk.get().toInt()) {
             minorApiLevel = libs.versions.compileSdkMinor.get().toInt()

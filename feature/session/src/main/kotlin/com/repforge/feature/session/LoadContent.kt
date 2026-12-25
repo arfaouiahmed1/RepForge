@@ -58,19 +58,21 @@ internal fun LoadContent(state: SessionUiState.Load, actions: SessionActions, on
     ) {
         ScreenHeader(
             title = state.exercise.name,
-            backLabel = stringResource(R.string.leave_workout),
+            backLabel = stringResource(R.string.session_leave_workout),
             onBack = onLeave,
-            supporting = state.lastTime?.let { stringResource(R.string.last_time, it.text(state.unit)) }
-                ?: stringResource(R.string.first_time),
+            supporting = state.lastTime?.let { stringResource(R.string.session_last_time, it.text(state.unit)) }
+                ?: stringResource(R.string.session_first_time),
         ) {
             RoundIconButton(
                 icon = if (state.soundOn) RepForgeIcons.SoundOn else RepForgeIcons.SoundOff,
-                contentDescription = stringResource(if (state.soundOn) R.string.sound_off else R.string.sound_on),
+                contentDescription = stringResource(
+                    if (state.soundOn) R.string.session_sound_off else R.string.session_sound_on,
+                ),
                 onClick = actions::toggleSound,
             )
             RoundIconButton(
                 icon = RepForgeIcons.Skip,
-                contentDescription = stringResource(R.string.move_on),
+                contentDescription = stringResource(R.string.session_move_on),
                 onClick = { sheet = LoadSheet.MoveOn },
             )
         }
@@ -90,7 +92,7 @@ internal fun LoadContent(state: SessionUiState.Load, actions: SessionActions, on
         WeightControls(state, actions)
         SetsAndTools(state, onSheet = { sheet = it })
         ActionButton(
-            text = stringResource(R.string.start_set, state.setsDone + 1),
+            text = stringResource(R.string.session_start_set, state.setsDone + 1),
             onClick = actions::startSet,
         )
     }
@@ -105,7 +107,11 @@ internal fun LoadContent(state: SessionUiState.Load, actions: SessionActions, on
 
 @Composable
 private fun Equipment(state: SessionUiState.Load, actions: SessionActions, modifier: Modifier) {
-    val description = stringResource(R.string.weight_loaded, state.weight.format(state.unit), unitName(state.unit))
+    val description = stringResource(
+        R.string.session_weight_loaded,
+        state.weight.format(state.unit),
+        unitName(state.unit),
+    )
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
         val drawing = Modifier.fillMaxSize()
         when (state.exercise.kind) {
@@ -160,7 +166,7 @@ private fun WeightAndReps(state: SessionUiState.Load, actions: SessionActions) {
         }
         RoundIconButton(
             icon = RepForgeIcons.Minus,
-            contentDescription = stringResource(R.string.fewer_reps),
+            contentDescription = stringResource(R.string.session_fewer_reps),
             onClick = { actions.setReps(state.reps - 1) },
             enabled = state.reps > 1,
         )
@@ -170,13 +176,13 @@ private fun WeightAndReps(state: SessionUiState.Load, actions: SessionActions) {
         ) {
             BigNumber(text = state.reps.toString(), maxSize = 42.sp, textAlign = TextAlign.Center)
             Text(
-                text = pluralStringResource(R.plurals.reps_unit, state.reps),
+                text = pluralStringResource(R.plurals.session_reps_unit, state.reps),
                 style = MaterialTheme.typography.labelSmall,
             )
         }
         RoundIconButton(
             icon = RepForgeIcons.Plus,
-            contentDescription = stringResource(R.string.more_reps),
+            contentDescription = stringResource(R.string.session_more_reps),
             onClick = { actions.setReps(state.reps + 1) },
         )
     }
@@ -198,7 +204,7 @@ private fun WeightControls(state: SessionUiState.Load, actions: SessionActions) 
             val addOn = state.gym.stackAddOn
             if (addOn != null) {
                 val isOn = state.weight.grams % state.gym.stackStep.grams != 0
-                val label = if (isOn) R.string.add_on_off else R.string.add_on
+                val label = if (isOn) R.string.session_add_on_off else R.string.session_add_on
                 val text = stringResource(label, addOn.format(state.unit), unitName(state.unit))
                 ActionRow(listOf(StepAction(text, actions::toggleAddOn)))
             }
@@ -229,17 +235,29 @@ private fun SetsAndTools(state: SessionUiState.Load, onSheet: (LoadSheet) -> Uni
                     else -> SetState.Ahead
                 }
                 val description = when (setState) {
-                    SetState.Done -> R.string.set_done
-                    SetState.Current -> R.string.set_current
-                    SetState.Ahead -> R.string.set_ahead
+                    SetState.Done -> R.string.session_set_done
+                    SetState.Current -> R.string.session_set_current
+                    SetState.Ahead -> R.string.session_set_ahead
                 }
                 SetBadge(number = number, state = setState, contentDescription = stringResource(description, number))
             }
         }
-        RoundIconButton(RepForgeIcons.Note, stringResource(R.string.add_note), onClick = { onSheet(LoadSheet.Note) })
-        RoundIconButton(RepForgeIcons.Form, stringResource(R.string.how_to), onClick = { onSheet(LoadSheet.Form) })
+        RoundIconButton(
+            RepForgeIcons.Note,
+            stringResource(R.string.session_add_note),
+            onClick = { onSheet(LoadSheet.Note) },
+        )
+        RoundIconButton(
+            RepForgeIcons.Form,
+            stringResource(R.string.session_how_to),
+            onClick = { onSheet(LoadSheet.Form) },
+        )
         if (state.swapOptions.isNotEmpty()) {
-            RoundIconButton(RepForgeIcons.Swap, stringResource(R.string.swap), onClick = { onSheet(LoadSheet.Swap) })
+            RoundIconButton(
+                RepForgeIcons.Swap,
+                stringResource(R.string.session_swap),
+                onClick = { onSheet(LoadSheet.Swap) },
+            )
         }
     }
 }
@@ -247,28 +265,28 @@ private fun SetsAndTools(state: SessionUiState.Load, onSheet: (LoadSheet) -> Uni
 @Composable
 private fun hint(state: SessionUiState.Load): String {
     val why = when (state.reason) {
-        SuggestionReason.ReachedTop -> R.string.why_reached_top
-        SuggestionReason.InsideRange -> R.string.why_inside_range
-        SuggestionReason.MissedOnce -> R.string.why_missed_once
-        SuggestionReason.MissedTwice -> R.string.why_missed_twice
-        SuggestionReason.AtEquipmentLimit -> R.string.why_limit
+        SuggestionReason.ReachedTop -> R.string.session_why_reached_top
+        SuggestionReason.InsideRange -> R.string.session_why_inside_range
+        SuggestionReason.MissedOnce -> R.string.session_why_missed_once
+        SuggestionReason.MissedTwice -> R.string.session_why_missed_twice
+        SuggestionReason.AtEquipmentLimit -> R.string.session_why_limit
         SuggestionReason.NoHistory, null -> null
     }
     if (why != null) return stringResource(why)
     return when (state.exercise.kind) {
         EquipmentKind.Barbell -> if (state.perSide.isEmpty()) {
-            stringResource(R.string.hint_empty_bar)
+            stringResource(R.string.session_hint_empty_bar)
         } else {
             val plates = state.perSide.joinToString(" + ") { it.format(state.unit) }
-            stringResource(R.string.hint_per_side, plates, unitName(state.unit))
+            stringResource(R.string.session_hint_per_side, plates, unitName(state.unit))
         }
 
-        EquipmentKind.Dumbbell -> stringResource(R.string.hint_dumbbell)
+        EquipmentKind.Dumbbell -> stringResource(R.string.session_hint_dumbbell)
 
-        EquipmentKind.Stack -> stringResource(R.string.hint_stack)
+        EquipmentKind.Stack -> stringResource(R.string.session_hint_stack)
 
         EquipmentKind.BodyWeight -> stringResource(
-            if (state.weight == Weight.Zero) R.string.hint_body_weight_only else R.string.hint_belt,
+            if (state.weight == Weight.Zero) R.string.session_hint_body_weight_only else R.string.session_hint_belt,
         )
     }
 }

@@ -36,13 +36,13 @@ fun WelcomeScreen(onContinue: () -> Unit, modifier: Modifier = Modifier) {
             .padding(horizontal = ScreenPadding, vertical = 16.dp),
     ) {
         BigNumber(
-            text = stringResource(R.string.welcome_name),
+            text = stringResource(R.string.setup_welcome_name),
             maxSize = 96.sp,
             modifier = Modifier.fillMaxWidth(),
             color = colors.lime,
         )
         Text(
-            text = stringResource(R.string.welcome_text),
+            text = stringResource(R.string.setup_welcome_text),
             modifier = Modifier.padding(top = 12.dp),
             color = colors.onForest,
             style = MaterialTheme.typography.titleLarge,
@@ -60,7 +60,7 @@ fun WelcomeScreen(onContinue: () -> Unit, modifier: Modifier = Modifier) {
             )
         }
         ActionButton(
-            text = stringResource(R.string.set_up_gym),
+            text = stringResource(R.string.setup_set_up_gym),
             onClick = onContinue,
             containerColor = colors.lime,
             contentColor = colors.onBlock,

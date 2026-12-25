@@ -5,6 +5,8 @@ plugins {
 
 android {
     namespace = "com.repforge.feature.session"
+    // Resources of all modules share one pool; the same name twice silently overwrites.
+    resourcePrefix = "session_"
     compileSdk {
         version = release(libs.versions.compileSdk.get().toInt()) {
             minorApiLevel = libs.versions.compileSdkMinor.get().toInt()

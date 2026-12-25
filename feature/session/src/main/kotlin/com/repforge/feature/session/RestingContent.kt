@@ -82,8 +82,11 @@ internal fun RestingContent(state: SessionUiState.Resting, actions: SessionActio
             .padding(horizontal = ScreenPadding, vertical = 12.dp),
     ) {
         Header(
-            start = stringResource(R.string.rest),
-            end = stringResource(R.string.rest_of, DateUtils.formatElapsedTime(state.total.seconds).trimClock()),
+            start = stringResource(R.string.session_rest),
+            end = stringResource(
+                R.string.session_rest_of,
+                DateUtils.formatElapsedTime(state.total.seconds).trimClock(),
+            ),
             color = colors.onRest,
         )
         Box(
@@ -102,7 +105,7 @@ internal fun RestingContent(state: SessionUiState.Resting, actions: SessionActio
         }
         Text(text = nextText(state), color = colors.onRest, style = MaterialTheme.typography.headlineSmall)
         Text(
-            text = stringResource(R.string.reps_you_had_left),
+            text = stringResource(R.string.session_reps_you_had_left),
             modifier = Modifier.padding(top = 14.dp, bottom = 8.dp),
             color = colors.onRest,
             style = MaterialTheme.typography.titleSmall,
@@ -111,7 +114,7 @@ internal fun RestingContent(state: SessionUiState.Resting, actions: SessionActio
             options = (0..MOST_REPS_LEFT).toList(),
             selected = state.repsLeft,
             onSelect = actions::setRepsLeft,
-            label = { if (it == MOST_REPS_LEFT) stringResource(R.string.reps_or_more, it) else it.toString() },
+            label = { if (it == MOST_REPS_LEFT) stringResource(R.string.session_reps_or_more, it) else it.toString() },
             containerColor = colors.restControl,
             contentColor = colors.onRest,
             selectedContainerColor = colors.onRest,
@@ -131,21 +134,21 @@ private fun RestControls(actions: SessionActions) {
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         ActionButton(
-            text = stringResource(R.string.rest_less, REST_STEP_SECONDS),
+            text = stringResource(R.string.session_rest_less, REST_STEP_SECONDS),
             onClick = { actions.adjustRest(-REST_STEP_SECONDS) },
             modifier = Modifier.weight(1f),
             containerColor = colors.onRest,
             contentColor = colors.rest,
         )
         ActionButton(
-            text = stringResource(R.string.skip_rest),
+            text = stringResource(R.string.session_skip_rest),
             onClick = { actions.endRest(byClock = false) },
             modifier = Modifier.weight(1.6f),
             containerColor = Color.White,
             contentColor = colors.onRest,
         )
         ActionButton(
-            text = stringResource(R.string.rest_more, REST_STEP_SECONDS),
+            text = stringResource(R.string.session_rest_more, REST_STEP_SECONDS),
             onClick = { actions.adjustRest(REST_STEP_SECONDS) },
             modifier = Modifier.weight(1f),
             containerColor = colors.onRest,
@@ -195,11 +198,16 @@ private fun DrawScope.drawWater(level: Float, phase: Float, color: Color) {
 @Composable
 private fun nextText(state: SessionUiState.Resting): String {
     val next = state.next
-    val reps = pluralStringResource(R.plurals.reps, next.reps, next.reps)
-    val load = stringResource(R.string.load_for_reps, next.weight.format(state.unit), unitName(state.unit), reps)
+    val reps = pluralStringResource(R.plurals.session_reps, next.reps, next.reps)
+    val load = stringResource(
+        R.string.session_load_for_reps,
+        next.weight.format(state.unit),
+        unitName(state.unit),
+        reps,
+    )
     return if (next.exerciseName == null) {
-        stringResource(R.string.next_set, load)
+        stringResource(R.string.session_next_set, load)
     } else {
-        stringResource(R.string.next_lift, next.exerciseName, load)
+        stringResource(R.string.session_next_lift, next.exerciseName, load)
     }
 }

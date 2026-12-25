@@ -43,7 +43,7 @@ internal fun LiftingContent(state: SessionUiState.Lifting, actions: SessionActio
     ) {
         Header(
             start = state.exerciseName,
-            end = stringResource(R.string.set_of, state.setNumber, state.setsPlanned),
+            end = stringResource(R.string.session_set_of, state.setNumber, state.setsPlanned),
             color = colors.onLift,
         )
         LinearWavyProgressIndicator(
@@ -70,19 +70,22 @@ internal fun LiftingContent(state: SessionUiState.Lifting, actions: SessionActio
         }
         Header(
             start = weightUnitText(state.kind, state.unit),
-            end = pluralStringResource(R.plurals.reps, state.reps, state.reps),
+            end = pluralStringResource(R.plurals.session_reps, state.reps, state.reps),
             color = colors.onLift,
             style = MaterialTheme.typography.headlineMedium,
         )
         ActionRow(
             actions = listOf(
                 StepAction(
-                    label = stringResource(R.string.one_rep_less),
+                    label = stringResource(R.string.session_one_rep_less),
                     onClick = { actions.setReps(state.reps - 1) },
                     enabled = state.reps > 1,
                 ),
-                StepAction(stringResource(R.string.one_rep_more), onClick = { actions.setReps(state.reps + 1) }),
-                StepAction(stringResource(R.string.change_weight), onClick = actions::changeWeight),
+                StepAction(
+                    stringResource(R.string.session_one_rep_more),
+                    onClick = { actions.setReps(state.reps + 1) },
+                ),
+                StepAction(stringResource(R.string.session_change_weight), onClick = actions::changeWeight),
             ),
             modifier = Modifier.padding(vertical = 12.dp),
             height = 60.dp,
@@ -90,7 +93,7 @@ internal fun LiftingContent(state: SessionUiState.Lifting, actions: SessionActio
             contentColor = colors.onLift,
         )
         ActionButton(
-            text = stringResource(R.string.done),
+            text = stringResource(R.string.session_done),
             onClick = actions::completeSet,
             height = 144.dp,
             containerColor = colors.onLift,
