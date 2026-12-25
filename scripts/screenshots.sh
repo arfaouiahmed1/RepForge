@@ -1,22 +1,58 @@
 #!/usr/bin/env bash
-# Install the debug app on the running emulator and photograph it, scrolling down page by
-# page, in light and dark. Writes screenshots/<theme>-<page>.png.
+# Install the debug app on the running emulator, walk through a first workout and photograph
+# each screen, in light and dark. Writes screenshots/<theme>-<step>.png.
 set -euo pipefail
 
 package=com.repforge.app.debug
-pages=5
 mkdir -p screenshots
 adb install -r app/build/outputs/apk/debug/*.apk
-read -r width height < <(adb shell wm size | sed -n 's/.*: \([0-9]*\)x\([0-9]*\).*/\1 \2/p' | tail -1)
+
+shot() { sleep 2 && adb exec-out screencap -p >"screenshots/$theme-$1.png"; }
+
+# Taps the middle of the first element whose text or description matches the pattern.
+tap() {
+  local bounds
+  for _ in 1 2 3 4 5; do
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
+    bounds=$(adb shell cat /sdcard/ui.xml | tr '>' '\n' | grep -E "(text|content-desc)=\"$1\"" |
+      sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p' | head -1)
+    if [[ -n $bounds ]]; then
+      read -r left top right bottom <<<"$bounds"
+      adb shell input tap $(((left + right) / 2)) $(((top + bottom) / 2))
+      return
+    fi
+    sleep 1
+  done
+  adb exec-out screencap -p >"screenshots/$theme-stuck.png"
+  echo "Nothing on screen matches: $1" >&2
+  return 1
+}
 
 for theme in light dark; do
   adb shell cmd uimode night "$([[ $theme == dark ]] && echo yes || echo no)"
-  adb shell am force-stop "$package"
-  adb shell monkey -p "$package" -c android.intent.category.LAUNCHER 1 >/dev/null
-  sleep 8
-  for page in $(seq 1 "$pages"); do
-    adb exec-out screencap -p >"screenshots/$theme-$page.png"
-    adb shell input swipe $((width / 2)) $((height * 3 / 4)) $((width / 2)) $((height / 4)) 800
-    sleep 2
-  done
+  adb shell pm clear "$package" >/dev/null
+  adb shell am start -W -n "$package/com.repforge.app.MainActivity" >/dev/null
+  sleep 4
+  shot 1-welcome
+  tap "Set up my gym"
+  shot 2-gym
+  tap "Save my gym"
+  shot 3-today
+  tap "Start"
+  shot 4-load-empty
+  tap "Add 20 kg to each side"
+  tap "Add 10 kg to each side"
+  tap "Add 1.25 kg to each side"
+  shot 5-load
+  tap "Start set 1"
+  shot 6-lift
+  tap "Done"
+  shot 7-rest
+  tap "Skip rest"
+  shot 8-load-second
 done
+
+if adb logcat -d -b crash | grep -q "$package"; then
+  adb logcat -d -b crash
+  exit 1
+fi
