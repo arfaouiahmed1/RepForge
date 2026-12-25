@@ -7,5 +7,8 @@ interface RestAlert {
     /** [next] is the exercise that follows. Calling it again moves the end. */
     fun start(endsAt: Instant, next: String)
 
+    /** Says that the rest is over now, instead of waiting for the alarm. */
+    fun ring(next: String)
+
     fun cancel()
 }

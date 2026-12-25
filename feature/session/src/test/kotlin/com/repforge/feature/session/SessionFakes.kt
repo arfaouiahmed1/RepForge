@@ -155,6 +155,8 @@ internal class FakeRestAlert : RestAlert {
         shown = endsAt to next
     }
 
+    override fun ring(next: String) = cancel()
+
     override fun cancel() {
         shown = null
     }

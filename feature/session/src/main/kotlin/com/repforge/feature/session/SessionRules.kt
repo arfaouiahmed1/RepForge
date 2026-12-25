@@ -12,8 +12,11 @@ import com.repforge.core.training.LoadResult
 import com.repforge.core.training.Loadout
 import com.repforge.core.training.SuggestionReason
 import com.repforge.core.training.estimatedMax
+import com.repforge.core.training.hasSetsLeft
 import com.repforge.core.training.isNewBest
 import com.repforge.core.training.loadBar
+import com.repforge.core.training.newestSet
+import com.repforge.core.training.startingWeight
 import com.repforge.core.training.suggestNext
 
 /** The next set as it stands on screen. [perSide] is empty for anything but a barbell. */
@@ -21,17 +24,8 @@ internal data class Draft(val weight: Weight, val reps: Int, val perSide: List<W
 
 internal data class Best(val lift: WorkoutLift, val set: WorkoutSet, val max: Weight, val previous: Weight)
 
-internal val WorkoutLift.hasSetsLeft: Boolean get() = sets.size < plannedSets
-
-/** [pinnedId] is where the lifter moved to; it holds only while that lift has sets left. */
-internal fun Workout.currentLift(pinnedId: String?): WorkoutLift? =
-    lifts.firstOrNull { it.id == pinnedId && it.hasSetsLeft } ?: lifts.firstOrNull { it.hasSetsLeft }
-
 internal fun Workout.liftAfter(lift: WorkoutLift): WorkoutLift? =
     lifts.dropWhile { it.id != lift.id }.drop(1).firstOrNull { it.hasSetsLeft }
-
-internal fun Workout.newestSet(): Pair<WorkoutLift, WorkoutSet>? =
-    lifts.flatMap { lift -> lift.sets.map { lift to it } }.maxByOrNull { it.second.completedAt }
 
 /** This exercise in finished workouts, newest first. */
 internal fun List<Workout>.sessionsOf(exerciseId: String): List<WorkoutLift> =
@@ -50,13 +44,6 @@ internal fun lastTime(sessions: List<WorkoutLift>): PastSet? = sessions.firstNot
 private fun nearestLoad(target: Weight, gym: Gym): Loadout = when (val result = loadBar(target, gym)) {
     is LoadResult.Exact -> result.loadout
     is LoadResult.Between -> result.below ?: result.above ?: Loadout(gym.bar, emptyList())
-}
-
-private fun startingWeight(kind: EquipmentKind, gym: Gym): Weight = when (kind) {
-    EquipmentKind.Barbell -> gym.bar
-    EquipmentKind.Dumbbell -> gym.dumbbells.minOrNull() ?: Weight.Zero
-    EquipmentKind.Stack -> gym.stackStep
-    EquipmentKind.BodyWeight -> Weight.Zero
 }
 
 /** [weight], [reps] and [plates] are what the lifter chose; anything null is worked out from the history. */

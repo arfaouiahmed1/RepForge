@@ -26,5 +26,10 @@ fun PlanDay.daysAway(today: LocalDate, done: Set<String>): Int? {
 fun List<Workout>.daysDoneOn(date: LocalDate, zone: ZoneId): Set<String> =
     filter { it.startedAt.atZone(zone).toLocalDate() == date }.mapNotNull { it.planDayId }.toSet()
 
+/** When each plan day was last trained, by day id. */
+fun List<Workout>.lastTrained(zone: ZoneId): Map<String, LocalDate> = filter { it.planDayId != null }
+    .groupBy({ it.planDayId.orEmpty() }, { it.startedAt.atZone(zone).toLocalDate() })
+    .mapValues { (_, dates) -> dates.max() }
+
 internal fun daysUntil(weekday: DayOfWeek, today: LocalDate): Int =
     ChronoUnit.DAYS.between(today, today.with(TemporalAdjusters.nextOrSame(weekday))).toInt()

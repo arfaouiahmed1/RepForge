@@ -101,7 +101,9 @@ internal class OfflineWorkoutRepository(private val database: UserDatabase, priv
                     endedAt = endedAt.toEpochMilli(),
                     utcOffsetSeconds = clock.zone.rules.getOffset(workout.startedAt).totalSeconds,
                     note = workout.note,
-                    bodyWeightGrams = workout.bodyWeight?.grams,
+                    // The watch does not know it, but body-weight lifts are judged by it.
+                    bodyWeightGrams = workout.bodyWeight?.grams
+                        ?: database.bodyMeasureDao().latest(BodyMeasureRow.WEIGHT)?.value,
                     updatedAt = now,
                     deletedAt = null,
                 ),

@@ -5,13 +5,14 @@ import com.repforge.core.model.PlanDay
 import com.repforge.core.model.Weight
 import com.repforge.core.model.WeightUnit
 import com.repforge.core.model.Workout
+import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
 
 /** Everything the watch needs to run a workout alone. */
 data class WatchPlan(
     val days: List<PlanDay>,
-    /** The day that comes up next, or null for an empty plan. */
-    val nextDayId: String?,
+    /** When each day was last trained, by day id. The watch works out from it which day is next. */
+    val trained: Map<String, LocalDate>,
     /** What to start each exercise with, by exercise id. Missing when it was never done. */
     val starts: Map<String, SetStart>,
     val gym: Gym,

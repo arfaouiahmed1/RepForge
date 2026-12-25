@@ -25,6 +25,11 @@ class DeviceRestAlert(context: Context) : RestAlert {
         }
     }
 
+    override fun ring(next: String) {
+        alarms.cancel(alarm(next = ""))
+        notifications.showOver(next)
+    }
+
     override fun cancel() {
         alarms.cancel(alarm(next = ""))
         notifications.clear()

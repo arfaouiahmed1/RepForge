@@ -16,6 +16,7 @@ import com.repforge.core.model.WorkoutSet
 import java.time.DateTimeException
 import java.time.DayOfWeek
 import java.time.Instant
+import java.time.LocalDate
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
@@ -33,11 +34,37 @@ internal fun decodePlan(bytes: ByteArray): WatchPlan? = decode(bytes) {
     Json.decodeFromString<PlanMessage>(it).plan.toModel()
 }
 
-internal fun encodeWorkout(workout: Workout): ByteArray = encode(WorkoutMessage(VERSION, workout.toWire()))
+internal fun encodeWorkout(workout: Workout): ByteArray {
+    requireNotNull(workout.endedAt) { "Only a finished workout is sent" }
+    return encode(WorkoutMessage(VERSION, workout.toWire()))
+}
 
 /** Null for damaged data, an unfinished workout and a version this build does not know. */
 internal fun decodeWorkout(bytes: ByteArray): Workout? = decode(bytes) {
-    Json.decodeFromString<WorkoutMessage>(it).workout.toModel()
+    Json.decodeFromString<WorkoutMessage>(it).workout.toModel().takeIf { workout -> workout.endedAt != null }
+}
+
+internal fun encodeLog(log: WatchLog): ByteArray = encode(
+    LogMessage(
+        version = VERSION,
+        plan = log.plan?.toWire(),
+        running = log.running?.toWire(),
+        restEndsAt = log.restEndsAt?.toEpochMilli(),
+        lastFinished = log.lastFinished?.toWire(),
+        unsent = log.unsent.map { it.toWire() },
+    ),
+)
+
+/** Null for damaged data and for a version this build does not know. */
+internal fun decodeLog(bytes: ByteArray): WatchLog? = decode(bytes) {
+    val message = Json.decodeFromString<LogMessage>(it)
+    WatchLog(
+        plan = message.plan?.toModel(),
+        running = message.running?.toModel(),
+        restEndsAt = message.restEndsAt?.let { millis -> Instant.ofEpochMilli(millis) },
+        lastFinished = message.lastFinished?.toModel(),
+        unsent = message.unsent.map { workout -> workout.toModel() },
+    )
 }
 
 private inline fun <reified T> encode(message: T): ByteArray = Json.encodeToString(message).encodeToByteArray()
@@ -62,9 +89,19 @@ private class PlanMessage(val version: Int, val plan: WirePlan)
 private class WorkoutMessage(val version: Int, val workout: WireWorkout)
 
 @Serializable
+private class LogMessage(
+    val version: Int,
+    val plan: WirePlan?,
+    val running: WireWorkout?,
+    val restEndsAt: Long?,
+    val lastFinished: WireWorkout?,
+    val unsent: List<WireWorkout>,
+)
+
+@Serializable
 private class WirePlan(
     val days: List<WireDay>,
-    val nextDayId: String?,
+    val trained: Map<String, Long>,
     val starts: Map<String, WireStart>,
     val gym: WireGym,
     val unit: String,
@@ -118,7 +155,7 @@ private class WireWorkout(
     val name: String,
     val planDayId: String?,
     val startedAt: Long,
-    val endedAt: Long,
+    val endedAt: Long?,
     val bodyWeightGrams: Int?,
     val note: String,
     val lifts: List<WireLift>,
@@ -151,7 +188,7 @@ private fun WatchPlan.toWire() = WirePlan(
     days = days.map { day ->
         WireDay(day.id, day.name, day.weekday?.value, day.exercises.map { it.toWire() })
     },
-    nextDayId = nextDayId,
+    trained = trained.mapValues { (_, date) -> date.toEpochDay() },
     starts = starts.mapValues { (_, start) -> WireStart(start.weight.grams, start.reps) },
     gym = WireGym(
         barGrams = gym.bar.grams,
@@ -175,7 +212,7 @@ private fun Workout.toWire() = WireWorkout(
     name = name,
     planDayId = planDayId,
     startedAt = startedAt.toEpochMilli(),
-    endedAt = requireNotNull(endedAt) { "Only a finished workout is sent" }.toEpochMilli(),
+    endedAt = endedAt?.toEpochMilli(),
     bodyWeightGrams = bodyWeight?.grams,
     note = note,
     lifts = lifts.map { lift ->
@@ -199,7 +236,7 @@ private fun WirePlan.toModel() = WatchPlan(
     days = days.map { day ->
         PlanDay(day.id, day.name, day.weekday?.let { DayOfWeek.of(it) }, day.exercises.map { it.toModel() })
     },
-    nextDayId = nextDayId,
+    trained = trained.mapValues { (_, day) -> LocalDate.ofEpochDay(day) },
     starts = starts.mapValues { (_, start) -> SetStart(weight(start.grams), count(start.reps)) },
     gym = Gym(
         bar = weight(gym.barGrams),
@@ -233,7 +270,7 @@ private fun WireExercise.toModel() = Exercise(
 )
 
 private fun WireWorkout.toModel(): Workout {
-    require(endedAt >= startedAt) { "A workout cannot end before it starts" }
+    require(endedAt == null || endedAt >= startedAt) { "A workout cannot end before it starts" }
     // The phone stores lifts and sets by id, so a repeated one would overwrite its twin.
     requireUnique(lifts.map { it.id })
     requireUnique(lifts.flatMap { lift -> lift.sets.map { it.id } })
@@ -242,7 +279,7 @@ private fun WireWorkout.toModel(): Workout {
         name = name,
         planDayId = planDayId,
         startedAt = Instant.ofEpochMilli(startedAt),
-        endedAt = Instant.ofEpochMilli(endedAt),
+        endedAt = endedAt?.let { Instant.ofEpochMilli(it) },
         bodyWeight = bodyWeightGrams?.let { weight(it) },
         note = note,
         lifts = lifts.map { it.toModel() },

@@ -15,6 +15,7 @@ import com.repforge.core.model.WorkoutLift
 import com.repforge.core.model.WorkoutSet
 import java.time.DayOfWeek
 import java.time.Instant
+import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -35,7 +36,7 @@ class WireFormatTest {
             PlanDay("push", "Push", DayOfWeek.FRIDAY, listOf(PlannedExercise("p1", exercise, 4, 4..6, 150, 2))),
             PlanDay("free", "Free", null, emptyList()),
         ),
-        nextDayId = "push",
+        trained = mapOf("push" to LocalDate.of(2026, 1, 5)),
         starts = mapOf("bench" to SetStart(Weight.kg(60.0), 5)),
         gym = Gym(
             bar = Weight.kg(20.0),
@@ -87,6 +88,22 @@ class WireFormatTest {
     @Test
     fun workoutSurvivesTheTrip() {
         assertEquals(workout, decodeWorkout(encodeWorkout(workout)))
+    }
+
+    @Test
+    fun logSurvivesARestart() {
+        val running = workout.copy(endedAt = null)
+        val log = WatchLog(plan, running, Instant.parse("2026-01-05T17:12:30Z"), workout, listOf(workout))
+
+        assertEquals(log, decodeLog(encodeLog(log)))
+        assertEquals(WatchLog(), decodeLog(encodeLog(WatchLog())))
+    }
+
+    @Test
+    fun unfinishedWorkoutIsIgnored() {
+        val finished = "\"endedAt\":${workout.endedAt?.toEpochMilli()}"
+
+        assertNull(decodeWorkout(changed(finished, "\"endedAt\":null")))
     }
 
     @Test

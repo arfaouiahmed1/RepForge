@@ -5,8 +5,7 @@ import androidx.glance.appwidget.updateAll
 import com.repforge.core.data.Repositories
 import com.repforge.core.health.HealthLink
 import com.repforge.core.model.Workout
-import com.repforge.core.training.daysDoneOn
-import com.repforge.core.training.nextDay
+import com.repforge.core.training.lastTrained
 import com.repforge.core.training.suggestNext
 import com.repforge.core.watchlink.SetStart
 import com.repforge.core.watchlink.WatchPlan
@@ -15,7 +14,6 @@ import com.repforge.core.watchlink.WorkoutInboxService
 import com.repforge.feature.widget.TodayWidget
 import java.time.Duration
 import java.time.Instant
-import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.FlowPreview
@@ -54,7 +52,6 @@ internal class OutsideSync(
             repositories.gym.gym,
             repositories.settings.settings,
         ) { days, history, gym, settings ->
-            val today = LocalDate.now()
             val planned = days.flatMap { it.exercises }.distinctBy { it.exercise.id }
             val starts = planned.mapNotNull { plan ->
                 val sessions = history.flatMap { it.lifts }.filter { it.exercise.id == plan.exercise.id }
@@ -70,7 +67,7 @@ internal class OutsideSync(
             }
             WatchPlan(
                 days = days,
-                nextDayId = nextDay(days, today, history.daysDoneOn(today, ZoneId.systemDefault()))?.id,
+                trained = history.lastTrained(ZoneId.systemDefault()),
                 starts = starts.toMap(),
                 gym = gym,
                 unit = settings.unit,

@@ -24,6 +24,8 @@ import com.repforge.core.model.WorkoutSet
 import com.repforge.core.sound.GymFeedback
 import com.repforge.core.sound.GymSound
 import com.repforge.core.sound.RestAlert
+import com.repforge.core.training.currentLift
+import com.repforge.core.training.newestSet
 import com.repforge.core.training.nextLoadable
 import com.repforge.core.training.previousLoadable
 import com.repforge.core.training.tonnage

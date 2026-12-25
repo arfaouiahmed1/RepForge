@@ -12,6 +12,14 @@ fun nextLoadable(from: Weight, kind: EquipmentKind, gym: Gym): Weight? =
 fun previousLoadable(from: Weight, kind: EquipmentKind, gym: Gym): Weight? =
     heaviestLoadable(from.grams - LOAD_TOLERANCE_GRAMS - 1, kind, gym)
 
+/** What to load the first time, before there is anything to go by. */
+fun startingWeight(kind: EquipmentKind, gym: Gym): Weight = when (kind) {
+    EquipmentKind.Barbell -> gym.bar
+    EquipmentKind.Dumbbell -> gym.dumbbells.minOrNull() ?: Weight.Zero
+    EquipmentKind.Stack -> gym.stackStep
+    EquipmentKind.BodyWeight -> Weight.Zero
+}
+
 internal fun lightestLoadable(atLeast: Int, kind: EquipmentKind, gym: Gym): Weight? =
     loadableWeights(kind, gym, searchUpTo = atLeast + gym.largestPlateGrams() * 2)
         .filter { it.grams >= atLeast }
