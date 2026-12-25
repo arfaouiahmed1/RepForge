@@ -6,6 +6,9 @@ set -euo pipefail
 package=com.repforge.app.debug
 mkdir -p screenshots
 adb install -r app/build/outputs/apk/debug/*.apk
+# The emulator's own apps sometimes freeze at boot, and their dialog would cover ours. Our crashes
+# and freezes are read from the log at the end.
+adb shell settings put global hide_error_dialogs 1
 
 shot() { sleep 2 && adb exec-out screencap -p >"screenshots/$theme-$1.png"; }
 
@@ -15,7 +18,7 @@ tap() {
   for _ in 1 2 3 4 5; do
     adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
     bounds=$(adb shell cat /sdcard/ui.xml | tr '>' '\n' | grep -E "(text|content-desc)=\"$1\"" |
-      sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p' | head -1)
+      sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p' | head -1) || true
     if [[ -n $bounds ]]; then
       read -r left top right bottom <<<"$bounds"
       adb shell input tap $(((left + right) / 2)) $(((top + bottom) / 2))
@@ -50,9 +53,18 @@ for theme in light dark; do
   shot 7-rest
   tap "Skip rest"
   shot 8-load-second
+  tap "Skip or finish"
+  shot 9-skip-or-finish
+  tap "Finish workout"
+  shot 10-summary
+  tap "Save workout"
+  shot 11-today-after
 done
 
 if adb logcat -d -b crash | grep -q "$package"; then
   adb logcat -d -b crash
+  exit 1
+fi
+if adb logcat -d -b events | grep am_anr | grep "$package"; then
   exit 1
 fi
