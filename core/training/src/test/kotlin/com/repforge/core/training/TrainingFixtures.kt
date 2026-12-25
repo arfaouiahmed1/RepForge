@@ -40,45 +40,42 @@ internal fun gym(
     stackAddOn = kg(2.5),
 )
 
-internal fun set(weight: Double, reps: Int, repsLeft: Int? = null, type: SetType = SetType.Working) =
-    WorkoutSet(
-        id = "set",
-        type = type,
-        weight = kg(weight),
-        reps = reps,
-        repsLeft = repsLeft,
-        completedAt = Instant.EPOCH,
-    )
+internal fun set(weight: Double, reps: Int, repsLeft: Int? = null, type: SetType = SetType.Working) = WorkoutSet(
+    id = "set",
+    type = type,
+    weight = kg(weight),
+    reps = reps,
+    repsLeft = repsLeft,
+    completedAt = Instant.EPOCH,
+)
 
-internal fun lift(vararg sets: WorkoutSet, kind: EquipmentKind = EquipmentKind.Barbell) =
-    WorkoutLift(
-        id = "lift",
-        exercise =
-            Exercise(
-                id = "bench",
-                name = "Bench press",
-                kind = kind,
-                muscle = Muscle.Chest,
-                helpers = setOf(Muscle.Triceps),
-                restSeconds = 120,
-                cues = emptyList(),
-            ),
-        plannedSets = 3,
-        reps = 5..8,
-        targetRepsLeft = 2,
-        restSeconds = 120,
-        note = "",
-        sets = sets.toList(),
-    )
+internal fun lift(vararg sets: WorkoutSet, kind: EquipmentKind = EquipmentKind.Barbell) = WorkoutLift(
+    id = "lift",
+    exercise =
+        Exercise(
+            id = "bench",
+            name = "Bench press",
+            kind = kind,
+            muscle = Muscle.Chest,
+            helpers = setOf(Muscle.Triceps),
+            restSeconds = 120,
+            cues = emptyList(),
+        ),
+    plannedSets = 3,
+    reps = 5..8,
+    targetRepsLeft = 2,
+    restSeconds = 120,
+    note = "",
+    sets = sets.toList(),
+)
 
-internal fun workout(vararg lifts: WorkoutLift, bodyWeight: Weight? = null) =
-    Workout(
-        id = "workout",
-        name = "Push",
-        planDayId = null,
-        startedAt = Instant.EPOCH,
-        endedAt = null,
-        bodyWeight = bodyWeight,
-        note = "",
-        lifts = lifts.toList(),
-    )
+internal fun workout(vararg lifts: WorkoutLift, bodyWeight: Weight? = null) = Workout(
+    id = "workout",
+    name = "Push",
+    planDayId = null,
+    startedAt = Instant.EPOCH,
+    endedAt = null,
+    bodyWeight = bodyWeight,
+    note = "",
+    lifts = lifts.toList(),
+)

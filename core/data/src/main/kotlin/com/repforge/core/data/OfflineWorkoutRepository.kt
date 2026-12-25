@@ -21,10 +21,8 @@ import kotlinx.coroutines.flow.Flow
 private val WORKOUT_TABLES =
     arrayOf("workout", "workout_exercise", "workout_set", "exercise", "exercise_muscle")
 
-internal class OfflineWorkoutRepository(
-    private val database: UserDatabase,
-    private val clock: Clock,
-) : WorkoutRepository {
+internal class OfflineWorkoutRepository(private val database: UserDatabase, private val clock: Clock) :
+    WorkoutRepository {
     private val dao = database.workoutDao()
 
     override val active: Flow<Workout?> = database.observe(*WORKOUT_TABLES) { loadActive() }

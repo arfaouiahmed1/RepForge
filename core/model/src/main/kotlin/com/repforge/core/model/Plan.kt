@@ -2,12 +2,7 @@ package com.repforge.core.model
 
 import java.time.DayOfWeek
 
-data class PlanDay(
-    val id: String,
-    val name: String,
-    val weekday: DayOfWeek?,
-    val exercises: List<PlannedExercise>,
-)
+data class PlanDay(val id: String, val name: String, val weekday: DayOfWeek?, val exercises: List<PlannedExercise>)
 
 data class PlannedExercise(
     val id: String,

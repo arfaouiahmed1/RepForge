@@ -132,7 +132,7 @@ class TodayViewModel(
             sets = planned.sets,
             reps = planned.reps,
             weight = weight,
-            perSide = if (weight == null || exercise.kind != EquipmentKind.Barbell) emptyList() else plates(weight, gym),
+            perSide = weight?.takeIf { exercise.kind == EquipmentKind.Barbell }?.let { plates(it, gym) }.orEmpty(),
         )
     }
 

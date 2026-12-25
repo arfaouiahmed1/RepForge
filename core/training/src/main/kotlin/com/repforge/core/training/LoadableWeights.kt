@@ -23,21 +23,20 @@ internal fun heaviestLoadable(atMost: Int, kind: EquipmentKind, gym: Gym): Weigh
         .maxOrNull()
 
 /** Loads of this kind. Plate combinations are only searched up to [searchUpTo] grams. */
-private fun loadableWeights(kind: EquipmentKind, gym: Gym, searchUpTo: Int): List<Weight> =
-    when (kind) {
-        EquipmentKind.Barbell -> {
-            val perSide = maxOf(0, (searchUpTo - gym.bar.grams) / 2)
-            plateSums(gym.plates, copiesPerPair = 1, limit = perSide).keys.map { gym.bar + Weight(it) * 2 }
-        }
-
-        EquipmentKind.Dumbbell -> gym.dumbbells
-
-        EquipmentKind.Stack -> stackWeights(gym)
-
-        // A belt has no sides, so both plates of a pair can hang from it.
-        EquipmentKind.BodyWeight ->
-            plateSums(gym.plates, copiesPerPair = 2, limit = maxOf(0, searchUpTo)).keys.map { Weight(it) }
+private fun loadableWeights(kind: EquipmentKind, gym: Gym, searchUpTo: Int): List<Weight> = when (kind) {
+    EquipmentKind.Barbell -> {
+        val perSide = maxOf(0, (searchUpTo - gym.bar.grams) / 2)
+        plateSums(gym.plates, copiesPerPair = 1, limit = perSide).keys.map { gym.bar + Weight(it) * 2 }
     }
+
+    EquipmentKind.Dumbbell -> gym.dumbbells
+
+    EquipmentKind.Stack -> stackWeights(gym)
+
+    // A belt has no sides, so both plates of a pair can hang from it.
+    EquipmentKind.BodyWeight ->
+        plateSums(gym.plates, copiesPerPair = 2, limit = maxOf(0, searchUpTo)).keys.map { Weight(it) }
+}
 
 private fun stackWeights(gym: Gym): List<Weight> {
     if (gym.stackStep <= Weight.Zero) return emptyList()

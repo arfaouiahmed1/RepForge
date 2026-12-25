@@ -1,5 +1,6 @@
 package com.repforge.feature.today
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -17,7 +18,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialShapes
@@ -51,13 +51,13 @@ import com.repforge.core.designsystem.component.Tile
 import com.repforge.core.designsystem.icon.RepForgeIcons
 import com.repforge.core.designsystem.theme.RepForgeTheme
 import com.repforge.core.equipment.EquipmentThumbnail
+import com.repforge.core.equipment.R as EquipmentR
 import com.repforge.core.equipment.unitName
 import com.repforge.core.model.EquipmentKind
 import com.repforge.core.model.Weight
 import com.repforge.core.model.WeightUnit
 import com.repforge.core.model.format
 import java.time.format.TextStyle
-import com.repforge.core.equipment.R as EquipmentR
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
