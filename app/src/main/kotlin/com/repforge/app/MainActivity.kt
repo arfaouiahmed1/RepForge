@@ -37,7 +37,7 @@ class MainActivity : ComponentActivity() {
             RepForgeTheme(darkTheme = darkTheme) {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     // Nothing to show until the settings say whether this is a first start.
-                    settings?.let { RepForgeNavigation(app.repositories, app.feedback, isOnboarded = it.onboarded) }
+                    settings?.let { RepForgeNavigation(app, isOnboarded = it.onboarded) }
                 }
             }
         }

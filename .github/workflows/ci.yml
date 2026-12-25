@@ -48,11 +48,13 @@ jobs:
             tasks: >-
               :app:lintDebug :wear:lintDebug :core:brand:lintDebug :core:designsystem:lintDebug
               :core:equipment:lintDebug :core:sound:lintDebug :core:database:lintDebug :core:data:lintDebug
-              :feature:session:lintDebug :feature:setup:lintDebug :feature:today:lintDebug
+              :core:food:lintDebug :feature:library:lintDebug :feature:session:lintDebug :feature:settings:lintDebug
+              :feature:setup:lintDebug :feature:stats:lintDebug :feature:today:lintDebug :feature:train:lintDebug
           - name: unit tests
             tasks: >-
               :core:model:test :core:training:test :core:designsystem:testDebugUnitTest
-              :core:sound:testDebugUnitTest :core:data:testDebugUnitTest :feature:session:testDebugUnitTest
+              :core:sound:testDebugUnitTest :core:data:testDebugUnitTest :core:food:testDebugUnitTest
+              :feature:session:testDebugUnitTest
               :feature:setup:testDebugUnitTest :feature:today:testDebugUnitTest
           - name: debug builds
             tasks: :app:assembleDebug :wear:assembleDebug

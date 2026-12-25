@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
+import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
@@ -12,66 +13,185 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.repforge.core.data.Repositories
-import com.repforge.core.sound.GymFeedback
+import com.repforge.feature.library.ExerciseScreen
+import com.repforge.feature.library.ExerciseViewModel
+import com.repforge.feature.library.LibraryScreen
+import com.repforge.feature.library.LibraryViewModel
 import com.repforge.feature.session.SessionScreen
 import com.repforge.feature.session.SessionViewModel
+import com.repforge.feature.settings.SettingsScreen
+import com.repforge.feature.settings.SettingsViewModel
 import com.repforge.feature.setup.GymScreen
 import com.repforge.feature.setup.GymViewModel
 import com.repforge.feature.setup.WelcomeScreen
+import com.repforge.feature.stats.HistoryScreen
+import com.repforge.feature.stats.HistoryViewModel
+import com.repforge.feature.stats.StatsScreen
+import com.repforge.feature.stats.StatsViewModel
 import com.repforge.feature.today.TodayScreen
 import com.repforge.feature.today.TodayViewModel
+import com.repforge.feature.train.TrainScreen
+import com.repforge.feature.train.TrainViewModel
 import kotlinx.serialization.Serializable
 
 @Serializable
-private data object Welcome : NavKey
+internal data object Welcome : NavKey
 
 @Serializable
-private data object Today : NavKey
+internal data object Today : NavKey
 
 @Serializable
-private data object Session : NavKey
+internal data object Train : NavKey
 
 @Serializable
-private data object YourGym : NavKey
+internal data object Stats : NavKey
+
+@Serializable
+internal data object Session : NavKey
+
+@Serializable
+internal data object YourGym : NavKey
+
+/** With a [dayId] a tap adds the exercise to that day; without one it opens the exercise. */
+@Serializable
+internal data class Library(val dayId: String?) : NavKey
+
+@Serializable
+internal data class ExerciseDetails(val id: String) : NavKey
+
+@Serializable
+internal data object History : NavKey
+
+@Serializable
+internal data object AppSettings : NavKey
 
 /** [isOnboarded] only picks the first screen; later changes to it do not move anyone. */
 @Composable
-internal fun RepForgeNavigation(repositories: Repositories, feedback: GymFeedback, isOnboarded: Boolean) {
+internal fun RepForgeNavigation(app: RepForgeApplication, isOnboarded: Boolean) {
     val backStack = rememberNavBackStack(if (isOnboarded) Today else Welcome)
-    NavDisplay(
-        backStack = backStack,
-        entryDecorators = listOf(
-            rememberSaveableStateHolderNavEntryDecorator(),
-            rememberViewModelStoreNavEntryDecorator(),
-        ),
-        entryProvider = entryProvider {
-            entry<Welcome> { WelcomeScreen(onContinue = { backStack.add(YourGym) }) }
-            entry<YourGym> {
-                val viewModel = viewModel<GymViewModel>(factory = GymViewModel.factory(repositories))
-                val state by viewModel.state.collectAsStateWithLifecycle()
-                GymScreen(
-                    state = state,
-                    viewModel = viewModel,
-                    onBack = { backStack.pop() },
-                    onSaved = { if (Today in backStack) backStack.pop() else backStack.replaceWith(Today) },
-                )
-            }
-            entry<Today> {
-                val viewModel = viewModel<TodayViewModel>(factory = TodayViewModel.factory(repositories))
-                val state by viewModel.state.collectAsStateWithLifecycle()
-                TodayScreen(
-                    state = state,
-                    onStart = { viewModel.start { if (Session !in backStack) backStack.add(Session) } },
-                    onOpenGym = { backStack.add(YourGym) },
-                )
-            }
-            entry<Session> {
-                val viewModel = viewModel<SessionViewModel>(factory = SessionViewModel.factory(repositories, feedback))
-                val state by viewModel.state.collectAsStateWithLifecycle()
-                SessionScreen(state = state, actions = viewModel, onLeave = { backStack.pop() })
-            }
-        },
-    )
+    val tab = Tab.entries.find { it.key == backStack.last() }
+    WithTabs(selected = tab, onSelect = { backStack.openTab(it.key) }) { modifier ->
+        NavDisplay(
+            backStack = backStack,
+            modifier = modifier,
+            entryDecorators = listOf(
+                rememberSaveableStateHolderNavEntryDecorator(),
+                rememberViewModelStoreNavEntryDecorator(),
+            ),
+            entryProvider = entryProvider {
+                setupEntries(app, backStack)
+                trainingEntries(app.repositories, backStack)
+                recordEntries(app.repositories, backStack)
+                entry<Session> {
+                    val viewModel = viewModel<SessionViewModel>(
+                        factory = SessionViewModel.factory(app.repositories, app.feedback),
+                    )
+                    val state by viewModel.state.collectAsStateWithLifecycle()
+                    SessionScreen(state = state, actions = viewModel, onLeave = { backStack.pop() })
+                }
+            },
+        )
+    }
+}
+
+private fun EntryProviderScope<NavKey>.setupEntries(app: RepForgeApplication, backStack: NavBackStack<NavKey>) {
+    entry<Welcome> { WelcomeScreen(onContinue = { backStack.open(YourGym) }) }
+    entry<YourGym> {
+        val viewModel = viewModel<GymViewModel>(factory = GymViewModel.factory(app.repositories))
+        val state by viewModel.state.collectAsStateWithLifecycle()
+        GymScreen(
+            state = state,
+            viewModel = viewModel,
+            onBack = { backStack.pop() },
+            onSaved = { if (Today in backStack) backStack.pop() else backStack.replaceWith(Today) },
+        )
+    }
+    entry<AppSettings> {
+        val viewModel = viewModel<SettingsViewModel>(
+            factory = SettingsViewModel.factory(app.repositories, app.food.products, app.feedback),
+        )
+        val state by viewModel.state.collectAsStateWithLifecycle()
+        SettingsScreen(
+            state = state,
+            viewModel = viewModel,
+            appVersion = app.version,
+            onBack = { backStack.pop() },
+            onOpenGym = { backStack.open(YourGym) },
+            onDeleted = { backStack.replaceWith(Welcome) },
+        )
+    }
+}
+
+private fun EntryProviderScope<NavKey>.trainingEntries(repositories: Repositories, backStack: NavBackStack<NavKey>) {
+    entry<Today> {
+        val viewModel = viewModel<TodayViewModel>(factory = TodayViewModel.factory(repositories))
+        val state by viewModel.state.collectAsStateWithLifecycle()
+        TodayScreen(
+            state = state,
+            onStart = { viewModel.start { backStack.open(Session) } },
+            onOpenSettings = { backStack.open(AppSettings) },
+            onOpenExercise = { backStack.open(ExerciseDetails(it)) },
+            onEditPlan = { backStack.openTab(Train) },
+        )
+    }
+    entry<Train> {
+        val viewModel = viewModel<TrainViewModel>(factory = TrainViewModel.factory(repositories))
+        val state by viewModel.state.collectAsStateWithLifecycle()
+        TrainScreen(
+            state = state,
+            viewModel = viewModel,
+            onStarted = { backStack.open(Session) },
+            onAddLift = { backStack.open(Library(it)) },
+            onOpenLibrary = { backStack.open(Library(dayId = null)) },
+            onOpenHistory = { backStack.open(History) },
+            onOpenExercise = { backStack.open(ExerciseDetails(it)) },
+        )
+    }
+    entry<Library> { key ->
+        val viewModel = viewModel<LibraryViewModel>(factory = LibraryViewModel.factory(repositories, key.dayId))
+        val state by viewModel.state.collectAsStateWithLifecycle()
+        LibraryScreen(
+            state = state,
+            viewModel = viewModel,
+            onBack = { backStack.pop() },
+            onOpenExercise = { backStack.open(ExerciseDetails(it)) },
+        )
+    }
+    entry<ExerciseDetails> { key ->
+        val viewModel = viewModel<ExerciseViewModel>(factory = ExerciseViewModel.factory(repositories, key.id))
+        val state by viewModel.state.collectAsStateWithLifecycle()
+        ExerciseScreen(state = state, viewModel = viewModel, onBack = { backStack.pop() })
+    }
+}
+
+private fun EntryProviderScope<NavKey>.recordEntries(repositories: Repositories, backStack: NavBackStack<NavKey>) {
+    entry<Stats> {
+        val viewModel = viewModel<StatsViewModel>(factory = StatsViewModel.factory(repositories))
+        val state by viewModel.state.collectAsStateWithLifecycle()
+        StatsScreen(state = state, viewModel = viewModel, onOpenHistory = { backStack.open(History) })
+    }
+    entry<History> {
+        val viewModel = viewModel<HistoryViewModel>(factory = HistoryViewModel.factory(repositories))
+        val state by viewModel.state.collectAsStateWithLifecycle()
+        HistoryScreen(
+            state = state,
+            viewModel = viewModel,
+            onBack = { backStack.pop() },
+            onOpenExercise = { backStack.open(ExerciseDetails(it)) },
+        )
+    }
+}
+
+/** A double tap must not open the same screen twice. */
+private fun NavBackStack<NavKey>.open(key: NavKey) {
+    if (last() != key) add(key)
+}
+
+/** Today stays underneath, so back from another tab leads there and then out of the app. */
+private fun NavBackStack<NavKey>.openTab(key: NavKey) {
+    if (last() == key) return
+    while (size > 1) removeAt(lastIndex)
+    if (key != Today) add(key)
 }
 
 /** Never removes the last screen: a double tap on back must not leave an empty stack. */

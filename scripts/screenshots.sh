@@ -22,18 +22,27 @@ check_log() {
 trap check_log EXIT
 
 adb install -r app/build/outputs/apk/debug/*.apk
-# The emulator's own apps sometimes freeze at boot, and their dialog would cover ours. Our crashes
-# and freezes are read from the log at the end.
-adb shell settings put global hide_error_dialogs 1
 
 shot() { sleep 2 && adb exec-out screencap -p >"screenshots/$theme-$1.png"; }
 
+# The emulator's own apps sometimes freeze at boot and their dialog covers ours. Our own freezes are
+# read from the log at the end.
+dismiss_frozen_app() {
+  if grep -q "isn&apos;t responding\|isn't responding" <<<"$1"; then
+    adb shell am force-stop com.android.launcher3
+    adb shell input keyevent KEYCODE_BACK
+    adb shell am start -W -n "$package/com.repforge.app.MainActivity" >/dev/null
+  fi
+}
+
 # Taps the middle of the first element whose text or description matches the pattern.
 tap() {
-  local bounds
-  for _ in 1 2 3 4 5; do
+  local bounds screen
+  for _ in 1 2 3 4 5 6 7 8; do
     adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
-    bounds=$(adb shell cat /sdcard/ui.xml | tr '>' '\n' | grep -E "(text|content-desc)=\"$1\"" |
+    screen=$(adb shell cat /sdcard/ui.xml)
+    dismiss_frozen_app "$screen"
+    bounds=$(tr '>' '\n' <<<"$screen" | grep -E "(text|content-desc)=\"$1\"" |
       sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p' | head -1) || true
     if [[ -n $bounds ]]; then
       read -r left top right bottom <<<"$bounds"
@@ -51,6 +60,7 @@ adb shell cmd uimode night "$([[ $theme == dark ]] && echo yes || echo no)"
 adb shell pm clear "$package" >/dev/null
 adb shell am start -W -n "$package/com.repforge.app.MainActivity" >/dev/null
 sleep 4
+dismiss_frozen_app "$(adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml)"
 shot 1-welcome
 tap "Set up my gym"
 shot 2-gym
