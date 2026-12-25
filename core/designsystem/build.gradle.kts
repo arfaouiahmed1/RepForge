@@ -28,8 +28,6 @@ dependencies {
     api(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.tooling.preview)
-    implementation(libs.material.symbols.rounded)
-    implementation(libs.material.symbols.rounded.filled)
     debugImplementation(libs.androidx.compose.ui.tooling)
 
     testImplementation(libs.junit)

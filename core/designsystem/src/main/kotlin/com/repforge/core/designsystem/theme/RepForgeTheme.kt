@@ -1,46 +1,36 @@
 package com.repforge.core.designsystem.theme
 
-import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MotionScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
+import androidx.compose.material3.Shapes
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
-import com.repforge.core.designsystem.token.FitnessVisualTokens
-import com.repforge.core.designsystem.token.RepForgeTypography
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.unit.dp
 
-/**
- * Wires [FitnessVisualTokens] into MaterialExpressiveTheme: every md.sys color role for light and
- * dark, the type scale and the corner scale. Material components move with the expressive motion
- * scheme, and RepForge's own animations read their specs from that scheme too.
- *
- * Dynamic color (Android 12+) is off by default: RepForge leads with its ember, forge and paper
- * palette.
- */
+private val RepForgeMaterialShapes = Shapes(
+    extraSmall = RoundedCornerShape(6.dp),
+    small = RoundedCornerShape(8.dp),
+    medium = RoundedCornerShape(14.dp),
+    large = RoundedCornerShape(28.dp),
+    extraLarge = RoundedCornerShape(36.dp),
+)
+
 @Composable
-fun RepForgeTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
-    dynamicColor: Boolean = false,
-    content: @Composable () -> Unit,
-) {
-    val colorScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            val context = LocalContext.current
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        }
-
-        darkTheme -> FitnessVisualTokens.fitnessDarkColorScheme()
-
-        else -> FitnessVisualTokens.fitnessLightColorScheme()
+fun RepForgeTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
+    CompositionLocalProvider(LocalRepForgeColors provides if (darkTheme) DarkExtras else LightExtras) {
+        MaterialExpressiveTheme(
+            colorScheme = if (darkTheme) darkScheme() else lightScheme(),
+            motionScheme = MotionScheme.expressive(),
+            typography = RepForgeTypography,
+            shapes = RepForgeMaterialShapes,
+            content = content,
+        )
     }
+}
 
-    MaterialExpressiveTheme(
-        colorScheme = colorScheme,
-        motionScheme = MotionScheme.expressive(),
-        typography = RepForgeTypography,
-        shapes = FitnessVisualTokens.materialShapes,
-        content = content,
-    )
+object RepForgeTheme {
+    val colors: RepForgeColors
+        @Composable get() = LocalRepForgeColors.current
 }
