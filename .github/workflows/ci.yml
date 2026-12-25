@@ -35,9 +35,27 @@ jobs:
         run: scripts/check-commit-msg.sh --range "$BASE..$HEAD"
 
   android:
-    name: Android (format, lint, tests, builds)
+    name: Android (${{ matrix.name }})
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: format
+            tasks: spotlessCheck
+          - name: lint
+            tasks: >-
+              :app:lintDebug :wear:lintDebug :core:brand:lintDebug :core:designsystem:lintDebug
+              :core:equipment:lintDebug :core:sound:lintDebug :core:database:lintDebug :core:data:lintDebug
+          - name: unit tests
+            tasks: >-
+              :core:model:test :core:training:test :core:designsystem:testDebugUnitTest
+              :core:sound:testDebugUnitTest :core:data:testDebugUnitTest
+          - name: debug builds
+            tasks: :app:assembleDebug :wear:assembleDebug
+          - name: release builds, R8, unsigned
+            tasks: :app:assembleRelease :wear:assembleRelease
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
@@ -45,20 +63,16 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
-      - name: Format
-        run: ./gradlew spotlessCheck
-      - name: Lint
-        if: ${{ !cancelled() }}
-        run: ./gradlew --continue :app:lintDebug :wear:lintDebug :core:designsystem:lintDebug :core:brand:lintDebug :core:database:lintDebug :core:data:lintDebug :core:sound:lintDebug
-      - name: Unit tests
-        if: ${{ !cancelled() }}
-        run: >-
-          ./gradlew --continue :core:model:test :core:training:test :core:designsystem:testDebugUnitTest
-          :core:database:testDebugUnitTest :core:data:testDebugUnitTest :core:sound:testDebugUnitTest
-      - name: Build debug and release (R8, unsigned)
-        if: ${{ !cancelled() }}
-        run: ./gradlew --continue :app:assembleDebug :app:assembleRelease :wear:assembleDebug :wear:assembleRelease
+        with:
+          cache-read-only: ${{ github.event_name == 'pull_request' }}
+      - name: Run Gradle
+        env:
+          TASKS: ${{ matrix.tasks }}
+        run: |
+          read -ra tasks <<<"$TASKS"
+          ./gradlew --continue "${tasks[@]}"
       - name: Upload the debug apps
+        if: matrix.name == 'debug builds'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: debug-apks
@@ -67,8 +81,16 @@ jobs:
             wear/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
+      - name: Upload the database schema
+        if: matrix.name == 'debug builds'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: room-schemas
+          path: core/database/schemas
+          if-no-files-found: warn
+          retention-days: 14
       - name: Upload lint reports
-        if: failure()
+        if: failure() && matrix.name == 'lint'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: lint-reports
