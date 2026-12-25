@@ -29,4 +29,6 @@ data class Exercise(
     val helpers: Set<Muscle>,
     val restSeconds: Int,
     val cues: List<String>,
+    /** Made by the lifter, so it can be edited and deleted. */
+    val isOwn: Boolean = false,
 )
