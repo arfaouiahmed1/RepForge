@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="welcome_name" translatable="false">RepForge</string>
+    <string name="welcome_text">Load the bar, lift, rest, repeat.\nYour log stays on this phone.</string>
+    <string name="set_up_gym">Set up my gym</string>
+    <string name="back">Back</string>
+    <string name="gym_title">Your gym</string>
+    <string name="gym_text">RepForge only asks for weights you can really load.</string>
+    <string name="units">Units</string>
+    <string name="units_hint">Changing the unit resets the equipment below.</string>
+    <string name="kilograms">Kilograms</string>
+    <string name="pounds">Pounds</string>
+    <string name="bar">Bar</string>
+    <string name="plates">Plates</string>
+    <string name="no_plates">None</string>
+    <string name="fewer_plates">One pair of %1$s plates less</string>
+    <string name="more_plates">One pair of %1$s plates more</string>
+    <string name="dumbbells_and_cables">Dumbbells and cables</string>
+    <string name="heaviest_dumbbell">Heaviest dumbbell</string>
+    <string name="lighter_dumbbell">Lighter dumbbell</string>
+    <string name="heavier_dumbbell">Heavier dumbbell</string>
+    <string name="cable_stack">Cable stack</string>
+    <string name="lighter_stack">Smaller stack</string>
+    <string name="heavier_stack">Larger stack</string>
+    <string name="in_steps">In steps of %1$s</string>
+    <string name="add_on">%1$s add-on</string>
+    <string name="add_on_hint">The small weight on top of the stack</string>
+    <string name="body_weight">Body weight</string>
+    <string name="body_weight_label">Body weight, optional</string>
+    <string name="body_weight_hint">Needed to estimate your pull-up strength.</string>
+    <string name="body_weight_wrong">Type a number, such as 78.4</string>
+    <string name="save_gym">Save my gym</string>
+    <string name="weight_with_unit">%1$s %2$s</string>
+    <plurals name="pairs">
+        <item quantity="one">%1$d pair</item>
+        <item quantity="other">%1$d pairs</item>
+    </plurals>
+</resources>
