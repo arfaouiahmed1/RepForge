@@ -1,0 +1,24 @@
+package com.repforge.feature.session
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import com.repforge.core.equipment.unitName
+import com.repforge.core.model.EquipmentKind
+import com.repforge.core.model.WeightUnit
+import com.repforge.core.model.format
+
+/** "80 kg × 8" */
+@Composable
+internal fun PastSet.text(unit: WeightUnit): String =
+    stringResource(R.string.weight_times_reps, weight.format(unit), unitName(unit), reps)
+
+/** "kg", "kg each" for a pair of dumbbells, or "kg added" on a belt. */
+@Composable
+internal fun weightUnitText(kind: EquipmentKind, unit: WeightUnit): String {
+    val name = unitName(unit)
+    return when (kind) {
+        EquipmentKind.Barbell, EquipmentKind.Stack -> name
+        EquipmentKind.Dumbbell -> stringResource(R.string.unit_each, name)
+        EquipmentKind.BodyWeight -> stringResource(R.string.unit_added, name)
+    }
+}

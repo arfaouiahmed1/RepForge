@@ -1,0 +1,205 @@
+package com.repforge.feature.session
+
+import android.text.format.DateUtils
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.repforge.core.designsystem.component.ActionButton
+import com.repforge.core.designsystem.component.BigNumber
+import com.repforge.core.designsystem.component.ChoiceRow
+import com.repforge.core.designsystem.component.ScreenPadding
+import com.repforge.core.designsystem.theme.RepForgeTheme
+import com.repforge.core.equipment.unitName
+import com.repforge.core.model.format
+import java.time.Duration
+import java.time.Instant
+import kotlin.math.PI
+import kotlin.math.sin
+import kotlinx.coroutines.delay
+
+private const val REST_STEP_SECONDS = 15
+private const val MOST_REPS_LEFT = 4
+private const val TICK_MILLIS = 200L
+private const val WAVE_MILLIS = 4000
+
+/** The blue drains down the screen as the rest runs out. */
+@Composable
+internal fun RestingContent(state: SessionUiState.Resting, actions: SessionActions) {
+    val colors = RepForgeTheme.colors
+    val remaining = remainingMillis(state.endsAt, onOver = { actions.endRest(byClock = true) })
+    val level by animateFloatAsState(
+        targetValue = (remaining.toFloat() / state.total.toMillis().coerceAtLeast(1)).coerceIn(0f, 1f),
+        animationSpec = tween(TICK_MILLIS.toInt(), easing = LinearEasing),
+        label = "level",
+    )
+    val phase by rememberInfiniteTransition(label = "wave").animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(WAVE_MILLIS, easing = LinearEasing), RepeatMode.Restart),
+        label = "phase",
+    )
+    // Rounded up, so the clock shows 0:01 until the last second is really over.
+    val seconds = (remaining + DateUtils.SECOND_IN_MILLIS - 1) / DateUtils.SECOND_IN_MILLIS
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(colors.rest)
+            .drawBehind { drawWater(level, phase, colors.restFill) }
+            .safeDrawingPadding()
+            .padding(horizontal = ScreenPadding, vertical = 12.dp),
+    ) {
+        Header(
+            start = stringResource(R.string.rest),
+            end = stringResource(R.string.rest_of, DateUtils.formatElapsedTime(state.total.seconds).trimClock()),
+            color = colors.onRest,
+        )
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth(),
+            contentAlignment = Alignment.Center,
+        ) {
+            BigNumber(
+                text = DateUtils.formatElapsedTime(seconds).trimClock(),
+                maxSize = 230.sp,
+                modifier = Modifier.fillMaxWidth(),
+                color = colors.onRest,
+                textAlign = TextAlign.Center,
+            )
+        }
+        Text(text = nextText(state), color = colors.onRest, style = MaterialTheme.typography.headlineSmall)
+        Text(
+            text = stringResource(R.string.reps_you_had_left),
+            modifier = Modifier.padding(top = 14.dp, bottom = 8.dp),
+            color = colors.onRest,
+            style = MaterialTheme.typography.titleSmall,
+        )
+        ChoiceRow(
+            options = (0..MOST_REPS_LEFT).toList(),
+            selected = state.repsLeft,
+            onSelect = actions::setRepsLeft,
+            label = { if (it == MOST_REPS_LEFT) stringResource(R.string.reps_or_more, it) else it.toString() },
+            containerColor = colors.restControl,
+            contentColor = colors.onRest,
+            selectedContainerColor = colors.onRest,
+            selectedContentColor = Color.White,
+        )
+        RestControls(actions)
+    }
+}
+
+@Composable
+private fun RestControls(actions: SessionActions) {
+    val colors = RepForgeTheme.colors
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 18.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        ActionButton(
+            text = stringResource(R.string.rest_less, REST_STEP_SECONDS),
+            onClick = { actions.adjustRest(-REST_STEP_SECONDS) },
+            modifier = Modifier.weight(1f),
+            containerColor = colors.onRest,
+            contentColor = colors.rest,
+        )
+        ActionButton(
+            text = stringResource(R.string.skip_rest),
+            onClick = { actions.endRest(byClock = false) },
+            modifier = Modifier.weight(1.6f),
+            containerColor = Color.White,
+            contentColor = colors.onRest,
+        )
+        ActionButton(
+            text = stringResource(R.string.rest_more, REST_STEP_SECONDS),
+            onClick = { actions.adjustRest(REST_STEP_SECONDS) },
+            modifier = Modifier.weight(1f),
+            containerColor = colors.onRest,
+            contentColor = colors.rest,
+        )
+    }
+}
+
+@Composable
+private fun remainingMillis(endsAt: Instant, onOver: () -> Unit): Long {
+    val currentOnOver by rememberUpdatedState(onOver)
+    var remaining by remember(endsAt) { mutableLongStateOf(millisUntil(endsAt)) }
+    LaunchedEffect(endsAt) {
+        while (remaining > 0) {
+            delay(TICK_MILLIS)
+            remaining = millisUntil(endsAt)
+        }
+        currentOnOver()
+    }
+    return remaining
+}
+
+private fun millisUntil(end: Instant): Long = Duration.between(Instant.now(), end).toMillis().coerceAtLeast(0)
+
+/** formatElapsedTime pads minutes, "01:48"; the big clock reads better as "1:48". */
+private fun String.trimClock(): String = if (length == 5 && first() == '0') drop(1) else this
+
+private fun DrawScope.drawWater(level: Float, phase: Float, color: Color) {
+    if (level <= 0f) return
+    val crest = 9.dp.toPx()
+    val length = 120.dp.toPx()
+    val top = size.height * (1 - level)
+    val step = 6.dp.toPx()
+    val water = Path().apply {
+        moveTo(0f, size.height)
+        var x = 0f
+        while (x <= size.width + step) {
+            lineTo(x, top + crest * sin((x / length + phase) * 2 * PI).toFloat())
+            x += step
+        }
+        lineTo(size.width, size.height)
+        close()
+    }
+    drawPath(water, color)
+}
+
+@Composable
+private fun nextText(state: SessionUiState.Resting): String {
+    val next = state.next
+    val reps = pluralStringResource(R.plurals.reps, next.reps, next.reps)
+    val load = stringResource(R.string.load_for_reps, next.weight.format(state.unit), unitName(state.unit), reps)
+    return if (next.exerciseName == null) {
+        stringResource(R.string.next_set, load)
+    } else {
+        stringResource(R.string.next_lift, next.exerciseName, load)
+    }
+}

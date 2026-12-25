@@ -1,0 +1,137 @@
+package com.repforge.feature.session
+
+import com.repforge.core.model.EquipmentKind
+import com.repforge.core.model.Exercise
+import com.repforge.core.model.Gym
+import com.repforge.core.model.Weight
+import com.repforge.core.model.WeightUnit
+import com.repforge.core.training.SuggestionReason
+import java.time.Duration
+import java.time.Instant
+
+sealed interface SessionUiState {
+    data object Loading : SessionUiState
+
+    /** Setting up the next set. */
+    data class Load(
+        val exercise: Exercise,
+        val weight: Weight,
+        val reps: Int,
+        /** Plates on one side, inside out. Empty for anything but a barbell. */
+        val perSide: List<Weight>,
+        /** The nearest loadable weights, lightest first, without [weight] itself. */
+        val lighter: List<Weight>,
+        val heavier: List<Weight>,
+        val setsDone: Int,
+        val setsPlanned: Int,
+        val lastTime: PastSet?,
+        val reason: SuggestionReason?,
+        val note: String,
+        /** What the exercise can be swapped for. Empty once a set is logged. */
+        val swapOptions: List<Exercise>,
+        val nextExercise: String?,
+        val gym: Gym,
+        val unit: WeightUnit,
+        val soundOn: Boolean,
+        val keepScreenOn: Boolean,
+    ) : SessionUiState {
+        val isDone: Boolean get() = setsDone >= setsPlanned
+    }
+
+    /** The set is under way. */
+    data class Lifting(
+        val exerciseName: String,
+        val kind: EquipmentKind,
+        val weight: Weight,
+        val reps: Int,
+        val setNumber: Int,
+        val setsPlanned: Int,
+        val unit: WeightUnit,
+        val keepScreenOn: Boolean,
+    ) : SessionUiState
+
+    data class Resting(
+        val endsAt: Instant,
+        val total: Duration,
+        val next: UpNext,
+        /** What the lifter said about the set just done, or null. */
+        val repsLeft: Int?,
+        val unit: WeightUnit,
+        val keepScreenOn: Boolean,
+    ) : SessionUiState
+
+    data class NewBest(
+        val exerciseName: String,
+        val estimatedMax: Weight,
+        val previousMax: Weight,
+        val weight: Weight,
+        val reps: Int,
+        val unit: WeightUnit,
+    ) : SessionUiState
+
+    data class Summary(
+        val workoutName: String,
+        val duration: Duration,
+        val tonnage: Weight,
+        val setCount: Int,
+        val lifts: List<SummaryLift>,
+        val unit: WeightUnit,
+    ) : SessionUiState
+
+    /** Saved, discarded, or there was nothing in progress. The screen can be left. */
+    data object Closed : SessionUiState
+}
+
+data class PastSet(val weight: Weight, val reps: Int)
+
+/** [exerciseName] is null when the next set is of the same exercise. */
+data class UpNext(val exerciseName: String?, val weight: Weight, val reps: Int)
+
+data class SummaryLift(val id: String, val name: String, val sets: List<PastSet>)
+
+interface SessionActions {
+    fun addPlate(plate: Weight)
+
+    fun removePlate(index: Int)
+
+    /** Moves to a weight from lighter or heavier. */
+    fun setWeight(weight: Weight)
+
+    /** Moves the pin of a stack; the add-on stays as it is. */
+    fun movePin(plates: Weight)
+
+    fun toggleAddOn()
+
+    fun setReps(reps: Int)
+
+    fun toggleSound()
+
+    fun saveNote(note: String)
+
+    fun swapExercise(exercise: Exercise)
+
+    fun startSet()
+
+    /** Returns from the set to loading, without logging anything. */
+    fun changeWeight()
+
+    fun completeSet()
+
+    fun setRepsLeft(repsLeft: Int)
+
+    fun adjustRest(seconds: Int)
+
+    /** Rest ended, by the clock or by the lifter. [byClock] plays the end-of-rest sound. */
+    fun endRest(byClock: Boolean)
+
+    fun dismissNewBest()
+
+    fun nextExercise()
+
+    /** Goes to the summary, whatever is left of the plan. */
+    fun reviewWorkout()
+
+    fun saveWorkout(note: String)
+
+    fun discardWorkout()
+}
