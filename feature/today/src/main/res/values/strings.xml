@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="start">Start</string>
+    <string name="resume">Resume</string>
+    <string name="today">Today</string>
+    <string name="next_on">Next, on %1$s</string>
+    <string name="next_up">Next up</string>
+    <string name="in_progress">Workout in progress</string>
+    <string name="open_gym">Your gym</string>
+    <string name="lifts">Lifts</string>
+    <string name="no_plan">Your plan has no lifts yet.</string>
+    <string name="nothing_this_week">No workouts yet this week</string>
+    <string name="lifted_this_week">%1$s lifted this week</string>
+    <string name="weight">%1$s %2$s</string>
+    <string name="weight_each">%1$s %2$s each</string>
+    <string name="weight_added">%1$s %2$s added</string>
+    <string name="weight_and_plan">%1$s, %2$s</string>
+    <plurals name="sets_of_reps">
+        <item quantity="one">%1$d set of %2$d to %3$d</item>
+        <item quantity="other">%1$d sets of %2$d to %3$d</item>
+    </plurals>
+</resources>
