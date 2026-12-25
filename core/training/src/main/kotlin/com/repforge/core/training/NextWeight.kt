@@ -51,7 +51,7 @@ fun suggestNext(
 
     val reachedTop =
         latest.size >= plannedSets &&
-            latest.all { it.reps >= reps.last && (it.repsLeft == null || it.repsLeft >= targetRepsLeft) }
+            latest.all { it.reps >= reps.last && (it.repsLeft ?: targetRepsLeft) >= targetRepsLeft }
     if (reachedTop) {
         val heavier = nextLoadable(weight, kind, gym)
         return if (heavier != null) {

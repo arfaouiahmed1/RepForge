@@ -57,8 +57,7 @@ internal class Haptics(context: Context) {
 
                 GymSound.RestOver -> listOf(Knock(click, 1f), Knock(click, 1f, 150), Knock(click, 1f, 150))
             }
-        val primitives = IntArray(knocks.size) { knocks[it].primitive }
-        if (!target.areAllPrimitivesSupported(*primitives)) return null
+        if (!knocks.all { target.areAllPrimitivesSupported(it.primitive) }) return null
         val composition = VibrationEffect.startComposition()
         knocks.forEach { composition.addPrimitive(it.primitive, it.scale, it.delayMs) }
         return composition.compose()
