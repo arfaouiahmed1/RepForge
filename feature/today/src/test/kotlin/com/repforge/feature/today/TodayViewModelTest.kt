@@ -301,7 +301,8 @@ class TodayViewModelTest {
         plan.days.value = listOf(planDay("pull", "Pull", DayOfWeek.WEDNESDAY, planned(CURL)))
         val past = Instant.parse("2026-03-11T10:00:00Z")
         val sets = List(3) { workingSet("set-$it", 12.0, 8, at = past) }.toTypedArray()
-        workouts.history.value = listOf(workout("last", "Pull", "pull", past, lifts = arrayOf(workoutLift(CURL, *sets))))
+        workouts.history.value =
+            listOf(workout("last", "Pull", "pull", past, lifts = arrayOf(workoutLift(CURL, *sets))))
         settings.update { it.copy(suggestWeights = false) }
 
         val curl = open().ready().lifts.single()

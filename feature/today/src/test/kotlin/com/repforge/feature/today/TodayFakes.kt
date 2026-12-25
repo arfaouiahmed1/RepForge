@@ -80,21 +80,17 @@ internal fun workingSet(
     type: SetType = SetType.Working,
 ) = WorkoutSet(id, type, Weight.kg(kilograms), reps, repsLeft, at)
 
-internal fun workoutLift(
-    exercise: Exercise,
-    vararg sets: WorkoutSet,
-    plannedSets: Int = 3,
-    reps: IntRange = 5..8,
-) = WorkoutLift(
-    id = "lift-${exercise.id}",
-    exercise = exercise,
-    plannedSets = plannedSets,
-    reps = reps,
-    targetRepsLeft = 2,
-    restSeconds = exercise.restSeconds,
-    note = "",
-    sets = sets.toList(),
-)
+internal fun workoutLift(exercise: Exercise, vararg sets: WorkoutSet, plannedSets: Int = 3, reps: IntRange = 5..8) =
+    WorkoutLift(
+        id = "lift-${exercise.id}",
+        exercise = exercise,
+        plannedSets = plannedSets,
+        reps = reps,
+        targetRepsLeft = 2,
+        restSeconds = exercise.restSeconds,
+        note = "",
+        sets = sets.toList(),
+    )
 
 internal fun workout(
     id: String,
