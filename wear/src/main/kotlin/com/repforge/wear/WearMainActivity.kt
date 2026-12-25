@@ -1,36 +1,54 @@
 package com.repforge.wear
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
-import androidx.wear.compose.material3.AppScaffold
-import androidx.wear.compose.material3.MaterialTheme
-import androidx.wear.compose.material3.ScreenScaffold
-import androidx.wear.compose.material3.Text
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.viewModels
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.wear.compose.foundation.LocalAmbientModeManager
+import androidx.wear.compose.foundation.rememberAmbientModeManager
+import com.repforge.core.sound.AppVisibility
+import com.repforge.wear.screen.WatchApp
+import com.repforge.wear.screen.WatchTheme
 
 class WearMainActivity : ComponentActivity() {
+    private val app get() = application as WatchApplication
+    private val viewModel: WatchViewModel by viewModels { WatchViewModel.factory(app.workouts, app.clock) }
+
+    private val notifyPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { isGranted ->
+        if (isGranted) showOngoing(this, viewModel.state.value?.training?.workout)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            MaterialTheme {
-                AppScaffold {
-                    ScreenScaffold {
-                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            Text(
-                                text = stringResource(R.string.wear_placeholder),
-                                textAlign = TextAlign.Center,
-                                style = MaterialTheme.typography.titleMedium,
-                            )
-                        }
-                    }
+            CompositionLocalProvider(LocalAmbientModeManager provides rememberAmbientModeManager()) {
+                WatchTheme {
+                    WatchApp(viewModel, onWorkoutStarted = ::askToNotify)
                 }
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        AppVisibility.isOnScreen = true
+        viewModel.sendWaiting()
+    }
+
+    override fun onStop() {
+        AppVisibility.isOnScreen = false
+        super.onStop()
+    }
+
+    /** Android shows the question at most twice, so asking at every start does not nag. */
+    private fun askToNotify() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        val permission = Manifest.permission.POST_NOTIFICATIONS
+        if (checkSelfPermission(permission) != PackageManager.PERMISSION_GRANTED) notifyPermission.launch(permission)
     }
 }

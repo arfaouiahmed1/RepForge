@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Shown in the tile picker: the mark above the shape of the start button. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="200dp"
+    android:height="200dp"
+    android:viewportWidth="200"
+    android:viewportHeight="200">
+    <path
+        android:fillColor="@android:color/black"
+        android:pathData="M0,0h200v200h-200z" />
+    <group
+        android:scaleX="0.9"
+        android:scaleY="0.9"
+        android:translateX="51"
+        android:translateY="38">
+        <path
+            android:fillColor="@color/repforge_lime"
+            android:fillType="evenOdd"
+            android:pathData="M20,22 L76,22 L88,34 L80,42 L48,42 L48,49 L67,49 C76,49 82,56 82,65 C82,71 79,76 74,79 L85,88 L64,88 L52,74 L48,74 L48,88 L28,88 L28,42 L20,42 Z M48,58 L66,58 C70,58 72,60 72,64 C72,68 69,70 65,70 L48,70 Z" />
+    </group>
+    <path
+        android:fillColor="@color/repforge_lime"
+        android:pathData="M38,142 L162,142 C172,142 174,150 168,156 C150,178 126,190 100,190 C74,190 50,178 32,156 C26,150 28,142 38,142 Z" />
+</vector>

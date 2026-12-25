@@ -1,5 +1,71 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">RepForge</string>
-    <string name="wear_placeholder">RepForge\nWatch app in development</string>
+    <string name="next_workout">Next workout</string>
+
+    <string name="no_plan_title">No plan yet</string>
+    <string name="no_plan_body">Open RepForge on your phone. The plan comes over by itself.</string>
+    <string name="empty_plan_body">Your plan has no lifts. Add some on your phone.</string>
+    <string name="start">Start</string>
+    <string name="resume">Resume</string>
+    <string name="next_up">Next up</string>
+    <string name="other_days">Other days</string>
+    <string name="waiting">On the watch until your phone can take it:</string>
+
+    <string name="set_of">Set %1$d of %2$d</string>
+    <string name="done">Done</string>
+    <string name="times" translatable="false">×</string>
+    <string name="body_weight_short">BW</string>
+    <string name="body_weight">body weight</string>
+    <string name="unit_each">%1$s each</string>
+    <string name="unit_added">%1$s added</string>
+    <string name="change_weight">Change the weight</string>
+    <string name="change_reps">Change the reps</string>
+    <string name="heavier">Heavier</string>
+    <string name="lighter">Lighter</string>
+    <string name="more_reps">More reps</string>
+    <string name="fewer_reps">Fewer reps</string>
+    <string name="weight">Weight</string>
+    <string name="reps">Reps</string>
+    <string name="reps_done">Reps you did</string>
+
+    <string name="rest">Rest</string>
+    <string name="rest_until">Rest until</string>
+    <string name="skip">Skip</string>
+    <string name="less_rest">−%1$d</string>
+    <string name="less_rest_label">%1$d seconds less</string>
+    <string name="more_rest">+%1$d</string>
+    <string name="more_rest_label">%1$d seconds more</string>
+    <string name="next_set">Next: %1$s</string>
+    <string name="load_and_reps">%1$s × %2$d</string>
+    <string name="load">%1$s %2$s</string>
+
+    <string name="all_done">That was the last set</string>
+    <string name="finish">Finish</string>
+    <string name="finish_early">Finish with sets left?</string>
+    <string name="discard_title">Nothing logged. Leave this workout?</string>
+    <string name="sets_of">%1$d of %2$d sets</string>
+    <string name="last_set">Last set</string>
+    <string name="undo_set">Undo last set</string>
+    <string name="lifted">%1$s lifted</string>
+    <string name="to_phone">On its way to your phone</string>
+    <string name="kept_here">Kept here until your phone can take it</string>
+    <string name="ongoing_channel">Workout under way</string>
+
+    <plurals name="reps_unit">
+        <item quantity="one">rep</item>
+        <item quantity="other">reps</item>
+    </plurals>
+    <plurals name="lifts">
+        <item quantity="one">%1$d lift</item>
+        <item quantity="other">%1$d lifts</item>
+    </plurals>
+    <plurals name="sets">
+        <item quantity="one">%1$d set</item>
+        <item quantity="other">%1$d sets</item>
+    </plurals>
+    <plurals name="minutes">
+        <item quantity="one">%1$d min</item>
+        <item quantity="other">%1$d min</item>
+    </plurals>
 </resources>
