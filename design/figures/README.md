@@ -5,5 +5,6 @@
 
 ```sh
 node build.mjs                 # writes the Android vectors into core/equipment
-node build.mjs preview.html    # writes one page with all of them
+node shot.mjs                  # draws them all into out/all.png
+node shot.mjs back_squat 2     # one of them, zoomed in
 ```

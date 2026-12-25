@@ -1,13 +1,13 @@
-// node build.mjs            writes the Android vectors
-// node build.mjs page.html  writes one page with all figures instead
+// node build.mjs writes the Android vectors. shot.mjs draws the same parts as a picture.
 import fs from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { figures, WIDTH, HEIGHT } from './figures.mjs';
 
 const OUT = '../../core/equipment/src/main/res/drawable/';
 const hex = (color, alpha = 1) => (color.length === 9 ? color : alpha === 1 ? color : `#${Math.round(alpha * 255).toString(16).padStart(2, '0').toUpperCase()}${color.slice(1)}`);
 
 let ids = 0;
-const svg = parts => `<svg viewBox="0 0 ${WIDTH} ${HEIGHT}">${parts.map(({ d, fill, stroke, width, alpha, clip }) => {
+const svg = (parts, view = [0, 0, WIDTH, HEIGHT]) => `<svg viewBox="${view.join(' ')}">${parts.map(({ d, fill, stroke, width, alpha, clip }) => {
   const web = color => (color?.length === 9 ? `#${color.slice(3)}${color.slice(1, 3)}` : color ?? 'none');
   const id = `c${ids++}`;
   return `${clip ? `<clipPath id="${id}"><path d="${clip}"/></clipPath>` : ''}<path d="${d}" fill="${web(fill)}"${clip ? ` clip-path="url(#${id})"` : ''}${stroke ? ` stroke="${stroke}" stroke-width="${width}" stroke-linecap="round"` : ''}${alpha != null ? ` opacity="${alpha}"` : ''}/>`;
@@ -36,8 +36,8 @@ ${body.join('\n')}
 `;
 };
 
-if (process.argv[2]) {
-  fs.writeFileSync(process.argv[2], `<style>body{margin:0;display:grid;grid-template-columns:repeat(3,1fr);gap:12px;background:#111}svg{background:#0B4A36;border-radius:24px;width:100%}</style>${Object.values(figures).map(draw => svg(draw())).join('')}`);
-} else {
-  for (const [name, draw] of Object.entries(figures)) fs.writeFileSync(`${OUT}figure_${name}.xml`, vector(draw()));
+export const page = (names, view) => `<style>body{margin:0;display:grid;grid-template-columns:repeat(${Math.min(3, names.length)},1fr);gap:12px;background:#111}svg{background:#0B4A36;width:100%}</style>${names.map(name => svg(figures[name](), view || undefined)).join('')}`;
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  for (const [name, draw] of Object.entries(figures)) fs.writeFileSync(new URL(`${OUT}figure_${name}.xml`, import.meta.url), vector(draw()));
 }
