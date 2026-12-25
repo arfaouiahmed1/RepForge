@@ -72,3 +72,12 @@ interface SettingsRepository {
 
     suspend fun update(transform: (Settings) -> Settings)
 }
+
+class Repositories(
+    val exercises: ExerciseRepository,
+    val gym: GymRepository,
+    val plan: PlanRepository,
+    val workouts: WorkoutRepository,
+    val bodyWeight: BodyWeightRepository,
+    val settings: SettingsRepository,
+)

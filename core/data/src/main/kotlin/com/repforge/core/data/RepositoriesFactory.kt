@@ -8,15 +8,6 @@ import androidx.datastore.preferences.preferencesDataStoreFile
 import com.repforge.core.database.createUserDatabase
 import java.time.Clock
 
-class Repositories(
-    val exercises: ExerciseRepository,
-    val gym: GymRepository,
-    val plan: PlanRepository,
-    val workouts: WorkoutRepository,
-    val bodyWeight: BodyWeightRepository,
-    val settings: SettingsRepository,
-)
-
 /** Call once per process: a second settings store on the same file fails. */
 fun createRepositories(context: Context): Repositories {
     val application = context.applicationContext
