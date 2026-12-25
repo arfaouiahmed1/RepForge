@@ -17,3 +17,14 @@ This repository includes third-party material under its own licence:
 
   .agents/skills/frontend-design/
     frontend-design skill, Copyright Anthropic, PBC. Apache License 2.0, see LICENSE.txt there.
+
+  core/food/src/main/assets/foods.db
+    Built by core/food/tools/make_foods.py from USDA FoodData Central (Foundation Foods and
+    SR Legacy), U.S. Department of Agriculture, Agricultural Research Service,
+    https://fdc.nal.usda.gov/. Public domain, CC0 1.0.
+
+The app also fetches data while it runs; none of it is stored in this repository:
+
+  Open Food Facts, https://world.openfoodfacts.org/
+    Product database under the Open Database License (ODbL) 1.0, individual contents under the
+    Database Contents License (DbCL) 1.0.
