@@ -1,5 +1,6 @@
 package com.repforge.core.designsystem.theme
 
+import android.content.Context
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -36,6 +37,10 @@ data class RepForgeColors(
     val carbs: Color = Color(0xFF2D7DD2),
     val fat: Color = Color(0xFF5C8F00),
 )
+
+/** The colours of a look where no Compose theme is around, as in widgets. */
+fun colorsFor(choice: ColorChoice, dark: Boolean, context: Context): RepForgeColors =
+    blockColors(paletteFor(choice, dark, context), dark)
 
 internal fun blockColors(palette: Palette, dark: Boolean) = RepForgeColors(
     accent = palette.accent,

@@ -11,6 +11,7 @@ import com.repforge.core.watchlink.SetStart
 import com.repforge.core.watchlink.WatchPlan
 import com.repforge.core.watchlink.WatchPublisher
 import com.repforge.core.watchlink.WorkoutInboxService
+import com.repforge.feature.widget.GridWidget
 import com.repforge.feature.widget.TodayWidget
 import java.time.Duration
 import java.time.Instant
@@ -21,9 +22,10 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
 
-/** Keeps the widget, the watch and Health Connect in step with the log while the process lives. */
+/** Keeps the widgets, the watch and Health Connect in step with the log while the process lives. */
 internal class OutsideSync(
     private val context: Context,
     private val repositories: Repositories,
@@ -32,16 +34,22 @@ internal class OutsideSync(
 ) {
     fun start(scope: CoroutineScope) {
         scope.launch { WorkoutInboxService.collectWaiting(context) }
-        scope.launch { updateWidget() }
+        scope.launch { updateWidgets() }
         scope.launch { publishToWatch() }
         scope.launch { shareWithHealth() }
     }
 
     @OptIn(FlowPreview::class)
-    private suspend fun updateWidget() {
-        combine(repositories.plan.days, repositories.workouts.active, repositories.workouts.history, ::Triple)
-            .debounce(SETTLE_MILLIS)
-            .collect { TodayWidget().updateAll(context) }
+    private suspend fun updateWidgets() {
+        merge(
+            repositories.plan.days,
+            repositories.workouts.active,
+            repositories.workouts.history,
+            repositories.settings.settings.map { it.look to it.theme }.distinctUntilChanged(),
+        ).debounce(SETTLE_MILLIS).collect {
+            TodayWidget().updateAll(context)
+            GridWidget().updateAll(context)
+        }
     }
 
     @OptIn(FlowPreview::class)

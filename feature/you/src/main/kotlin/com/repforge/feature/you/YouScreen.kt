@@ -44,6 +44,7 @@ import com.repforge.core.designsystem.component.Tile
 import com.repforge.core.designsystem.component.clearOfTabs
 import com.repforge.core.designsystem.icon.RepForgeIcons
 import com.repforge.core.designsystem.theme.RepForgeTheme
+import com.repforge.core.equipment.TrainingGrid
 import com.repforge.core.equipment.WeightChart
 import com.repforge.core.equipment.forecastText
 import com.repforge.core.equipment.formatEstimate

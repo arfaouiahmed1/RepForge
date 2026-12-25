@@ -27,6 +27,8 @@ android {
 dependencies {
     implementation(project(":core:brand"))
     implementation(project(":core:data"))
+    implementation(project(":core:designsystem"))
+    implementation(project(":core:equipment"))
     implementation(project(":core:training"))
     implementation(libs.androidx.glance.appwidget)
 }

@@ -2,11 +2,8 @@ package com.repforge.feature.widget
 
 import android.content.Context
 import android.content.Intent
-import androidx.annotation.ColorRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
@@ -24,15 +21,10 @@ import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
 import androidx.glance.layout.Column
 import androidx.glance.layout.Row
-import androidx.glance.layout.fillMaxSize
-import androidx.glance.layout.padding
 import androidx.glance.layout.size
 import androidx.glance.text.FontWeight
-import androidx.glance.text.Text
-import androidx.glance.text.TextStyle
-import androidx.glance.unit.ColorProvider
-import com.repforge.core.brand.R as BrandR
 import com.repforge.core.data.Repositories
+import com.repforge.core.designsystem.theme.RepForgeColors
 import com.repforge.core.training.daysAway
 import com.repforge.core.training.daysDoneOn
 import com.repforge.core.training.nextDay
@@ -56,11 +48,12 @@ class TodayWidget : GlanceAppWidget() {
     override val sizeMode = SizeMode.Exact
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val workouts = nextWorkout(context, (context.applicationContext as WidgetHost).repositories)
-        val first = workouts.first()
+        val repositories = (context.applicationContext as WidgetHost).repositories
+        val states = combine(nextWorkout(context, repositories), repositories.settings.settings, ::Pair)
+        val first = states.first()
         provideContent {
-            val next by workouts.collectAsState(first)
-            Content(next)
+            val (next, settings) = states.collectAsState(first).value
+            Content(next, widgetColors(settings, context))
         }
     }
 
@@ -91,49 +84,44 @@ private fun nextWorkout(context: Context, repositories: Repositories): Flow<Next
 }
 
 @Composable
-private fun Content(next: NextWorkout?) {
+private fun Content(next: NextWorkout?, colors: RepForgeColors) {
     val context = LocalContext.current
     val size = LocalSize.current
     val open = checkNotNull(context.packageManager.getLaunchIntentForPackage(context.packageName))
     Row(
         modifier = GlanceModifier
-            .fillMaxSize()
-            .background(ImageProvider(R.drawable.widget_background))
-            .clickable(actionStartActivity(open))
-            .padding(18.dp),
+            .widgetBlock(colors)
+            .clickable(actionStartActivity(open)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (next == null) {
-            Label(context.getString(R.string.widget_no_plan))
+            WidgetText(context.getString(R.string.widget_no_plan), colors.onHero)
             return@Row
         }
         Column(modifier = GlanceModifier.defaultWeight()) {
-            Label(next.day)
-            Text(
+            WidgetText(next.day, colors.onHero)
+            WidgetText(
                 text = next.name,
-                style = TextStyle(
-                    color = brandColor(BrandR.color.repforge_lime),
-                    fontSize = if (size.width < WideEnough || next.name.length > LONG_NAME) 26.sp else 42.sp,
-                    fontWeight = FontWeight.Bold,
-                ),
-                maxLines = 1,
+                color = colors.accent,
+                size = if (size.width < WideEnough || next.name.length > LONG_NAME) 26.sp else 42.sp,
+                weight = FontWeight.Bold,
             )
-            Label(context.resources.getQuantityString(R.plurals.widget_lifts, next.lifts, next.lifts))
+            WidgetText(
+                text = context.resources.getQuantityString(R.plurals.widget_lifts, next.lifts, next.lifts),
+                color = colors.onHero,
+            )
         }
         Box(
             modifier = GlanceModifier
                 .size(84.dp)
-                .background(ImageProvider(R.drawable.widget_start))
+                .background(ImageProvider(R.drawable.widget_start), colorFilter = tint(colors.second))
                 .clickable(actionStartActivity(Intent(open).setAction(TodayWidget.ACTION_START_WORKOUT))),
             contentAlignment = Alignment.Center,
         ) {
-            Text(
+            WidgetText(
                 text = context.getString(if (next.isInProgress) R.string.widget_resume else R.string.widget_start),
-                style = TextStyle(
-                    color = brandColor(BrandR.color.repforge_night),
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Bold,
-                ),
+                color = colors.onBlock,
+                weight = FontWeight.Bold,
             )
         }
     }
@@ -141,19 +129,3 @@ private fun Content(next: NextWorkout?) {
 
 private val WideEnough = 240.dp
 private const val LONG_NAME = 7
-
-@Composable
-private fun brandColor(@ColorRes id: Int) = ColorProvider(Color(LocalContext.current.getColor(id)))
-
-@Composable
-private fun Label(text: String) {
-    Text(
-        text = text,
-        style = TextStyle(
-            color = brandColor(BrandR.color.repforge_mint),
-            fontSize = 15.sp,
-            fontWeight = FontWeight.Medium,
-        ),
-        maxLines = 1,
-    )
-}

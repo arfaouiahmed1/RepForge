@@ -9,6 +9,12 @@
     <string name="widget_resume">Resume</string>
     <string name="widget_no_plan">Your plan has no lifts yet</string>
     <string name="widget_example">Push</string>
+    <string name="widget_grid_name">Training days</string>
+    <string name="widget_grid_description">Your last weeks in squares, brighter where you moved more weight</string>
+    <plurals name="widget_workouts">
+        <item quantity="one">%1$d workout in %2$d weeks</item>
+        <item quantity="other">%1$d workouts in %2$d weeks</item>
+    </plurals>
     <plurals name="widget_lifts">
         <item quantity="one">%1$d lift</item>
         <item quantity="other">%1$d lifts</item>
