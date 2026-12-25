@@ -58,8 +58,8 @@ jobs:
               :core:sound:testDebugUnitTest :core:data:testDebugUnitTest :core:food:testDebugUnitTest
               :feature:food:testDebugUnitTest :feature:library:testDebugUnitTest :feature:session:testDebugUnitTest
               :feature:setup:testDebugUnitTest :feature:stats:testDebugUnitTest :core:health:testDebugUnitTest
-              :core:watchlink:testDebugUnitTest :feature:today:testDebugUnitTest :feature:you:testDebugUnitTest
-              :wear:testDebugUnitTest
+              :core:watchlink:testDebugUnitTest :feature:today:testDebugUnitTest :feature:train:testDebugUnitTest
+              :feature:you:testDebugUnitTest :wear:testDebugUnitTest
           - name: debug builds
             tasks: :app:assembleDebug :wear:assembleDebug
           - name: release builds, R8, unsigned
@@ -137,6 +137,9 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          # Without its own cache this job downloads everything and Maven Central turns it away.
+          cache-read-only: ${{ github.event_name == 'pull_request' }}
       - name: Test and package
         run: ./gradlew :backend:test :backend:installDist
       - name: Build the container image
