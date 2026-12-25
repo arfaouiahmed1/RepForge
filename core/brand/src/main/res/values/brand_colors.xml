@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="repforge_ember">#9C2A00</color>
-    <color name="repforge_forge">#1A1C1E</color>
-    <color name="repforge_forge_warm">#201A18</color>
-    <color name="repforge_paper">#FFF8F4</color>
+    <color name="repforge_lime">#D3F75C</color>
+    <color name="repforge_coral">#FF835F</color>
+    <color name="repforge_forest">#0B4A36</color>
+    <color name="repforge_mint">#DFEDE4</color>
+    <color name="repforge_pine">#0C1B15</color>
 </resources>
