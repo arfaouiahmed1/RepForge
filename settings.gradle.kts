@@ -28,6 +28,11 @@ rootProject.name = "RepForge"
 
 include(":core:brand")
 include(":core:designsystem")
+include(":core:model")
+include(":core:training")
+include(":core:database")
+include(":core:data")
+include(":core:sound")
 include(":app")
 include(":wear")
 include(":backend")

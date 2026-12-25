@@ -49,10 +49,12 @@ jobs:
         run: ./gradlew spotlessCheck
       - name: Lint
         if: ${{ !cancelled() }}
-        run: ./gradlew --continue :app:lintDebug :wear:lintDebug :core:designsystem:lintDebug :core:brand:lintDebug
+        run: ./gradlew --continue :app:lintDebug :wear:lintDebug :core:designsystem:lintDebug :core:brand:lintDebug :core:database:lintDebug :core:data:lintDebug :core:sound:lintDebug
       - name: Unit tests
         if: ${{ !cancelled() }}
-        run: ./gradlew --continue :core:designsystem:testDebugUnitTest
+        run: >-
+          ./gradlew --continue :core:model:test :core:training:test :core:designsystem:testDebugUnitTest
+          :core:database:testDebugUnitTest :core:data:testDebugUnitTest :core:sound:testDebugUnitTest
       - name: Build debug and release (R8, unsigned)
         if: ${{ !cancelled() }}
         run: ./gradlew --continue :app:assembleDebug :app:assembleRelease :wear:assembleDebug :wear:assembleRelease

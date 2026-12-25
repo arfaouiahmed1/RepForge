@@ -1,0 +1,17 @@
+package com.repforge.core.model
+
+enum class ThemeChoice { System, Light, Dark }
+
+enum class Goal { Strength, Muscle, Fitness }
+
+data class Settings(
+    val onboarded: Boolean = false,
+    val goal: Goal = Goal.Strength,
+    val daysPerWeek: Int = 3,
+    val unit: WeightUnit = WeightUnit.Kilograms,
+    val theme: ThemeChoice = ThemeChoice.System,
+    val metalSounds: Boolean = true,
+    val vibration: Boolean = true,
+    val suggestWeights: Boolean = true,
+    val keepScreenOn: Boolean = true,
+)
