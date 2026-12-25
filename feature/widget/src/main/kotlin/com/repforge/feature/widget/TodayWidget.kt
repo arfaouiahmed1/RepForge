@@ -2,9 +2,11 @@ package com.repforge.feature.widget
 
 import android.content.Context
 import android.content.Intent
+import androidx.annotation.ColorRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
@@ -110,7 +112,7 @@ private fun Content(next: NextWorkout?) {
             Text(
                 text = next.name,
                 style = TextStyle(
-                    color = ColorProvider(BrandR.color.repforge_lime),
+                    color = brandColor(BrandR.color.repforge_lime),
                     fontSize = if (size.width < WideEnough || next.name.length > LONG_NAME) 26.sp else 42.sp,
                     fontWeight = FontWeight.Bold,
                 ),
@@ -128,7 +130,7 @@ private fun Content(next: NextWorkout?) {
             Text(
                 text = context.getString(if (next.isInProgress) R.string.widget_resume else R.string.widget_start),
                 style = TextStyle(
-                    color = ColorProvider(BrandR.color.repforge_night),
+                    color = brandColor(BrandR.color.repforge_night),
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold,
                 ),
@@ -141,11 +143,14 @@ private val WideEnough = 240.dp
 private const val LONG_NAME = 7
 
 @Composable
+private fun brandColor(@ColorRes id: Int) = ColorProvider(Color(LocalContext.current.getColor(id)))
+
+@Composable
 private fun Label(text: String) {
     Text(
         text = text,
         style = TextStyle(
-            color = ColorProvider(BrandR.color.repforge_mint),
+            color = brandColor(BrandR.color.repforge_mint),
             fontSize = 15.sp,
             fontWeight = FontWeight.Medium,
         ),
