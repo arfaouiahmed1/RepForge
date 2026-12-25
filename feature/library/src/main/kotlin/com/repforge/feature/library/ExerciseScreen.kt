@@ -25,7 +25,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -35,7 +34,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.repforge.core.designsystem.component.LineChart
 import com.repforge.core.designsystem.component.RoundIconButton
 import com.repforge.core.designsystem.component.ScreenHeader
 import com.repforge.core.designsystem.component.ScreenPadding
@@ -47,9 +45,9 @@ import com.repforge.core.designsystem.component.Tile
 import com.repforge.core.designsystem.icon.RepForgeIcons
 import com.repforge.core.designsystem.theme.RepForgeTheme
 import com.repforge.core.equipment.ExercisePicture
+import com.repforge.core.equipment.WeightChart
 import com.repforge.core.equipment.muscleName
 import com.repforge.core.equipment.unitName
-import com.repforge.core.equipment.weightChartPoints
 import com.repforge.core.model.Exercise
 import com.repforge.core.model.WeightUnit
 import com.repforge.core.model.WorkoutSet
@@ -226,25 +224,10 @@ private fun Strength(state: ExerciseUiState) {
         if (points.size < FEWEST_CHART_POINTS) {
             Text(stringResource(R.string.library_more_sessions), style = MaterialTheme.typography.bodySmall)
         } else {
-            var selected by rememberSaveable(points.size) { mutableIntStateOf(points.lastIndex) }
-            val unit = unitName(state.unit)
-            val point = points[selected]
-            LineChart(
-                points = weightChartPoints(points.map { it.date to it.max }),
-                selected = selected,
-                onSelect = { selected = it },
-                label = stringResource(
-                    R.string.library_point,
-                    point.max.format(state.unit),
-                    unit,
-                    point.date.short(),
-                ),
-                contentDescription = stringResource(
-                    R.string.library_chart,
-                    points.first().max.format(state.unit),
-                    points.last().max.format(state.unit),
-                    unit,
-                ),
+            WeightChart(
+                history = points.map { it.date to it.max },
+                forecast = null,
+                unit = state.unit,
                 color = RepForgeTheme.colors.lift,
                 modifier = Modifier
                     .fillMaxWidth()

@@ -62,7 +62,9 @@ fun AddFoodScreen(
             title = stringResource(R.string.food_add_to, mealName(meal)),
             backLabel = stringResource(R.string.food_back),
             onBack = onBack,
-            actions = { RoundIconButton(RepForgeIcons.Scan, stringResource(R.string.food_scan), onClick = { onScan(meal) }) },
+            actions = {
+                RoundIconButton(RepForgeIcons.Scan, stringResource(R.string.food_scan), onClick = { onScan(meal) })
+            },
         )
         ChoiceRow(
             options = Meal.entries,

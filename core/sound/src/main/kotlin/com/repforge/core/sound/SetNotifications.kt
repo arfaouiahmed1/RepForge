@@ -76,14 +76,10 @@ internal class SetNotifications(private val context: Context) {
             .setProgress(set.setsDone)
     }
 
-    private fun NotificationCompat.Builder.setCard(
-        look: Look,
-        set: SetCard,
-        title: String,
-        endsAt: Instant? = null,
-    ) = setStyle(NotificationCompat.DecoratedCustomViewStyle())
-        .setCustomContentView(card(R.layout.notice_small, R.dimen.notice_ball_small, look, set, title, endsAt))
-        .setCustomBigContentView(card(R.layout.notice_large, R.dimen.notice_ball_large, look, set, title, endsAt))
+    private fun NotificationCompat.Builder.setCard(look: Look, set: SetCard, title: String, endsAt: Instant? = null) =
+        setStyle(NotificationCompat.DecoratedCustomViewStyle())
+            .setCustomContentView(card(R.layout.notice_small, R.dimen.notice_ball_small, look, set, title, endsAt))
+            .setCustomBigContentView(card(R.layout.notice_large, R.dimen.notice_ball_large, look, set, title, endsAt))
 
     private fun card(
         @LayoutRes layout: Int,
@@ -131,8 +127,13 @@ internal class SetNotifications(private val context: Context) {
         return context.getString(text, set.weight.format(set.unit))
     }
 
-    private fun describe(set: SetCard) =
-        if (set.weight == Weight.Zero) reps(set) else context.getString(R.string.rest_weight_by_reps, weight(set), set.reps)
+    private fun describe(set: SetCard) = if (set.weight ==
+        Weight.Zero
+    ) {
+        reps(set)
+    } else {
+        context.getString(R.string.rest_weight_by_reps, weight(set), set.reps)
+    }
 
     private fun reps(set: SetCard) = context.resources.getQuantityString(R.plurals.rest_reps, set.reps, set.reps)
 

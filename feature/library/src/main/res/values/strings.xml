@@ -19,8 +19,6 @@
     <string name="library_strength">Estimated max</string>
     <string name="library_best_set">Best set: %1$s</string>
     <string name="library_more_sessions">A chart appears after three workouts with this lift.</string>
-    <string name="library_point">%1$s %2$s, %3$s</string>
-    <string name="library_chart">Estimated max from %1$s to %2$s %3$s</string>
     <string name="library_history">Your last workouts</string>
     <string name="library_set">%1$s %2$s × %3$d</string>
     <string name="library_delete">Delete</string>

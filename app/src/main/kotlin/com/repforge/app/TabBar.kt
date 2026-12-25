@@ -69,7 +69,9 @@ internal fun WithTabs(selected: Tab?, onSelect: (Tab) -> Unit, content: @Composa
     val isVisible = selected != null
     if (width < MediumWidth) {
         Box {
-            CompositionLocalProvider(LocalTabSpace provides BarHeight + BarMargin * 2) { content(Modifier.fillMaxSize()) }
+            CompositionLocalProvider(LocalTabSpace provides BarHeight + BarMargin * 2) {
+                content(Modifier.fillMaxSize())
+            }
             AnimatedVisibility(
                 visible = isVisible,
                 modifier = Modifier

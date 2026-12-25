@@ -56,7 +56,12 @@ fun forecast(history: List<Pair<LocalDate, Weight>>, today: LocalDate, weeks: In
         val damped = DAYS_PER_WEEK * (1..week).sumOf { WEEKLY_DAMPING.pow(it - 1) }
         val expected = line.at(damped)
         val margin = line.margin(days)
-        ForecastPoint(today.plusDays(days.toLong()), grams(expected), grams(expected - margin), grams(expected + margin))
+        ForecastPoint(
+            today.plusDays(days.toLong()),
+            grams(expected),
+            grams(expected - margin),
+            grams(expected + margin),
+        )
     }
     return Forecast((line.slope * DAYS_PER_WEEK).roundToInt(), points)
 }

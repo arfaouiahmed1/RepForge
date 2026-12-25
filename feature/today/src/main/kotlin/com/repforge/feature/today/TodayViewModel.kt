@@ -15,10 +15,12 @@ import com.repforge.core.model.EquipmentKind
 import com.repforge.core.model.Gym
 import com.repforge.core.model.PlanDay
 import com.repforge.core.model.PlannedExercise
+import com.repforge.core.model.SetType
 import com.repforge.core.model.Settings
 import com.repforge.core.model.Weight
 import com.repforge.core.model.WeightUnit
 import com.repforge.core.model.Workout
+import com.repforge.core.model.WorkoutLift
 import com.repforge.core.training.LoadResult
 import com.repforge.core.training.SuggestionReason
 import com.repforge.core.training.daysAway
@@ -76,7 +78,8 @@ data class TodayLift(
     val sets: Int,
     val reps: IntRange,
     val weight: Weight?,
-    val reason: SuggestionReason,
+    /** Null when suggestions are off and [weight] is simply the last one used. */
+    val reason: SuggestionReason?,
     val perSide: List<Weight>,
 )
 
@@ -122,13 +125,14 @@ class TodayViewModel(
     ): TodayUiState {
         val today = LocalDate.now(clock)
         val done = history.daysDoneOn(today, clock.zone)
-        val day = days.find { it.id == active?.planDayId } ?: nextDay(days, today, done) ?: return TodayUiState.NoPlan
+        val day = nextDay(days, today, done)
+        val lifts = active?.lifts ?: day?.exercises?.map { it.asLift() } ?: return TodayUiState.NoPlan
         return TodayUiState.Ready(
-            workoutName = active?.name ?: day.name,
-            daysAway = day.daysAway(today, done),
-            weekday = day.weekday,
+            workoutName = active?.name ?: day?.name.orEmpty(),
+            daysAway = day?.daysAway(today, done),
+            weekday = day?.weekday,
             isInProgress = active != null,
-            lifts = day.exercises.map { toLift(it, history, gym) },
+            lifts = lifts.map { toLift(it, history, gym, settings.suggestWeights) },
             week = week(days, history, today),
             food = food,
             gym = gym,
@@ -136,27 +140,31 @@ class TodayViewModel(
         )
     }
 
-    private fun toLift(planned: PlannedExercise, history: List<Workout>, gym: Gym): TodayLift {
-        val exercise = planned.exercise
+    private fun PlannedExercise.asLift() =
+        WorkoutLift(id, exercise, sets, reps, targetRepsLeft, restSeconds, note = "", sets = emptyList())
+
+    private fun toLift(lift: WorkoutLift, history: List<Workout>, gym: Gym, suggest: Boolean): TodayLift {
+        val exercise = lift.exercise
         val past = history.flatMap { it.lifts }.filter { it.exercise.id == exercise.id }
         val next = suggestNext(
             sessions = past,
-            reps = planned.reps,
-            targetRepsLeft = planned.targetRepsLeft,
-            plannedSets = planned.sets,
+            reps = lift.reps,
+            targetRepsLeft = lift.targetRepsLeft,
+            plannedSets = lift.plannedSets,
             kind = exercise.kind,
             gym = gym,
-        )
-        val weight = next.weight
+        ).takeIf { suggest }
+        val lastUsed = past.firstNotNullOfOrNull { one -> one.sets.lastOrNull { it.type == SetType.Working } }
+        val weight = if (next == null) lastUsed?.weight else next.weight
         return TodayLift(
-            id = planned.id,
+            id = lift.id,
             exerciseId = exercise.id,
             name = exercise.name,
             kind = exercise.kind,
-            sets = planned.sets,
-            reps = planned.reps,
+            sets = lift.plannedSets,
+            reps = lift.reps,
             weight = weight,
-            reason = next.reason,
+            reason = next?.reason,
             perSide = weight?.takeIf { exercise.kind == EquipmentKind.Barbell }?.let { plates(it, gym) }.orEmpty(),
         )
     }

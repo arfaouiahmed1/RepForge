@@ -31,7 +31,7 @@ dismiss_frozen_app() {
   if grep -q "isn&apos;t responding\|isn't responding" <<<"$1"; then
     adb shell am force-stop com.android.launcher3
     adb shell input keyevent KEYCODE_BACK
-    adb shell am start -W -n "$package/com.repforge.app.MainActivity" >/dev/null
+    adb shell am start -W -n "$package/com.repforge.app.LauncherForest" >/dev/null
   fi
 }
 
@@ -74,7 +74,7 @@ scroll() {
 adb shell cmd uimode night "$([[ $theme == dark ]] && echo yes || echo no)"
 adb shell pm clear "$package" >/dev/null
 adb shell pm grant "$package" android.permission.POST_NOTIFICATIONS
-adb shell am start -W -n "$package/com.repforge.app.MainActivity" >/dev/null
+adb shell am start -W -n "$package/com.repforge.app.LauncherForest" >/dev/null
 sleep 4
 dismiss_frozen_app "$(adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml)"
 shot 01-welcome

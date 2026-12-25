@@ -35,4 +35,4 @@ private fun turn(context: Context, icon: AppIcon, on: Boolean) = context.package
 
 /** The class part ignores the suffix of debug builds, as the manifest does. */
 private fun entry(context: Context, icon: AppIcon) =
-    ComponentName(context.packageName, "${MainActivity::class.java.packageName}.Launcher${icon.name}")
+    ComponentName(context.packageName, "${MainActivity::class.java.name.substringBeforeLast('.')}.Launcher${icon.name}")

@@ -47,7 +47,10 @@ object RepForgeIcons {
     val Trash: ImageVector by lazy { icon("Trash", "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13") }
     val Scan: ImageVector by lazy { icon("Scan", "M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M8 8v8M12 8v8M16 8v8") }
     val Help: ImageVector by lazy {
-        icon("Help", "M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0 M9.6 9.6a2.5 2.5 0 1 1 3.6 2.2c-.8 .5 -1.2 .9 -1.2 1.9M12 16.9v.1")
+        icon(
+            "Help",
+            "M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0 M9.6 9.6a2.5 2.5 0 1 1 3.6 2.2c-.8 .5 -1.2 .9 -1.2 1.9M12 16.9v.1",
+        )
     }
     val You: ImageVector by lazy { icon("You", "M8 8a4 4 0 1 0 8 0a4 4 0 1 0 -8 0 M4 21c1-5 4-6 8-6s7 1 8 6") }
     val Play: ImageVector by lazy { icon("Play", "M7 4.5v15l12-7.5z") }

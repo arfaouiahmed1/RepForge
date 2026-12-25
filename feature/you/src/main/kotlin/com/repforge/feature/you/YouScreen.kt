@@ -118,11 +118,7 @@ private fun OnPlanTile(weeks: Int) {
 }
 
 @Composable
-private fun BodyWeightTile(
-    state: YouUiState,
-    onLog: () -> Unit,
-    onRemoveLast: (BodyWeightEntry) -> Unit,
-) {
+private fun BodyWeightTile(state: YouUiState, onLog: () -> Unit, onRemoveLast: (BodyWeightEntry) -> Unit) {
     val colors = RepForgeTheme.colors
     Tile(color = colors.third, modifier = Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
