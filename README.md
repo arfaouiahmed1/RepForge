@@ -6,9 +6,9 @@
 A strength-training log for Android and Wear OS, aimed at logging a set in one tap and
 tracking estimated one-rep max over time.
 
-**Status: being rebuilt from scratch.** The phone app can set up your gym and take you through
-a workout: load, lift, rest, save. Statistics, plan editing, food and the watch app are not
-built; [docs/product.md](docs/product.md) has the plan. There is no public release yet.
+**Status: pre-release.** The phone app logs workouts and food, plans training and shows
+statistics. The watch app works but is younger. [docs/product.md](docs/product.md) has the plan,
+[CHANGELOG.md](CHANGELOG.md) what each version brought.
 
 ## What is here
 
