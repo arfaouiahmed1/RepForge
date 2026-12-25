@@ -18,6 +18,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.runtime.Composable
@@ -83,6 +84,8 @@ fun RoundIconButton(
     }
 }
 
+private const val MANY_CHOICES = 5
+
 /** Joined buttons where one is selected. */
 @Composable
 fun <T> ChoiceRow(
@@ -116,11 +119,24 @@ fun <T> ChoiceRow(
                     checkedContainerColor = selectedContainerColor,
                     checkedContentColor = selectedContentColor,
                 ),
-                contentPadding = PaddingValues(horizontal = 6.dp),
+                contentPadding = PaddingValues(horizontal = if (options.size < MANY_CHOICES) 6.dp else 2.dp),
             ) {
                 Text(text = label(option), style = MaterialTheme.typography.labelMedium, maxLines = 1)
             }
         }
+    }
+}
+
+/** A quiet action whose text lines up with the text above it. */
+@Composable
+fun TextAction(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    color: Color = MaterialTheme.colorScheme.primary,
+) {
+    TextButton(onClick = onClick, modifier = modifier, contentPadding = PaddingValues(horizontal = 4.dp)) {
+        Text(text = text, color = color)
     }
 }
 

@@ -5,12 +5,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -32,6 +32,7 @@ import com.repforge.core.designsystem.component.LineChart
 import com.repforge.core.designsystem.component.RoundIconButton
 import com.repforge.core.designsystem.component.SectionTitle
 import com.repforge.core.designsystem.component.Sheet
+import com.repforge.core.designsystem.component.TextAction
 import com.repforge.core.designsystem.component.Tile
 import com.repforge.core.designsystem.icon.RepForgeIcons
 import com.repforge.core.designsystem.theme.RepForgeTheme
@@ -79,9 +80,12 @@ internal fun BodyStats(state: StatsUiState, viewModel: StatsViewModel) {
                 style = MaterialTheme.typography.titleMedium,
             )
             BodyWeightChart(state)
-            TextButton(onClick = { viewModel.removeBodyWeight(last) }) {
-                Text(stringResource(R.string.stats_remove_last), color = RepForgeTheme.colors.onBlock)
-            }
+            TextAction(
+                text = stringResource(R.string.stats_remove_last),
+                onClick = { viewModel.removeBodyWeight(last) },
+                modifier = Modifier.offset(x = (-4).dp),
+                color = RepForgeTheme.colors.onBlock,
+            )
         }
     }
     if (state.muscles.isNotEmpty()) Muscles(state)

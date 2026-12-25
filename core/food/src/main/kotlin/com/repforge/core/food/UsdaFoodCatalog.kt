@@ -35,9 +35,14 @@ class UsdaFoodCatalog(private val context: Context) : FoodCatalog {
             arrayOf(match),
         ).use { cursor ->
             val matches = generateSequence { if (cursor.moveToNext()) cursor.toFood() else null }.toList()
-            matches.sortedWith(
-                compareBy({ tier(it.name, words) }, { isProcessed(it.name) }, { it.name.length }, { it.name }, { it.id }),
-            ).take(limit)
+            val bestFirst = compareBy<Food>(
+                { tier(it.name, words) },
+                { isProcessed(it.name) },
+                { it.name.length },
+                { it.name },
+                { it.id },
+            )
+            matches.sortedWith(bestFirst).take(limit)
         }
     }
 

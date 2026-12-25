@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
@@ -17,7 +19,6 @@ import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -26,6 +27,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -40,6 +44,7 @@ import com.repforge.core.designsystem.component.SectionTitle
 import com.repforge.core.designsystem.component.SegmentedColumn
 import com.repforge.core.designsystem.component.SegmentedRow
 import com.repforge.core.designsystem.component.SystemBarIcons
+import com.repforge.core.designsystem.component.TextAction
 import com.repforge.core.designsystem.icon.RepForgeIcons
 import com.repforge.core.designsystem.theme.RepForgeTheme
 import com.repforge.core.model.Meal
@@ -147,12 +152,12 @@ private fun Hero(state: FoodUiState, viewModel: FoodViewModel, onSetTarget: () -
             color = ink,
             style = MaterialTheme.typography.titleMedium,
         )
-        TextButton(onClick = onSetTarget) {
-            Text(
-                text = stringResource(if (target == null) R.string.food_set_target else R.string.food_change_target),
-                color = ink,
-            )
-        }
+        TextAction(
+            text = stringResource(if (target == null) R.string.food_set_target else R.string.food_change_target),
+            onClick = onSetTarget,
+            modifier = Modifier.offset(x = (-4).dp),
+            color = ink,
+        )
     }
 }
 
@@ -206,11 +211,16 @@ private fun Macro(name: String, eaten: Double?, target: Int?, color: Color) {
             )
         }
         if (target != null && target > 0) {
+            val stroke = with(LocalDensity.current) { Stroke(width = 7.dp.toPx(), cap = StrokeCap.Round) }
             LinearWavyProgressIndicator(
                 progress = { (grams.toFloat() / target).coerceAtMost(1f) },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(16.dp),
                 color = color,
                 trackColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                stroke = stroke,
+                trackStroke = stroke,
             )
         }
     }
@@ -232,7 +242,7 @@ private fun MealSection(
     }
     if (entries.isEmpty()) {
         if (canCopy) {
-            TextButton(onClick = onCopy) { Text(stringResource(R.string.food_copy)) }
+            TextAction(stringResource(R.string.food_copy), onCopy)
         } else {
             Text(text = stringResource(R.string.food_nothing), modifier = Modifier.padding(start = 4.dp))
         }

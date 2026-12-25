@@ -13,7 +13,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -30,6 +29,7 @@ import com.repforge.core.designsystem.component.ScreenPadding
 import com.repforge.core.designsystem.component.SearchField
 import com.repforge.core.designsystem.component.SectionTitle
 import com.repforge.core.designsystem.component.SegmentedRow
+import com.repforge.core.designsystem.component.TextAction
 import com.repforge.core.designsystem.icon.RepForgeIcons
 import com.repforge.core.model.Food
 import java.util.UUID
@@ -120,6 +120,6 @@ private fun Results(
                 trailing = { Text(kcalText(food.per100g.kcal), style = MaterialTheme.typography.titleMedium) },
             )
         }
-        item(key = "own") { TextButton(onClick = onAddOwn) { Text(stringResource(R.string.food_own_new)) } }
+        item(key = "own") { TextAction(stringResource(R.string.food_own_new), onAddOwn) }
     }
 }

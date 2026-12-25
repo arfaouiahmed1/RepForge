@@ -125,9 +125,11 @@ fun BarChart(
         val labels = bars.map { measurer.measure(it.label, style, maxLines = 1) }
         val floor = size.height - labels.maxOf { it.size.height } - 6.dp.toPx()
         val gap = 6.dp.toPx()
-        val width = (size.width - gap * (bars.size - 1)) / bars.size
+        val width = minOf((size.width - gap * (bars.size - 1)) / bars.size, 56.dp.toPx())
+        // The first weeks have few columns; they stand in the middle instead of filling the card.
+        val start = (size.width - width * bars.size - gap * (bars.size - 1)) / 2
         bars.forEachIndexed { index, bar ->
-            val x = index * (width + gap)
+            val x = start + index * (width + gap)
             val height = ((bar.value ?: 0f) / top * floor).coerceAtLeast(6.dp.toPx())
             val fill = when {
                 bar.value == null -> empty

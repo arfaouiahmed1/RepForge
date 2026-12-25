@@ -47,6 +47,7 @@ import com.repforge.core.designsystem.component.ScreenPadding
 import com.repforge.core.designsystem.component.SectionTitle
 import com.repforge.core.designsystem.component.SegmentedColumn
 import com.repforge.core.designsystem.component.SegmentedRow
+import com.repforge.core.designsystem.component.TextAction
 import com.repforge.core.designsystem.icon.RepForgeIcons
 import com.repforge.core.designsystem.theme.RepForgeTheme
 import com.repforge.core.equipment.unitName
@@ -277,6 +278,6 @@ private fun WorkoutDetails(
             }
         }
         if (workout.note.isNotBlank()) Text(workout.note, modifier = Modifier.padding(start = 4.dp, top = 8.dp))
-        TextButton(onClick = onDelete) { Text(stringResource(R.string.stats_delete)) }
+        TextAction(stringResource(R.string.stats_delete), onDelete)
     }
 }
