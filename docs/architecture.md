@@ -2,8 +2,7 @@
 
 How RepForge's Android code is organised. It follows Google's official app architecture
 guidance and the Now in Android reference app; where a rule is our own decision rather than
-theirs, it says so. Only `core/designsystem`, `core/brand`, `app` and `wear` exist today:
-everything below about data, features and tests is the target and is **specified, not built**.
+theirs, it says so. The phone app follows it today; the watch app is still a shell.
 
 ## Layers
 
@@ -26,7 +25,8 @@ client or a file directly.
 - Screen-level only. No `Context`, `Activity` or `Resources` inside them, and no
   `AndroidViewModel`.
 - Never send one-off events to the UI. Change state and let the UI react to it.
-- Constructor injection; Hilt is the intended DI framework once there is something to inject.
+- Constructor injection, wired by hand: `RepForgeApplication` builds the repositories once and
+  each ViewModel has a `factory`. Add Hilt when that wiring becomes a chore, not before.
 
 **Compose**
 - Read ViewModel state with `collectAsStateWithLifecycle()`.
@@ -54,11 +54,14 @@ client or a file directly.
 ```
 app, wear            entry points: activity, navigation, dependency wiring
 feature/<name>       one screen flow each: its composables, ViewModel, UiState
-core/designsystem    tokens, theme, shared components (exists)
-core/brand           logo and brand colours as Android resources (exists)
+core/designsystem    tokens, theme, shared components
+core/equipment       drawings of bars, dumbbells, stacks and figures
+core/brand           logo and brand colours as Android resources
 core/model           plain Kotlin data types shared everywhere
+core/training        pure functions: plates, estimated max, suggestions
 core/database        Room: entities, DAOs, migrations
 core/data            repositories
+core/sound           gym sounds and vibration
 ```
 
 - `core` modules never depend on `feature` or `app` modules.

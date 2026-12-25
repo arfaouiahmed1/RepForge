@@ -55,10 +55,10 @@ Later kinds: EZ bar, trap bar, Smith machine, plate-loaded machine, kettlebell, 
 how many pairs. If a target cannot be built it offers the nearest weight below and above, and never
 rounds silently. This is a pure function with tests, shared by phone and watch.
 
-**Sound.** The mockup generates its sounds in the browser; they are placeholders. The app plays short
-recordings through `SoundPool`, with three or four takes per sound so repeats do not sound robotic. It
+**Sound.** The app plays short clips through `SoundPool`, with several takes per sound so repeats do
+not sound robotic. For now they are synthesised by `core/sound/tools/make_sounds.py`. It
 does not take audio focus, so your music keeps playing, and it follows the phone's silent mode.
-Recordings are made by us in a gym or are CC0, and each one is listed in `NOTICE`. Vibration matches the
+Recordings will replace them, made by us in a gym or CC0, and each one is listed in `NOTICE`. Vibration matches the
 sound and has its own switch.
 
 ## Data

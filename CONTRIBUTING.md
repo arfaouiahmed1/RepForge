@@ -63,7 +63,7 @@ type(scope): short imperative summary
 
 | Bad | Good |
 |---|---|
-| `Update files` | `feat(app): show the design-system catalog on launch` |
+| `Update files` | `feat(today): show the next workout` |
 | `fix: various improvements.` | `fix(designsystem): reset press scale after release` |
 
 ## Pull requests
@@ -80,8 +80,8 @@ red CI. A pull request that goes quiet for a few weeks may be closed; reopen it 
 | Check | Run locally |
 |---|---|
 | Kotlin format (ktlint through Spotless) | `./gradlew spotlessCheck`, fix with `spotlessApply` |
-| Android Lint, warnings are errors | `./gradlew :app:lintDebug :wear:lintDebug :core:designsystem:lintDebug :core:brand:lintDebug` |
-| Unit tests | `./gradlew :core:designsystem:testDebugUnitTest :backend:test` |
+| Android Lint, warnings are errors | `./gradlew lintDebug` |
+| Unit tests | `./gradlew test` |
 | Release builds with R8 | `./gradlew :app:assembleRelease :wear:assembleRelease` |
 | Python | `cd ml && uv run ruff check && uv run ruff format --check && uv run pytest` |
 | Web | `cd web && npm ci && npm run check` |

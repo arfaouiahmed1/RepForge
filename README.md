@@ -1,21 +1,21 @@
 # RepForge
 
 [![CI](https://github.com/arfaouiahmed1/RepForge/actions/workflows/ci.yml/badge.svg)](https://github.com/arfaouiahmed1/RepForge/actions/workflows/ci.yml)
-[![Licence: Apache-2.0](https://img.shields.io/badge/licence-Apache--2.0-9C2A00)](LICENSE)
+[![Licence: Apache-2.0](https://img.shields.io/badge/licence-Apache--2.0-0B4A36)](LICENSE)
 
 A strength-training log for Android and Wear OS, aimed at logging a set in one tap and
 tracking estimated one-rep max over time.
 
-**Status: being rebuilt from scratch.** The design system is done; none of the training
-features are. There is no public release yet, and the app currently opens on a catalog of its
-own components. Screenshots arrive with the first release.
+**Status: being rebuilt from scratch.** The phone app can set up your gym and take you through
+a workout: load, lift, rest, save. Statistics, plan editing, food and the watch app are not
+built; [docs/product.md](docs/product.md) has the plan. There is no public release yet.
 
 ## What is here
 
 | Path | What it is | Checked in CI by |
 |---|---|---|
-| `core/designsystem` | Material 3 Expressive tokens, theme and Compose components ([DESIGN.md](DESIGN.md)) | ktlint, Android Lint, unit tests |
-| `core/brand` | Logo and brand colours as Android resources | Android Lint |
+| `core` | Design system ([DESIGN.md](DESIGN.md)), equipment drawings, training maths, database, sound | ktlint, Android Lint, unit tests |
+| `feature` | The phone app's screens | ktlint, Android Lint, unit tests |
 | `app` | Android phone app | Lint, debug and R8 release builds |
 | `wear` | Wear OS app | Lint, debug and R8 release builds |
 | `backend` | Ktor service, shipped as a container image | Tests, image smoke test |
@@ -32,7 +32,7 @@ GitHub Actions. To build on your own machine you need JDK 21 and the Android SDK
 
 ```sh
 ./gradlew :app:assembleDebug          # phone APK in app/build/outputs/apk/debug
-./gradlew :core:designsystem:testDebugUnitTest :backend:test
+./gradlew test                        # all Kotlin tests
 cd ml && uv run pytest                # Python, with uv installed
 ```
 

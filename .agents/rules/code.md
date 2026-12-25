@@ -18,8 +18,8 @@
 ## Android and Compose
 
 - Every colour, type style and shape comes from `core/designsystem` tokens
-  (`MaterialTheme.colorScheme`, `RepForgeTypeRoles`, `RepForgeShapes`). Raw `Color(0x...)`
-  values are allowed only in `FitnessVisualTokens.kt`.
+  (`MaterialTheme`, `RepForgeTheme.colors`, `numberStyle`). Raw `Color(0x...)` values are
+  allowed only in `RepForgeColors.kt`.
 - Every string a user can see goes in `res/values/strings.xml`. Use `pluralStringResource`
   for counts.
 - A composable takes `modifier: Modifier = Modifier` as its first optional parameter.

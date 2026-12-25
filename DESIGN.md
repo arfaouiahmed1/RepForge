@@ -1,220 +1,131 @@
-# RepForge Design System
+# RepForge design system
 
-This is the design spec for every RepForge surface. Code that implements it lives in
-`core/designsystem` (Compose) and `core/brand` (logo and colours as Android resources).
-Sections marked **Specified** describe something that is not built yet; build it to this
-spec or change the spec first.
+The spec for every RepForge surface. The code is in `core/designsystem` (theme and components),
+`core/equipment` (bars, dumbbells, stacks) and `core/brand` (logo and colours as Android
+resources). The mockup it was drawn from is in `design/mockups/forge`; its README says how to
+open it. Sections marked **Specified** are not built yet.
 
-## 1. Atmosphere & Identity
+## 1. The idea
 
-RepForge feels like a warm, precise training workshop: forged charcoal provides weight,
-paper surfaces keep the product human, and ember appears only where action or progress
-deserves heat. The signature is the Forged R, an anvil-topped monogram with a forward
-cut that suggests both a loaded bar and measurable upward progress. Brand moments are
-restrained; one strong mark and one meaningful motion beat repeated decoration.
+A workout moves through three rooms, and you know which one you are in from across the gym.
 
-## 2. Color
+| Room | Looks like | One job |
+|---|---|---|
+| Load | Quiet green, with the real equipment drawn large | Put the right weight on |
+| Lift | The whole screen glows orange | Do the set, press Done |
+| Rest | The whole screen is blue and drains like a tank | Wait, say how hard it was |
 
-`FitnessVisualTokens` in `core/designsystem` is the canonical Compose source. Android
-resource colours in `core/brand` mirror these tokens only where the platform needs XML
-(launcher icons, window background), and `web/style.css` mirrors them for the project page.
-`ColorContrastTest` fails the build if a text pair drops below 4.5:1.
+Everything outside a workout is flat blocks of lime, coral, sky and forest on a pale mint or dark
+pine background, with very large narrow numbers.
 
-| Role | Compose token | Light | Dark | Usage |
-|---|---|---:|---:|---|
-| Primary | `colorScheme.primary` | Ember 40 `#9C2A00` | Ember 80 `#FFB59E` | Primary action, active progress |
-| Primary container | `colorScheme.primaryContainer` | Ember 90 `#FFDBCF` | Ember 30 `#7A2200` | Brand focal surfaces |
-| Background / surface | `colorScheme.background` | Paper 98 `#FFF8F4` | Warm forge `#201A18` | App canvas |
-| On surface | `colorScheme.onSurface` | Forge 10 `#1A1C1E` | Warm paper `#EDE0DB` | Primary text and icons |
-| Surface container | `colorScheme.surfaceContainer` | `#F8EEE8` | `#271E1C` | Grouped content |
-| Surface container high | `colorScheme.surfaceContainerHigh` | `#F2E6DF` | `#322823` | Elevated tonal sections |
-| Secondary | `colorScheme.secondary` | Steel 40 `#005F9E` | Steel 80 `#8FCCFF` | Informational emphasis |
-| Tertiary | `colorScheme.tertiary` | Brass 40 `#6B5E00` | Brass 80 `#DCC64E` | Rare achievement accent |
-| Error | `colorScheme.error` | `#93000A` | `#FFB4AB` | Destructive and invalid states |
+## 2. Colour
+
+[RepForgeColors.kt](core/designsystem/src/main/kotlin/com/repforge/core/designsystem/theme/RepForgeColors.kt)
+is the only Kotlin file with hex values. `core/brand` repeats the few that Android needs as XML
+and `web/style.css` the few the project page needs. `ColorContrastTest` fails the build when a
+text pair drops below 4.5:1.
+
+| Role | Light | Dark | For |
+|---|---|---|---|
+| `colorScheme.background` | Mint `#DFEDE4` | Pine `#0C1B15` | The canvas |
+| `colorScheme.onBackground` | Night `#06281D` | Frost `#E2F2E8` | Text and icons |
+| `colorScheme.primary` | Night `#06281D` | Lime `#D3F75C` | The one large button |
+| `colorScheme.secondaryContainer` | `#CBDFD2` | `#284236` | Round and joined buttons |
+| `colorScheme.surfaceBright` | White | `#1A2E25` | Rows |
+| `colorScheme.error` | `#A3220A` | `#FFB4A3` | Something went wrong |
+| `RepForgeTheme.colors.lime`, `coral`, `sky` | same in both | same in both | Colour blocks, text in `onBlock` |
+| `RepForgeTheme.colors.forest` | same in both | same in both | Dark block, text in `onForest` |
+| `RepForgeTheme.colors.lift…`, `rest…` | same in both | same in both | The lift and rest screens only |
 
 Rules:
 
-- Pair each Material color role only with its matching `on*` role.
-- Ember is interactive or progress-bearing, never ambient decoration.
-- Tonal containers create most depth. Shadows are reserved for floating navigation.
-- Raw color values live only in token definitions or platform XML token resources.
+- Pair a fill only with its own `on` colour.
+- Orange means lifting and blue means resting. Neither appears anywhere else.
+- `SteelColors` is for metal and competition discs. A disc's colour comes from its weight.
+- There is no dynamic colour: the colours carry meaning here.
 
-## 3. Typography
+## 3. Type
 
-Google Sans Flex is bundled and configured in `RepForgeTypography.kt`. Its width,
-optical-size, weight, grade, and roundness axes are part of each role.
+One family, Google Sans Flex, bundled as a variable font. Contrast comes from its width axis.
 
-| Role | Token | Size / line height | Usage |
-|---|---|---:|---|
-| Display XL | `RepForgeTypeRoles.DisplayHeroLarge` | 84sp / 72sp | Wide-screen brand hero only |
-| Display | `RepForgeTypeRoles.DisplayHero` | 62sp / 56sp | Screen and compact brand hero |
-| Headline | `RepForgeTypeRoles.HeadlineLoud` | 28sp / 30sp | Screen proposition and section anchor |
-| Metric large | `RepForgeTypeRoles.MetricLarge` | 52sp / 52sp | Primary measured result |
-| Metric medium | `RepForgeTypeRoles.MetricMedium` | 34sp / 34sp | Supporting measured result |
-| Body | `RepForgeTypeRoles.BodySupport` | 14sp / 20sp | Explanatory copy |
-| Label | `RepForgeTypeRoles.LabelExpressive` | 11sp / 16sp | Buttons, steps, compact labels |
-| Label small | `RepForgeTypeRoles.LabelSmall` | 10sp / 14sp | Tertiary metadata only |
-
-Sentence case is preferred for explanatory copy. Uppercase belongs to short training
-commands, compact labels, and the split RepForge wordmark.
-
-## 4. Spacing & Layout
-
-`FitnessVisualTokens.FitnessSpacing` is the spacing source. The system is based on 8dp
-with a 4dp half-step.
-
-| Token | Value | Usage |
-|---|---:|---|
-| `xxs` | 4dp | Tight icon or label separation |
-| `xs` | 8dp | Compact internal gap |
-| `sm` | 12dp | Related control gap |
-| `md` | 16dp | Standard component inset |
-| `lg` | 24dp | Screen gutter and section gap |
-| `xl` | 32dp | Major internal separation |
-| `xxl` | 48dp | Brand hero separation |
-
-Compact screens use one readable vertical flow with 24dp gutters. The onboarding flow
-is centered and constrained to 720dp on larger windows. Content handles system bars and
-vertical scrolling, including large font scales and short displays.
-
-## 5. Material 3 Expressive
-
-RepForge is built on the Expressive set of Compose Material 3 (stable since 1.5.0), themed with
-the tokens above through `MaterialExpressiveTheme` and `MotionScheme.expressive()`. These choices
-are settled: change this table before building something different.
-
-### Which component
-
-Use the official component. Write a custom one only when none of these fits, and say why in its
-KDoc. "Built" means it is in the code today.
-
-| Job | Component | Built |
+| Voice | Width, weight | Where |
 |---|---|---|
-| Main action | `Button` with `ButtonDefaults.shapes()` (morphs on press) | yes |
-| Main action with variants (finish, finish and save as template) | `SplitButtonLayout` | no |
-| Complete a set | `ToggleButton`, large (`MorphingSetButton`) | yes |
-| Start a workout | `MaterialShapes.Cookie12Sided` surface (`GiantStartShape`) | yes |
-| Grouped actions, steppers | `ButtonGroup` with `animateWidth` | yes |
-| Pick one of a few (filters, units) | connected `ToggleButton` row | no |
-| Actions during a workout (note, swap, timer, finish) | `HorizontalFloatingToolbar` | no |
-| Add things | `FloatingActionButtonMenu` | no |
-| Bottom navigation, compact width | `ShortNavigationBar` | catalog |
-| Navigation, medium width and up | `WideNavigationRail` | no |
-| Screen title | `LargeFlexibleTopAppBar` | no |
-| Progress through a session | `LinearWavyProgressIndicator` (`WorkoutToolbar`) | yes |
-| Rest countdown | `CircularWavyProgressIndicator` (`RestTimer`) | yes |
-| Short unknown wait | `LoadingIndicator` (still experimental: opt in) | no |
-| Grouped rows (set list, settings, lineup) | `SegmentedListItem` | no |
-| Settings on or off | `ListItem` with `Switch` | no |
-| Pick or edit without leaving the screen | `ModalBottomSheet` | no |
-| Confirm something that destroys data | `AlertDialog` | no |
-| Find an exercise | `SearchBar` with `FilterChip` | no |
-| Browse exercise media | `HorizontalMultiBrowseCarousel` | no |
+| Numbers | 62, 900 | `BigNumber`, `numberStyle(size)`, the `display` roles |
+| Headings | 80, 850 | the `headline` roles |
+| Main button | 88, 850 | `ActionStyle` |
+| Everything else | 100, 500 to 800 | the `title`, `body` and `label` roles |
 
-### Shape
+- Each screen has one number that is far larger than the rest.
+- `BigNumber` shrinks to fit. A number is never cut off or wrapped.
+- Digits are tabular, so a clock does not wobble.
+- Sentence case everywhere.
 
-- Corners come from the M3 scale in `FitnessShapeScale`. A shape inside a shape uses
-  `inner = outer - padding`.
-- `MaterialShapes` (cookie, burst, soft burst and the rest) are for the start button, badges,
-  figure backdrops and celebrations. Never put a sentence or a list inside one.
-- Mix round and square to point at the thing that matters. Shape change means state change:
-  pressed, selected, done.
+## 4. Layout
 
-### Type
+- One column with 14 dp at the edges (`ScreenPadding`).
+- The main button is 88 dp tall and sits at the bottom, under the thumb.
+- Related rows form one block (`SegmentedColumn`): large outer corners, small inner ones.
+- Depth comes from colour. There are no shadows and no outlined cards.
+- Content clears the system bars. Full-colour screens run underneath them.
+- **Specified:** layouts for tablets, foldables and landscape.
 
-- Screens use `MaterialTheme.typography`. Each of the 15 roles has an `Emphasized` twin in
-  Google Sans Flex, 200 weight units heavier.
-- Emphasized marks the exception: the screen title, the key number, the selected item, the main
-  action. Everything else uses the plain role.
+## 5. Components
 
-### Motion
+Look here first, then at Material 3 Expressive (stable in Compose since material3 1.5.0). Write a
+new component only when neither has it.
 
-- Read specs from `MaterialTheme.motionScheme`. Movement, size and shape use the spatial specs
-  (they overshoot); colour and opacity use the effects specs (they never do).
-- Fast for small controls, default for most things, slow for full-screen changes.
-- Hero moments are rare: completing the last set, and a new record. Nothing else celebrates.
+| Job | Use |
+|---|---|
+| The one thing to do on a screen | `ActionButton` |
+| Icon action | `RoundIconButton` |
+| Pick one of a few | `ChoiceRow` |
+| Nudge a value, or a few small actions | `ActionRow` |
+| A block of colour | `Tile` |
+| Grouped rows | `SegmentedColumn` with `SegmentedRow` |
+| Title of a screen that is not a tab | `ScreenHeader` |
+| Sets of a lift | `SetBadge` |
+| A key number | `BigNumber` |
+| Icons | `RepForgeIcons`: 24 dp strokes with round ends |
+| Short unknown wait | Material `LoadingIndicator` |
+| Edit without leaving the screen | Material `ModalBottomSheet` |
+| Confirm something that deletes data | Material `AlertDialog` |
+| Tabs | Material `ShortNavigationBar`, `WideNavigationRail` from medium width. **Specified** |
 
-### Colour
+## 6. Equipment
 
-- Ember (`primary`) for the action or the moving number, `secondary` (steel) for information,
-  `tertiary` (brass) for achievements only.
-- Container roles are fills. Text and icons take the matching `on` role.
-- The brand palette is the default. Dynamic colour is a setting the user can turn on.
+You set a weight by handling the thing you will lift.
 
-## 6. Brand components
+- `Barbell`: tap a plate in the tray to load both sides, tap a plate on the bar to take it off.
+  Discs are drawn to relative size, with competition colours in kilograms.
+- `Dumbbell`: the heads grow with the weight.
+- `WeightStack`: tap or drag to move the pin.
+- `PullUpBar`: added weight hangs from a belt.
 
-### Forged R Mark
+Drawings are code and scale to any size. Each one tells a screen reader the total. Figures of
+people are vector drawables. The bench press is the only one so far, and an exercise without a
+figure shows its equipment.
 
-Built: `core/brand/src/main/res/drawable/ic_repforge_mark*.xml`, used by both launcher icons.
+## 7. Motion, sound and touch
 
-- **Structure**: Android vector foreground over a Forge tonal field.
-- **Variants**: full Ember/Paper mark, monochrome themed-icon silhouette.
-- **Sizing**: 72dp compact, 112dp loading, and 144dp hero.
-- **States**: static by default; launch and loading contexts may animate the entire mark.
-- **Accessibility**: meaningful instances announce "RepForge forged R"; decorative
-  instances have no duplicate description.
-- **Motion**: never animates individual vector paths. Transform and opacity only.
+- Take specs from `MaterialTheme.motionScheme`: spatial ones for movement, size and shape,
+  effects ones for colour and opacity. The exceptions follow real time, like the rest tank.
+- Plates, pins and bars make their own sound and matching vibration (`core/sound`). Each has its
+  own switch, and the app says the same thing on screen, so neither is needed to use it.
+- Only a new best is celebrated.
+- With animations turned off, every screen shows its final state.
 
-### Forge Loading State
+## 8. The mark
 
-**Specified.**
+The Forged R: an anvil-topped R with a forward cut, lime with a coral cut on forest. The files
+are `ic_repforge_mark*.xml` in `core/brand`, with a one-colour version for themed icons. Move or
+scale it whole; do not animate its parts.
 
-- **Structure**: centered Forged R plus concise preparation label on the app surface.
-- **States**: indeterminate loading, static reduced-motion fallback.
-- **Accessibility**: exposes an indeterminate progress semantic and a clear state label.
-- **Motion**: a low-amplitude scale and opacity pulse using brand transition tokens;
-  reduced motion renders the final static mark.
+## 9. Accessibility
 
-### Guest Onboarding
+- Text is at least 4.5:1. Large text and the edges of controls are at least 3:1.
+- Touch targets are at least 48 dp.
+- Colour never carries a meaning alone: lift and rest differ in words and layout too.
+- Drawings and bare numbers have a spoken description (`describedAs`).
+- Screens must work at 1.6 times the normal font size and on a short phone.
 
-**Specified.**
-
-- **Structure**: brand lockup, proposition, three evidence steps, primary guest CTA,
-  and local-data reassurance in one scroll-safe column.
-- **Variants**: compact stacked layout and expanded horizontal evidence rail.
-- **States**: entering, ready, CTA pressed, CTA disabled while completion is persisted.
-- **Accessibility**: semantic heading, logical reading order, at least 48dp controls,
-  concise labels, AA contrast, and no account dark pattern.
-- **Motion**: mark, evidence, and CTA settle in as three semantic stages. Reduced motion
-  shows the ready state immediately.
-
-### Giant Start Shape
-
-Built: `GiantStartShape` in `component/MorphingSetButton.kt`.
-
-- **Structure**: cookie-shaped high-emphasis action.
-- **States**: default and press compression. The completed state belongs to `MorphingSetButton`.
-- **Accessibility**: clear action label and large touch target.
-- **Motion**: the theme's fast spatial spec, with haptic feedback.
-
-## 7. Motion beyond components
-
-**Specified:** the splash icon lifts 8dp and scales to 1.08 while the splash surface fades.
-Onboarding stages settle from 0.88 scale and 24dp lift. Loading pulses from 0.96 to 1.0 scale.
-All of these use `MaterialTheme.motionScheme`. When Android reports animations disabled, the
-splash is removed immediately, loading is static, and onboarding starts fully revealed.
-
-## 8. Depth & Surface
-
-The strategy is tonal shift. Paper, surface-container, and primary-container roles build
-the hierarchy without card borders. Asymmetric `RepForgeShapes` roles create contrast:
-`Hero` for brand propositions, `CardLarge` for grouped evidence, `PrimaryActionSquircle`
-for the main guest action, and `Pill` only for compact labels. Launcher artwork uses a
-flat Forge field so platform masks and themed-icon treatment remain legible.
-
-## 9. Accessibility Constraints & Accepted Debt
-
-Constraints:
-
-- Target WCAG 2.2 AA contrast: 4.5:1 body text and 3:1 large text / UI boundaries.
-- Preserve TalkBack reading order and expose progress state for launch loading.
-- Keep interactive targets at least 48dp and support large font scales without clipping.
-- Respect Android's animator-duration setting with a complete static path.
-- Do not require an account to begin; explain local storage before the guest action.
-
-Known debt:
-
-- Components use literal dp for padding instead of `FitnessSpacing` tokens.
-- The wavy progress indicators and the selected nav icon idle motion have not been checked on a
-  device with animations turned off.
-- `DesignSystemCatalog` sample text is English-only; it is a review screen, not product UI.
+Not checked yet: TalkBack on a real phone, large fonts, and animations turned off.
