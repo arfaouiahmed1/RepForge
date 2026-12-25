@@ -1,5 +1,6 @@
 package com.repforge.core.designsystem.icon
 
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
@@ -8,6 +9,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -22,7 +24,6 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.unit.dp
-import com.repforge.core.designsystem.token.RepForgeMotion
 
 /** Destinations that have a drawn navigation icon. */
 enum class RepForgeNavIcon { TODAY, PLAN, PROGRESS, LAB, PROFILE }
@@ -31,6 +32,9 @@ enum class RepForgeNavIcon { TODAY, PLAN, PROGRESS, LAB, PROFILE }
  * Navigation icons drawn on a Canvas so they can be tinted and can change shape when selected
  * (thicker stroke, extra detail, a slow idle scale). Only the selected icon animates.
  */
+// Repeating ambient motion needs a duration-based spec; springs cannot reverse-repeat.
+private val AmbientEasing = CubicBezierEasing(0.34f, 0.80f, 0.34f, 1.0f)
+
 @Composable
 fun RepForgeNavIconView(icon: RepForgeNavIcon, selected: Boolean, color: Color, modifier: Modifier = Modifier) {
     val idle = if (selected) {
@@ -38,7 +42,7 @@ fun RepForgeNavIconView(icon: RepForgeNavIcon, selected: Boolean, color: Color, 
             initialValue = 0f,
             targetValue = 1f,
             animationSpec = infiniteRepeatable(
-                tween(1600, easing = RepForgeMotion.ExpressiveEasing),
+                tween(1600, easing = AmbientEasing),
                 RepeatMode.Reverse,
             ),
             label = "idle",
@@ -48,7 +52,7 @@ fun RepForgeNavIconView(icon: RepForgeNavIcon, selected: Boolean, color: Color, 
     }
     val scale by animateFloatAsState(
         targetValue = if (selected) 1.12f else 1f,
-        animationSpec = RepForgeMotion.QuickSpring,
+        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
         label = "iconScale",
     )
     Canvas(modifier = modifier.size(24.dp)) {

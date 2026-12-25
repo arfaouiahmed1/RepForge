@@ -111,28 +111,69 @@ object RepForgeTypeRoles {
     )
 }
 
-val RepForgeTypography = Typography(
-    displayLarge = RepForgeTypeRoles.DisplayHeroLarge,
-    displayMedium = RepForgeTypeRoles.DisplayHero,
-    displaySmall = RepForgeTypeRoles.DisplayHero.copy(
+private val DisplayLarge = RepForgeTypeRoles.DisplayHeroLarge
+private val DisplayMedium = RepForgeTypeRoles.DisplayHero
+private val DisplaySmall = RepForgeTypeRoles.DisplayHero.copy(
         fontSize = 44.sp,
         lineHeight = 46.sp,
         letterSpacing = (-1.2).sp,
-    ),
-    headlineLarge = RepForgeTypeRoles.HeadlineLoud,
-    headlineMedium = RepForgeTypeRoles.MetricLarge,
-    headlineSmall = RepForgeTypeRoles.HeadlineLoud.copy(fontSize = 24.sp, lineHeight = 28.sp),
-    titleLarge = RepForgeTypeRoles.MetricMedium,
-    titleMedium = RepForgeTypeRoles.LabelExpressive.copy(
+    )
+private val HeadlineLarge = RepForgeTypeRoles.HeadlineLoud
+private val HeadlineMedium = RepForgeTypeRoles.MetricLarge
+private val HeadlineSmall = RepForgeTypeRoles.HeadlineLoud.copy(fontSize = 24.sp, lineHeight = 28.sp)
+private val TitleLarge = RepForgeTypeRoles.MetricMedium
+private val TitleMedium = RepForgeTypeRoles.LabelExpressive.copy(
         fontSize = 16.sp,
         lineHeight = 24.sp,
         letterSpacing = 0.15.sp,
-    ),
-    titleSmall = RepForgeTypeRoles.LabelExpressive.copy(fontSize = 14.sp, lineHeight = 20.sp),
-    bodyLarge = RepForgeTypeRoles.BodySupport.copy(fontSize = 16.sp, lineHeight = 24.sp),
-    bodyMedium = RepForgeTypeRoles.BodySupport,
-    bodySmall = RepForgeTypeRoles.BodySupport.copy(fontSize = 12.sp, lineHeight = 16.sp),
-    labelLarge = RepForgeTypeRoles.LabelExpressive,
-    labelMedium = RepForgeTypeRoles.LabelSmall.copy(fontSize = 12.sp, lineHeight = 16.sp),
-    labelSmall = RepForgeTypeRoles.LabelSmall,
+    )
+private val TitleSmall = RepForgeTypeRoles.LabelExpressive.copy(fontSize = 14.sp, lineHeight = 20.sp)
+private val BodyLarge = RepForgeTypeRoles.BodySupport.copy(fontSize = 16.sp, lineHeight = 24.sp)
+private val BodyMedium = RepForgeTypeRoles.BodySupport
+private val BodySmall = RepForgeTypeRoles.BodySupport.copy(fontSize = 12.sp, lineHeight = 16.sp)
+private val LabelLarge = RepForgeTypeRoles.LabelExpressive
+private val LabelMedium = RepForgeTypeRoles.LabelSmall.copy(fontSize = 12.sp, lineHeight = 16.sp)
+private val LabelSmall = RepForgeTypeRoles.LabelSmall
+
+private const val EMPHASIS_WEIGHT = 200
+private const val MAX_WEIGHT = 900
+
+/** The expressive "emphasized" twin of a role: same size and width, [EMPHASIS_WEIGHT] heavier. */
+private fun TextStyle.emphasized(): TextStyle {
+    val weight = ((fontWeight?.weight ?: FontWeight.Normal.weight) + EMPHASIS_WEIGHT).coerceAtMost(MAX_WEIGHT)
+    val variation = flexVariation(weight = weight, width = 90f, opticalSize = fontSize.value)
+    return copy(fontFamily = googleSansFlex(FontWeight(weight), variation), fontWeight = FontWeight(weight))
+}
+
+val RepForgeTypography = Typography(
+    displayLarge = DisplayLarge,
+    displayMedium = DisplayMedium,
+    displaySmall = DisplaySmall,
+    headlineLarge = HeadlineLarge,
+    headlineMedium = HeadlineMedium,
+    headlineSmall = HeadlineSmall,
+    titleLarge = TitleLarge,
+    titleMedium = TitleMedium,
+    titleSmall = TitleSmall,
+    bodyLarge = BodyLarge,
+    bodyMedium = BodyMedium,
+    bodySmall = BodySmall,
+    labelLarge = LabelLarge,
+    labelMedium = LabelMedium,
+    labelSmall = LabelSmall,
+    displayLargeEmphasized = DisplayLarge.emphasized(),
+    displayMediumEmphasized = DisplayMedium.emphasized(),
+    displaySmallEmphasized = DisplaySmall.emphasized(),
+    headlineLargeEmphasized = HeadlineLarge.emphasized(),
+    headlineMediumEmphasized = HeadlineMedium.emphasized(),
+    headlineSmallEmphasized = HeadlineSmall.emphasized(),
+    titleLargeEmphasized = TitleLarge.emphasized(),
+    titleMediumEmphasized = TitleMedium.emphasized(),
+    titleSmallEmphasized = TitleSmall.emphasized(),
+    bodyLargeEmphasized = BodyLarge.emphasized(),
+    bodyMediumEmphasized = BodyMedium.emphasized(),
+    bodySmallEmphasized = BodySmall.emphasized(),
+    labelLargeEmphasized = LabelLarge.emphasized(),
+    labelMediumEmphasized = LabelMedium.emphasized(),
+    labelSmallEmphasized = LabelSmall.emphasized(),
 )

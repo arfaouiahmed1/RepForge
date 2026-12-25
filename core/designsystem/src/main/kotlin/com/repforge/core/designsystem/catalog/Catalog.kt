@@ -2,7 +2,6 @@ package com.repforge.core.designsystem.catalog
 
 import android.content.res.Configuration
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,7 +13,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ShortNavigationBar
+import androidx.compose.material3.ShortNavigationBarItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -27,7 +29,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.repforge.core.designsystem.R
@@ -100,15 +101,22 @@ fun DesignSystemCatalog(modifier: Modifier = Modifier, contentPadding: PaddingVa
                 label = if (starts == 0) stringResource(R.string.start) else starts.toString(),
             )
         }
-        Section("Navigation icons") {
+        Section("ShortNavigationBar") {
             var selected by remember { mutableStateOf(RepForgeNavIcon.TODAY) }
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            ShortNavigationBar {
                 RepForgeNavIcon.entries.forEach { icon ->
-                    RepForgeNavIconView(
-                        icon = icon,
+                    ShortNavigationBarItem(
                         selected = icon == selected,
-                        color = colors.onSurface,
-                        modifier = Modifier.size(48.dp).clickable(role = Role.Tab) { selected = icon },
+                        onClick = { selected = icon },
+                        icon = {
+                            RepForgeNavIconView(
+                                icon = icon,
+                                selected = icon == selected,
+                                color = LocalContentColor.current,
+                                modifier = Modifier.size(24.dp),
+                            )
+                        },
+                        label = { Text(icon.name.lowercase().replaceFirstChar(Char::uppercase)) },
                     )
                 }
             }
@@ -138,6 +146,7 @@ fun DesignSystemCatalog(modifier: Modifier = Modifier, contentPadding: PaddingVa
             var remaining by remember { mutableIntStateOf(90) }
             RestTimer(
                 remainingSeconds = remaining,
+                totalSeconds = 90,
                 onAdjust = { remaining = (remaining + it).coerceAtLeast(0) },
                 onSkip = { remaining = 0 },
                 onTimeUp = {},
@@ -149,7 +158,7 @@ fun DesignSystemCatalog(modifier: Modifier = Modifier, contentPadding: PaddingVa
             ProgressHero(exercise = "Bench press", estimatedOneRepMax = "94.3 kg", delta = "+7.2% in 12 weeks")
         }
         Section("WorkoutToolbar and SetRow") {
-            WorkoutToolbar(title = "Push day", progress = "03 / 07")
+            WorkoutToolbar(title = "Push day", current = 3, total = 7)
             SetRow(index = 1, load = "80", reps = "8", rir = "2", isCompleted = true)
             SetRow(index = 2, load = "82.5", reps = "8", rir = "1", isCompleted = false)
         }

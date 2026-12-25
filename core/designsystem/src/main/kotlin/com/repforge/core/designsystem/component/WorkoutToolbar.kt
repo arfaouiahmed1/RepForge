@@ -2,9 +2,11 @@ package com.repforge.core.designsystem.component
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -15,26 +17,37 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.repforge.core.designsystem.token.RepForgeShapes
 import com.repforge.core.designsystem.token.RepForgeTypeRoles
+import java.util.Locale
 
-/** Session header: workout name and position, such as "03 / 07". */
+/** Session header: workout name, position such as "03 / 07", and wavy progress through it. */
 @Composable
-fun WorkoutToolbar(title: String, progress: String, modifier: Modifier = Modifier) {
-    Row(
+fun WorkoutToolbar(title: String, current: Int, total: Int, modifier: Modifier = Modifier) {
+    Column(
         modifier = modifier
             .fillMaxWidth()
+            .semantics(mergeDescendants = true) {}
             .clip(RepForgeShapes.MetricSmall)
             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
             .padding(horizontal = 18.dp, vertical = 13.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Text(
-            text = title.uppercase(),
-            style = RepForgeTypeRoles.LabelExpressive,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.weight(1f),
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMediumEmphasized,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                text = String.format(Locale.ROOT, "%02d / %02d", current, total),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        LinearWavyProgressIndicator(
+            progress = { if (total > 0) current.toFloat() / total else 0f },
+            modifier = Modifier.fillMaxWidth(),
         )
-        Text(text = progress, style = RepForgeTypeRoles.LabelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
