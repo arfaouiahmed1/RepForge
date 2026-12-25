@@ -77,7 +77,71 @@ Compact screens use one readable vertical flow with 24dp gutters. The onboarding
 is centered and constrained to 720dp on larger windows. Content handles system bars and
 vertical scrolling, including large font scales and short displays.
 
-## 5. Components
+## 5. Material 3 Expressive
+
+RepForge is built on the Expressive set of Compose Material 3 (stable since 1.5.0), themed with
+the tokens above through `MaterialExpressiveTheme` and `MotionScheme.expressive()`. These choices
+are settled: change this table before building something different.
+
+### Which component
+
+Use the official component. Write a custom one only when none of these fits, and say why in its
+KDoc. "Built" means it is in the code today.
+
+| Job | Component | Built |
+|---|---|---|
+| Main action | `Button` with `ButtonDefaults.shapes()` (morphs on press) | yes |
+| Main action with variants (finish, finish and save as template) | `SplitButtonLayout` | no |
+| Complete a set | `ToggleButton`, large (`MorphingSetButton`) | yes |
+| Start a workout | `MaterialShapes.Cookie12Sided` surface (`GiantStartShape`) | yes |
+| Grouped actions, steppers | `ButtonGroup` with `animateWidth` | yes |
+| Pick one of a few (filters, units) | connected `ToggleButton` row | no |
+| Actions during a workout (note, swap, timer, finish) | `HorizontalFloatingToolbar` | no |
+| Add things | `FloatingActionButtonMenu` | no |
+| Bottom navigation, compact width | `ShortNavigationBar` | catalog |
+| Navigation, medium width and up | `WideNavigationRail` | no |
+| Screen title | `LargeFlexibleTopAppBar` | no |
+| Progress through a session | `LinearWavyProgressIndicator` (`WorkoutToolbar`) | yes |
+| Rest countdown | `CircularWavyProgressIndicator` (`RestTimer`) | yes |
+| Short unknown wait | `LoadingIndicator` (still experimental: opt in) | no |
+| Grouped rows (set list, settings, lineup) | `SegmentedListItem` | no |
+| Settings on or off | `ListItem` with `Switch` | no |
+| Pick or edit without leaving the screen | `ModalBottomSheet` | no |
+| Confirm something that destroys data | `AlertDialog` | no |
+| Find an exercise | `SearchBar` with `FilterChip` | no |
+| Browse exercise media | `HorizontalMultiBrowseCarousel` | no |
+
+### Shape
+
+- Corners come from the M3 scale in `FitnessShapeScale`. A shape inside a shape uses
+  `inner = outer - padding`.
+- `MaterialShapes` (cookie, burst, soft burst and the rest) are for the start button, badges,
+  figure backdrops and celebrations. Never put a sentence or a list inside one.
+- Mix round and square to point at the thing that matters. Shape change means state change:
+  pressed, selected, done.
+
+### Type
+
+- Screens use `MaterialTheme.typography`. Each of the 15 roles has an `Emphasized` twin in
+  Google Sans Flex, 200 weight units heavier.
+- Emphasized marks the exception: the screen title, the key number, the selected item, the main
+  action. Everything else uses the plain role.
+
+### Motion
+
+- Read specs from `MaterialTheme.motionScheme`. Movement, size and shape use the spatial specs
+  (they overshoot); colour and opacity use the effects specs (they never do).
+- Fast for small controls, default for most things, slow for full-screen changes.
+- Hero moments are rare: completing the last set, and a new record. Nothing else celebrates.
+
+### Colour
+
+- Ember (`primary`) for the action or the moving number, `secondary` (steel) for information,
+  `tertiary` (brass) for achievements only.
+- Container roles are fills. Text and icons take the matching `on` role.
+- The brand palette is the default. Dynamic colour is a setting the user can turn on.
+
+## 6. Brand components
 
 ### Forged R Mark
 
@@ -118,30 +182,19 @@ Built: `core/brand/src/main/res/drawable/ic_repforge_mark*.xml`, used by both la
 
 Built: `GiantStartShape` in `component/MorphingSetButton.kt`.
 
-- **Structure**: circular high-emphasis action.
+- **Structure**: cookie-shaped high-emphasis action.
 - **States**: default and press compression. The completed state belongs to `MorphingSetButton`.
 - **Accessibility**: clear action label and large touch target.
-- **Motion**: `RepForgeMotion.BouncySpring` with haptic feedback.
+- **Motion**: the theme's fast spatial spec, with haptic feedback.
 
-## 6. Motion & Interaction
+## 7. Motion beyond components
 
-Spatial motion uses the named spring vocabulary in `RepForgeMotion`:
+**Specified:** the splash icon lifts 8dp and scales to 1.08 while the splash surface fades.
+Onboarding stages settle from 0.88 scale and 24dp lift. Loading pulses from 0.96 to 1.0 scale.
+All of these use `MaterialTheme.motionScheme`. When Android reports animations disabled, the
+splash is removed immediately, loading is static, and onboarding starts fully revealed.
 
-| Token | Character | Usage |
-|---|---|---|
-| `emphasized()` | about 500ms, weighted settle | Brand mark and screen-level reveal |
-| `standard()` | about 400ms, quiet settle | Supporting content reveal |
-| `quick()` | about 200ms | Press and state feedback |
-| `BouncySpring` | controlled overshoot | One focal CTA only |
-| `DurationStandard` + `EmphasizedEasing` | 400ms transition | System splash exit |
-
-**Specified:** the splash icon lifts 8dp and scales to 1.08 while the splash surface fades. Onboarding
-stages are separated by half of `DurationQuick`, begin at 0.88 scale / 24dp lift, and
-settle to their final positions. Loading pulses from 0.96 to 1.0 scale and 0.72 to 1.0
-opacity. When Android reports animations disabled, the splash is removed immediately,
-loading is static, and onboarding starts fully revealed.
-
-## 7. Depth & Surface
+## 8. Depth & Surface
 
 The strategy is tonal shift. Paper, surface-container, and primary-container roles build
 the hierarchy without card borders. Asymmetric `RepForgeShapes` roles create contrast:
@@ -149,7 +202,7 @@ the hierarchy without card borders. Asymmetric `RepForgeShapes` roles create con
 for the main guest action, and `Pill` only for compact labels. Launcher artwork uses a
 flat Forge field so platform masks and themed-icon treatment remain legible.
 
-## 8. Accessibility Constraints & Accepted Debt
+## 9. Accessibility Constraints & Accepted Debt
 
 Constraints:
 
@@ -162,6 +215,6 @@ Constraints:
 Known debt:
 
 - Components use literal dp for padding instead of `FitnessSpacing` tokens.
-- The `RestTimer` pulse and the selected nav icon idle motion have not been checked on a
+- The wavy progress indicators and the selected nav icon idle motion have not been checked on a
   device with animations turned off.
 - `DesignSystemCatalog` sample text is English-only; it is a review screen, not product UI.
