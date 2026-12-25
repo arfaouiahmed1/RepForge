@@ -80,7 +80,12 @@ fun RestTimer(
             color = colors.onSurfaceVariant,
         )
         Box(contentAlignment = Alignment.Center) {
-            CircularWavyProgressIndicator(progress = { fraction }, modifier = Modifier.size(240.dp))
+            // The default flattens the wave near full and empty; a rest starts full.
+            CircularWavyProgressIndicator(
+                progress = { fraction },
+                modifier = Modifier.size(240.dp),
+                amplitude = { 1f },
+            )
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
                     text = String.format(Locale.ROOT, "%02d:%02d", clamped / 60, clamped % 60),
