@@ -58,7 +58,7 @@ jobs:
               :core:sound:testDebugUnitTest :core:data:testDebugUnitTest :core:food:testDebugUnitTest
               :feature:food:testDebugUnitTest :feature:library:testDebugUnitTest :feature:session:testDebugUnitTest
               :feature:setup:testDebugUnitTest :feature:stats:testDebugUnitTest :core:health:testDebugUnitTest
-              :core:watchlink:testDebugUnitTest
+              :core:watchlink:testDebugUnitTest :wear:testDebugUnitTest
           - name: debug builds
             tasks: :app:assembleDebug :wear:assembleDebug
           - name: release builds, R8, unsigned
@@ -91,6 +91,14 @@ jobs:
           name: format-patch
           path: format.patch
           retention-days: 7
+      - name: Upload the watch screenshots
+        if: ${{ !cancelled() && matrix.name == 'unit tests' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: watch-screenshots
+          path: wear/build/screenshots
+          if-no-files-found: warn
+          retention-days: 14
       - name: Upload the debug apps
         if: matrix.name == 'debug builds'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

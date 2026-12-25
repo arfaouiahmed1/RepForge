@@ -126,6 +126,9 @@ tap "Banana.*"
 shot 18-portion
 tap "Add"
 shot 19-food
+# The last meal starts below the tabs.
+adb shell input swipe 500 1600 500 700 300
+sleep 1
 tap "Add to Snacks"
 tap "Scan a barcode"
 shot 20-scan-permission
