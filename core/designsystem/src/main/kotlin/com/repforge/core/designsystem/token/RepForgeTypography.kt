@@ -114,19 +114,19 @@ object RepForgeTypeRoles {
 private val DisplayLarge = RepForgeTypeRoles.DisplayHeroLarge
 private val DisplayMedium = RepForgeTypeRoles.DisplayHero
 private val DisplaySmall = RepForgeTypeRoles.DisplayHero.copy(
-        fontSize = 44.sp,
-        lineHeight = 46.sp,
-        letterSpacing = (-1.2).sp,
-    )
+    fontSize = 44.sp,
+    lineHeight = 46.sp,
+    letterSpacing = (-1.2).sp,
+)
 private val HeadlineLarge = RepForgeTypeRoles.HeadlineLoud
 private val HeadlineMedium = RepForgeTypeRoles.MetricLarge
 private val HeadlineSmall = RepForgeTypeRoles.HeadlineLoud.copy(fontSize = 24.sp, lineHeight = 28.sp)
 private val TitleLarge = RepForgeTypeRoles.MetricMedium
 private val TitleMedium = RepForgeTypeRoles.LabelExpressive.copy(
-        fontSize = 16.sp,
-        lineHeight = 24.sp,
-        letterSpacing = 0.15.sp,
-    )
+    fontSize = 16.sp,
+    lineHeight = 24.sp,
+    letterSpacing = 0.15.sp,
+)
 private val TitleSmall = RepForgeTypeRoles.LabelExpressive.copy(fontSize = 14.sp, lineHeight = 20.sp)
 private val BodyLarge = RepForgeTypeRoles.BodySupport.copy(fontSize = 16.sp, lineHeight = 24.sp)
 private val BodyMedium = RepForgeTypeRoles.BodySupport
