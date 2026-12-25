@@ -64,10 +64,12 @@ internal fun DaySheet(day: PlanDay?, viewModel: TrainViewModel, onDismiss: () ->
             height = 64.dp,
             enabled = name.isNotBlank(),
         )
-        if (day != null) RemoveDay(onRemove = {
-            viewModel.removeDay(day.id)
-            close()
-        })
+        if (day != null) {
+            RemoveDay(onRemove = {
+                viewModel.removeDay(day.id)
+                close()
+            })
+        }
     }
 }
 

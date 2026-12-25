@@ -48,8 +48,8 @@ import com.repforge.core.designsystem.icon.RepForgeIcons
 import com.repforge.core.designsystem.theme.RepForgeTheme
 import com.repforge.core.equipment.ExercisePicture
 import com.repforge.core.equipment.muscleName
-import com.repforge.core.equipment.weightChartPoints
 import com.repforge.core.equipment.unitName
+import com.repforge.core.equipment.weightChartPoints
 import com.repforge.core.model.Exercise
 import com.repforge.core.model.WeightUnit
 import com.repforge.core.model.WorkoutSet

@@ -264,14 +264,14 @@ private fun WorkoutDetails(
         val lifts = workout.lifts.filter { it.sets.isNotEmpty() }
         SegmentedColumn {
             lifts.forEachIndexed { index, lift ->
-                val sets = lift.sets.joinToString {
+                val sets = lift.sets.map {
                     stringResource(R.string.stats_set, it.weight.format(state.unit), unit, it.reps)
                 }
                 SegmentedRow(
                     index = index,
                     count = lifts.size,
                     title = lift.exercise.name,
-                    supporting = if (lift.note.isBlank()) sets else "$sets\n${lift.note}",
+                    supporting = listOf(sets.joinToString(), lift.note).filter { it.isNotBlank() }.joinToString("\n"),
                     onClick = { onOpenExercise(lift.exercise.id) },
                 )
             }

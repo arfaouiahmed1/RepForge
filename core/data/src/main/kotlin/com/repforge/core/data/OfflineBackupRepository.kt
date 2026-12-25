@@ -26,6 +26,8 @@ private const val FORMAT = "repforge-backup"
 
 private const val VERSION = 1
 
+private val HeaderJson = Json { ignoreUnknownKeys = true }
+
 /** Many years of daily logging fit well inside this; anything larger is not read into memory. */
 internal const val MAX_BACKUP_BYTES = 64 * 1024 * 1024
 
@@ -80,7 +82,7 @@ internal class OfflineBackupRepository(
     override suspend fun restore(input: InputStream): RestoreResult {
         val text = withContext(Dispatchers.IO) { readText(input) } ?: return RestoreResult.Unreadable
         val data = try {
-            val header = Json { ignoreUnknownKeys = true }.decodeFromString<BackupHeader>(text)
+            val header = HeaderJson.decodeFromString<BackupHeader>(text)
             if (header.format != FORMAT) return RestoreResult.Unreadable
             if (header.version > VERSION) return RestoreResult.TooNew
             if (header.version != VERSION) return RestoreResult.Unreadable
