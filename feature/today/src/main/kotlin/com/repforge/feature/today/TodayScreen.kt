@@ -1,7 +1,6 @@
 package com.repforge.feature.today
 
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -32,41 +31,56 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalLocale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.repforge.core.designsystem.component.ActionButton
 import com.repforge.core.designsystem.component.BigNumber
 import com.repforge.core.designsystem.component.RoundIconButton
 import com.repforge.core.designsystem.component.ScreenPadding
 import com.repforge.core.designsystem.component.SectionTitle
 import com.repforge.core.designsystem.component.SegmentedColumn
 import com.repforge.core.designsystem.component.SegmentedRow
+import com.repforge.core.designsystem.component.SystemBarIcons
 import com.repforge.core.designsystem.component.Tile
 import com.repforge.core.designsystem.icon.RepForgeIcons
 import com.repforge.core.designsystem.theme.RepForgeTheme
 import com.repforge.core.equipment.EquipmentThumbnail
-import com.repforge.core.equipment.R as EquipmentR
+import com.repforge.core.equipment.ExercisePicture
+import com.repforge.core.equipment.sampleWeight
 import com.repforge.core.equipment.unitName
 import com.repforge.core.model.EquipmentKind
-import com.repforge.core.model.Weight
 import com.repforge.core.model.WeightUnit
 import com.repforge.core.model.format
 import java.time.format.TextStyle
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun TodayScreen(state: TodayUiState, onStart: () -> Unit, onOpenGym: () -> Unit, modifier: Modifier = Modifier) {
+fun TodayScreen(
+    state: TodayUiState,
+    onStart: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onOpenExercise: (id: String) -> Unit,
+    onEditPlan: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    SystemBarIcons(darkStatus = if (state is TodayUiState.Ready) false else null, darkNavigation = null)
     when (state) {
         TodayUiState.Loading -> Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LoadingIndicator() }
 
         TodayUiState.NoPlan -> Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text(text = stringResource(R.string.today_no_plan), textAlign = TextAlign.Center)
+            Column(modifier = Modifier.padding(ScreenPadding), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(text = stringResource(R.string.today_no_plan), style = MaterialTheme.typography.headlineSmall)
+                ActionButton(
+                    text = stringResource(R.string.today_edit_plan),
+                    onClick = onEditPlan,
+                    modifier = Modifier.padding(top = 18.dp),
+                )
+            }
         }
 
         is TodayUiState.Ready -> Column(
@@ -76,7 +90,7 @@ fun TodayScreen(state: TodayUiState, onStart: () -> Unit, onOpenGym: () -> Unit,
                 .navigationBarsPadding(),
         ) {
             Box {
-                Hero(state, onOpenGym)
+                Hero(state, onOpenSettings)
                 StartButton(
                     text = stringResource(if (state.isInProgress) R.string.today_resume else R.string.today_start),
                     onClick = onStart,
@@ -95,10 +109,11 @@ fun TodayScreen(state: TodayUiState, onStart: () -> Unit, onOpenGym: () -> Unit,
                             count = state.lifts.size,
                             title = lift.name,
                             supporting = lift.summary(state.unit),
+                            onClick = { onOpenExercise(lift.exerciseId) },
                             trailing = {
                                 EquipmentThumbnail(
                                     kind = lift.kind,
-                                    weight = lift.weight ?: SampleWeight,
+                                    weight = lift.weight ?: sampleWeight(lift.kind),
                                     perSide = lift.perSide,
                                     gym = state.gym,
                                 )
@@ -113,11 +128,8 @@ fun TodayScreen(state: TodayUiState, onStart: () -> Unit, onOpenGym: () -> Unit,
 
 private val StartOverlap = 58.dp
 
-/** Only sets the size of the drawing while there is no weight yet; the row's text says none. */
-private val SampleWeight = Weight.kg(20.0)
-
 @Composable
-private fun Hero(state: TodayUiState.Ready, onOpenGym: () -> Unit) {
+private fun Hero(state: TodayUiState.Ready, onOpenSettings: () -> Unit) {
     val colors = RepForgeTheme.colors
     Column(
         modifier = Modifier
@@ -135,8 +147,8 @@ private fun Hero(state: TodayUiState.Ready, onOpenGym: () -> Unit) {
             )
             RoundIconButton(
                 icon = RepForgeIcons.Tune,
-                contentDescription = stringResource(R.string.today_open_gym),
-                onClick = onOpenGym,
+                contentDescription = stringResource(R.string.today_open_settings),
+                onClick = onOpenSettings,
                 containerColor = colors.forest,
                 contentColor = colors.onForest,
             )
@@ -147,11 +159,9 @@ private fun Hero(state: TodayUiState.Ready, onOpenGym: () -> Unit) {
             modifier = Modifier.fillMaxWidth(),
             color = colors.lime,
         )
-        Image(
-            painter = painterResource(EquipmentR.drawable.figure_bench_press),
-            contentDescription = null,
-            modifier = Modifier.fillMaxWidth(0.74f),
-        )
+        state.lifts.firstOrNull()?.let {
+            ExercisePicture(exerciseId = it.exerciseId, kind = it.kind, modifier = Modifier.fillMaxWidth(0.74f))
+        }
     }
 }
 

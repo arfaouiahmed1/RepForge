@@ -57,6 +57,7 @@ sealed interface TodayUiState {
 /** [weight] is null until the exercise has been done once. */
 data class TodayLift(
     val id: String,
+    val exerciseId: String,
     val name: String,
     val kind: EquipmentKind,
     val sets: Int,
@@ -86,7 +87,9 @@ class TodayViewModel(
     fun start(onStarted: () -> Unit) {
         viewModelScope.launch {
             if (workouts.active.first() == null) {
-                val day = nextDay(plan.days.first(), LocalDate.now(clock)) ?: return@launch
+                val today = LocalDate.now(clock)
+                val done = workouts.history.first().doneOn(today)
+                val day = nextDay(plan.days.first(), today, done) ?: return@launch
                 workouts.start(day)
             }
             onStarted()
@@ -101,10 +104,11 @@ class TodayViewModel(
         settings: Settings,
     ): TodayUiState {
         val today = LocalDate.now(clock)
-        val day = days.find { it.id == active?.planDayId } ?: nextDay(days, today) ?: return TodayUiState.NoPlan
+        val done = history.doneOn(today)
+        val day = days.find { it.id == active?.planDayId } ?: nextDay(days, today, done) ?: return TodayUiState.NoPlan
         return TodayUiState.Ready(
             workoutName = active?.name ?: day.name,
-            daysAway = day.weekday?.let { daysUntil(it, today) },
+            daysAway = day.daysAway(today, done),
             weekday = day.weekday,
             isInProgress = active != null,
             lifts = day.exercises.map { toLift(it, history, gym) },
@@ -113,6 +117,9 @@ class TodayViewModel(
             unit = settings.unit,
         )
     }
+
+    private fun List<Workout>.doneOn(date: LocalDate): Set<String> =
+        filter { it.startedAt.atZone(clock.zone).toLocalDate() == date }.mapNotNull { it.planDayId }.toSet()
 
     private fun toLift(planned: PlannedExercise, history: List<Workout>, gym: Gym): TodayLift {
         val exercise = planned.exercise
@@ -127,6 +134,7 @@ class TodayViewModel(
         ).weight
         return TodayLift(
             id = planned.id,
+            exerciseId = exercise.id,
             name = exercise.name,
             kind = exercise.kind,
             sets = planned.sets,
@@ -160,10 +168,18 @@ class TodayViewModel(
     }
 }
 
-/** The plan day that comes up first from [today] on. Days without a weekday come after those with one. */
-internal fun nextDay(days: List<PlanDay>, today: LocalDate): PlanDay? = days
+/**
+ * The plan day that comes up first from [today] on; the ones already [done] today wait a week. Days
+ * without a weekday come after those with one.
+ */
+internal fun nextDay(days: List<PlanDay>, today: LocalDate, done: Set<String> = emptySet()): PlanDay? = days
     .filter { it.exercises.isNotEmpty() }
-    .minByOrNull { day -> day.weekday?.let { daysUntil(it, today) } ?: DayOfWeek.entries.size }
+    .minByOrNull { it.daysAway(today, done) ?: (2 * DayOfWeek.entries.size) }
+
+private fun PlanDay.daysAway(today: LocalDate, done: Set<String>): Int? {
+    val days = weekday?.let { daysUntil(it, today) } ?: return null
+    return if (days == 0 && id in done) DayOfWeek.entries.size else days
+}
 
 internal fun daysUntil(weekday: DayOfWeek, today: LocalDate): Int =
     ChronoUnit.DAYS.between(today, today.with(TemporalAdjusters.nextOrSame(weekday))).toInt()

@@ -6,9 +6,10 @@
     <string name="today_next_on">Next, on %1$s</string>
     <string name="today_next_up">Next up</string>
     <string name="today_in_progress">Workout in progress</string>
-    <string name="today_open_gym">Your gym</string>
+    <string name="today_open_settings">Settings</string>
     <string name="today_lifts">Lifts</string>
     <string name="today_no_plan">Your plan has no lifts yet.</string>
+    <string name="today_edit_plan">Edit the plan</string>
     <string name="today_nothing_this_week">No workouts yet this week</string>
     <string name="today_lifted_this_week">%1$s lifted this week</string>
     <string name="today_weight">%1$s %2$s</string>

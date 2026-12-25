@@ -34,6 +34,14 @@ class NextDayTest {
     }
 
     @Test
+    fun `a workout already done today makes way for the next one`() {
+        val days = listOf(day("Push", DayOfWeek.THURSDAY), day("Legs", DayOfWeek.MONDAY))
+
+        assertEquals("Legs", nextDay(days, thursday, done = setOf("Push"))?.name)
+        assertEquals("Push", nextDay(days.take(1), thursday, done = setOf("Push"))?.name)
+    }
+
+    @Test
     fun `days without lifts are skipped and days without a weekday come last`() {
         val empty = PlanDay("Rest", "Rest", DayOfWeek.THURSDAY, emptyList())
 

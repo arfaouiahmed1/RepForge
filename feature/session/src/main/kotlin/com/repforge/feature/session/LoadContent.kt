@@ -119,7 +119,9 @@ private fun Equipment(state: SessionUiState.Load, actions: SessionActions, modif
                 perSide = state.perSide,
                 unit = state.unit,
                 onRemove = actions::removePlate,
-                modifier = drawing.heightIn(max = 230.dp),
+                modifier = drawing
+                    .padding(vertical = 8.dp)
+                    .heightIn(max = 230.dp),
             )
 
             EquipmentKind.Dumbbell -> Dumbbell(
@@ -155,11 +157,15 @@ private fun WeightAndReps(state: SessionUiState.Load, actions: SessionActions) {
             BigNumber(
                 text = state.weight.format(state.unit),
                 maxSize = 86.sp,
-                modifier = Modifier.weight(1f, fill = false),
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .alignByBaseline(),
             )
             Text(
                 text = weightUnitText(state.exercise.kind, state.unit),
-                modifier = Modifier.padding(start = 4.dp, bottom = 8.dp),
+                modifier = Modifier
+                    .padding(start = 4.dp)
+                    .alignByBaseline(),
                 style = MaterialTheme.typography.titleMedium,
                 maxLines = 1,
             )

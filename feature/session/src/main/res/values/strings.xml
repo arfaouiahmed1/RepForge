@@ -2,7 +2,7 @@
 <resources>
     <string name="session_leave_workout">Leave the workout, it stays open</string>
     <string name="session_last_time">Last time %1$s</string>
-    <string name="session_first_time">First time. Start lighter than you think.</string>
+    <string name="session_first_time">First time: start light</string>
     <string name="session_sound_on">Turn sound on</string>
     <string name="session_sound_off">Turn sound off</string>
     <string name="session_start_set">Start set %1$d</string>

@@ -114,10 +114,16 @@ internal class FakeWorkouts : WorkoutRepository {
             workout?.copy(lifts = workout.lifts.map { if (it.id == liftId) change(it) else it })
         }
     }
+
+    override suspend fun delete(workoutId: String) = error("Not used by a session")
 }
 
 internal class FakeExercises : ExerciseRepository {
     override val exercises = MutableStateFlow(listOf(BENCH, CURL, FLY, DIP, SQUAT))
+
+    override suspend fun save(exercise: Exercise) = error("Not used by a session")
+
+    override suspend fun delete(exerciseId: String) = error("Not used by a session")
 }
 
 internal class FakeGym : GymRepository {

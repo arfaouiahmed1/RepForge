@@ -2,13 +2,11 @@ package com.repforge.feature.setup
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -24,17 +22,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.repforge.core.designsystem.component.ActionButton
 import com.repforge.core.designsystem.component.ChoiceRow
-import com.repforge.core.designsystem.component.RoundIconButton
 import com.repforge.core.designsystem.component.ScreenHeader
 import com.repforge.core.designsystem.component.ScreenPadding
 import com.repforge.core.designsystem.component.SectionTitle
 import com.repforge.core.designsystem.component.SegmentedColumn
 import com.repforge.core.designsystem.component.SegmentedRow
-import com.repforge.core.designsystem.icon.RepForgeIcons
+import com.repforge.core.designsystem.component.Stepper
 import com.repforge.core.equipment.unitName
 import com.repforge.core.model.Weight
 import com.repforge.core.model.WeightUnit
@@ -217,28 +213,6 @@ private fun BodyWeight(state: GymUiState, viewModel: GymViewModel) {
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
         singleLine = true,
     )
-}
-
-@Composable
-private fun Stepper(
-    value: String,
-    lessLabel: String,
-    moreLabel: String,
-    onLess: () -> Unit,
-    onMore: () -> Unit,
-    canLess: Boolean,
-    canMore: Boolean = true,
-) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        RoundIconButton(RepForgeIcons.Minus, contentDescription = lessLabel, onClick = onLess, enabled = canLess)
-        Text(
-            text = value,
-            modifier = Modifier.widthIn(min = 48.dp),
-            style = MaterialTheme.typography.titleLarge,
-            textAlign = TextAlign.Center,
-        )
-        RoundIconButton(RepForgeIcons.Plus, contentDescription = moreLabel, onClick = onMore, enabled = canMore)
-    }
 }
 
 @Composable
