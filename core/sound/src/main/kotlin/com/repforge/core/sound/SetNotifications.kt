@@ -43,7 +43,9 @@ internal class SetNotifications(private val context: Context, private val openAc
     fun showRest(endsAt: Instant, next: SetCard) = post.show(
         builder(COUNTDOWN_CHANNEL, Look.Rest, next)
             .setContentTitle(context.getString(R.string.rest_title))
-            .setContentText(context.getString(R.string.rest_next, describe(next)))
+            .setContentText(
+                context.getString(R.string.rest_next_set, describe(next), next.setsDone + 1, next.sets),
+            )
             .countDownTo(endsAt)
             .setSilent(true)
             .addAction(0, context.getString(R.string.rest_more, REST_STEP_SECONDS), send(NoticeAction.MoreRest))

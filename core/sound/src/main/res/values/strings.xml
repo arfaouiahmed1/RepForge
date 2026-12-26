@@ -4,6 +4,7 @@
     <string name="rest_channel_over">Rest over</string>
     <string name="rest_title">Rest</string>
     <string name="rest_next">Next: %1$s</string>
+    <string name="rest_next_set">Next: %1$s, set %2$d of %3$d</string>
     <string name="rest_more">+%1$d s</string>
     <string name="rest_skip">Skip</string>
     <string name="rest_done">Done</string>

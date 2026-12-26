@@ -163,7 +163,7 @@ shot 09-rest-notification
 tap_or_xy "\+15 s" 210 466
 sleep 1
 tap_or_xy "Skip" 355 466
-wait_for_notification "Back squat, 82.5 kg"
+wait_for_notification "82.5 kg.*, set 2 of"
 shot 09-set-notification
 close_shade
 adb shell am start -W -n "$package/com.repforge.app.LauncherForest" >/dev/null
@@ -206,7 +206,7 @@ open_shade
 shot 14-unplanned-rest-over
 # Logs a set although the process has died.
 tap "Done"
-wait_for_notification "Next: Bench press, .* (set 2 of"
+wait_for_notification "Next: Bench press, .*, set 2 of"
 close_shade
 adb shell am start -W -n "$package/com.repforge.app.LauncherForest" >/dev/null
 tap "Logged sets"
