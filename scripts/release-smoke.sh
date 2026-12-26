@@ -78,10 +78,12 @@ tap() {
   [[ $pick == last ]] && head_or_tail="tail"
   local bounds screen
   for _ in $(seq 10); do
-    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
+    adb shell rm -f /sdcard/ui.xml
+    adb shell uiautomator dump --compressed /sdcard/ui.xml >/dev/null 2>&1 ||
+      adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
     screen=$(adb shell cat /sdcard/ui.xml 2>/dev/null || true)
     dismiss_frozen_app "$screen"
-    bounds=$(tr '>' '\n' <<<"$screen" | grep -E "(text|content-desc)=\"$label\"" |
+    bounds=$(tr '>' '\n' <<<"$screen" | grep -iE "(text|content-desc)=\"$label\"" |
       sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p' | "$head_or_tail" -1) || true
     if [[ -n $bounds ]]; then
       read -r left top right bottom <<<"$bounds"
@@ -96,6 +98,20 @@ tap() {
   return 1
 }
 
+# Android 9's uiautomator waits for 500ms of UI idle, which never happens while Rest ticks every 200ms.
+tap_skip_rest() {
+  if [[ $api -le 29 ]]; then
+    local size w h
+    size=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -n 1)
+    w=${size%x*}
+    h=${size#*x}
+    adb shell input tap $((w / 2)) $((h * 88 / 100))
+    sleep 2
+  else
+    tap "Skip rest"
+  fi
+}
+
 tap "Set up my gym"
 adb exec-out screencap -p >"$out/02-gym.png"
 tap "Save my gym"
@@ -106,7 +122,7 @@ tap "Start set 1"
 adb exec-out screencap -p >"$out/05-lift.png"
 tap "Done"
 adb exec-out screencap -p >"$out/06-rest.png"
-tap "Skip rest"
+tap_skip_rest
 adb shell input keyevent KEYCODE_BACK
 sleep 1
 tap "Food" last

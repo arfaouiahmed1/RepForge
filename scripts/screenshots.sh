@@ -29,10 +29,36 @@ shot() { sleep 2 && adb exec-out screencap -p >"screenshots/$theme-$1.png"; }
 # read from the log at the end.
 dismiss_frozen_app() {
   if grep -q "isn&apos;t responding\|isn't responding" <<<"$1"; then
-    adb shell am force-stop com.android.launcher3
+    adb shell am force-stop com.android.launcher3 || true
+    adb shell am force-stop com.google.android.apps.nexuslauncher || true
     adb shell input keyevent KEYCODE_BACK
     adb shell am start -W -n "$package/com.repforge.app.LauncherForest" >/dev/null
   fi
+}
+
+dump_ui() {
+  adb shell rm -f /sdcard/ui.xml
+  adb shell uiautomator dump --compressed /sdcard/ui.xml >/dev/null 2>&1 ||
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
+  adb shell cat /sdcard/ui.xml 2>/dev/null || true
+}
+
+# Pause animations while opening the shade so uiautomator settles on notification action buttons.
+open_shade() {
+  local screen
+  adb shell settings put global animator_duration_scale 0 || true
+  adb shell cmd statusbar expand-notifications
+  for _ in $(seq 6); do
+    sleep 1
+    screen=$(dump_ui)
+    if grep -qiE "Rest|Skip|Done|Manage" <<<"$screen"; then return; fi
+    adb shell cmd statusbar expand-notifications
+  done
+}
+
+close_shade() {
+  adb shell cmd statusbar collapse
+  adb shell settings put global animator_duration_scale 1 || true
 }
 
 # Taps the middle of the element whose text or description matches the pattern: the first one, or the
@@ -40,11 +66,10 @@ dismiss_frozen_app() {
 tap() {
   local bounds screen pick="head"
   [[ ${2:-first} == last ]] && pick="tail"
-  for _ in 1 2 3 4 5 6 7 8; do
-    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
-    screen=$(adb shell cat /sdcard/ui.xml)
+  for _ in $(seq 10); do
+    screen=$(dump_ui)
     dismiss_frozen_app "$screen"
-    bounds=$(tr '>' '\n' <<<"$screen" | grep -E "(text|content-desc)=\"$1\"" |
+    bounds=$(tr '>' '\n' <<<"$screen" | grep -iE "(text|content-desc)=\"$1\"" |
       sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p' | "$pick" -1) || true
     if [[ -n $bounds ]]; then
       read -r left top right bottom <<<"$bounds"
@@ -120,12 +145,12 @@ tap "Start set 1"
 shot 07-lift
 tap "Done"
 shot 08-rest
-adb shell cmd statusbar expand-notifications
+open_shade
 shot 09-rest-notification
 tap "\+15 s"
 tap "Skip"
 shot 09-set-notification
-adb shell cmd statusbar collapse
+close_shade
 sleep 1
 shot 10-load-second
 tap "Logged sets"
@@ -161,12 +186,12 @@ for _ in 1 2 3 4 5 6; do
 done
 kill_in_background
 wait_for_notification "Rest is over"
-adb shell cmd statusbar expand-notifications
+open_shade
 shot 14-unplanned-rest-over
 # Logs a set although the process has died.
 tap "Done"
 wait_for_notification "Next: Bench press, .* (set 2 of"
-adb shell cmd statusbar collapse
+close_shade
 adb shell am start -W -n "$package/com.repforge.app.LauncherForest" >/dev/null
 tap "Logged sets"
 tap ".* × .*"
