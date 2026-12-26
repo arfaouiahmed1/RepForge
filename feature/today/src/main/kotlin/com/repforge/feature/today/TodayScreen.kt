@@ -42,6 +42,7 @@ import com.repforge.core.designsystem.component.ScreenPadding
 import com.repforge.core.designsystem.component.SectionTitle
 import com.repforge.core.designsystem.component.SegmentedColumn
 import com.repforge.core.designsystem.component.SegmentedRow
+import com.repforge.core.designsystem.component.TextAction
 import com.repforge.core.designsystem.component.Tile
 import com.repforge.core.designsystem.component.clearOfTabs
 import com.repforge.core.designsystem.component.describedAs
@@ -63,6 +64,7 @@ import kotlin.math.abs
 fun TodayScreen(
     state: TodayUiState,
     onStart: () -> Unit,
+    onStartUnplanned: (name: String) -> Unit,
     onOpenFood: () -> Unit,
     onOpenExercise: (id: String) -> Unit,
     onEditPlan: () -> Unit,
@@ -78,6 +80,12 @@ fun TodayScreen(
                     text = stringResource(R.string.today_edit_plan),
                     onClick = onEditPlan,
                     modifier = Modifier.padding(top = 18.dp),
+                )
+                val name = stringResource(R.string.today_unplanned_name)
+                TextAction(
+                    text = stringResource(R.string.today_start_unplanned),
+                    onClick = { onStartUnplanned(name) },
+                    modifier = Modifier.padding(top = 8.dp),
                 )
             }
         }

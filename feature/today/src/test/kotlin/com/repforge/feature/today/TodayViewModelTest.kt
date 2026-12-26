@@ -61,6 +61,10 @@ class TodayViewModelTest {
         assertEquals(TodayUiState.NoPlan, viewModel.state.value)
         viewModel.start { started = true }
         assertFalse(started)
+
+        viewModel.startUnplanned("Workout") { started = true }
+        assertTrue(started)
+        assertEquals("Workout", viewModel.ready().workoutName)
     }
 
     @Test

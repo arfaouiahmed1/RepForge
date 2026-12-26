@@ -121,7 +121,8 @@ internal class FakeWorkouts : WorkoutRepository {
         return started
     }
 
-    override suspend fun startUnplanned(name: String): Workout = error("Not used by Train")
+    override suspend fun startUnplanned(name: String): Workout =
+        start(PlanDay(id = "unplanned", name = name, weekday = null, exercises = emptyList()))
 
     override suspend fun addLift(workoutId: String, lift: PlannedExercise): String = error("Not used by Train")
 

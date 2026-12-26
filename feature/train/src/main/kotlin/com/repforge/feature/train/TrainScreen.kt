@@ -42,6 +42,7 @@ import com.repforge.core.designsystem.component.SegmentedColumn
 import com.repforge.core.designsystem.component.SegmentedRow
 import com.repforge.core.designsystem.component.StepAction
 import com.repforge.core.designsystem.component.TabTitle
+import com.repforge.core.designsystem.component.TextAction
 import com.repforge.core.designsystem.component.Tile
 import com.repforge.core.designsystem.component.clearOfTabs
 import com.repforge.core.designsystem.icon.RepForgeIcons
@@ -100,6 +101,13 @@ fun TrainScreen(
                 Lifts(day, viewModel, onEdit = { editedLift = it.id })
             }
             PlanActions(state, onAddLift = onAddLift, onAddDay = { editedDay = NEW_DAY })
+            if (!state.isWorkoutRunning) {
+                val name = stringResource(R.string.train_unplanned_name)
+                TextAction(
+                    text = stringResource(R.string.train_start_unplanned),
+                    onClick = { viewModel.startUnplanned(name, onStarted) },
+                )
+            }
         }
         SnackbarHost(
             hostState = snackbar,

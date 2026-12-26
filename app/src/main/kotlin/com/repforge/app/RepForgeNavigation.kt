@@ -181,6 +181,7 @@ private fun EntryProviderScope<NavKey>.trainingEntries(repositories: Repositorie
         TodayScreen(
             state = state,
             onStart = { viewModel.start { backStack.open(Session) } },
+            onStartUnplanned = { name -> viewModel.startUnplanned(name) { backStack.open(Session) } },
             onOpenFood = { backStack.openTab(FoodDiary) },
             onOpenExercise = { backStack.open(ExerciseDetails(it)) },
             onEditPlan = { backStack.openTab(Train) },
