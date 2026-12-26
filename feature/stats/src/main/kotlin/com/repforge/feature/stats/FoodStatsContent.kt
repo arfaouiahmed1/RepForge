@@ -51,10 +51,11 @@ internal fun FoodStatsContent(viewModel: StatsViewModel) {
                 .fillMaxWidth()
                 .height(200.dp),
             target = stats.target?.kcal?.toFloat(),
+            band = stats.target?.kcalRange?.let { it.first.toFloat()..it.last.toFloat() },
         )
         Text(text = stringResource(R.string.stats_food_chart), style = MaterialTheme.typography.bodySmall)
     }
-    Protein(stats)
+    OnTarget(stats)
 }
 
 @Composable
@@ -71,7 +72,7 @@ private fun Average(stats: FoodStats) {
             text = if (target == null) {
                 stringResource(R.string.stats_food_average)
             } else {
-                stringResource(R.string.stats_food_average_target, target.kcal)
+                stringResource(R.string.stats_food_average_target, target.kcalRange.first, target.kcalRange.last)
             },
             style = MaterialTheme.typography.titleMedium,
         )
@@ -80,22 +81,24 @@ private fun Average(stats: FoodStats) {
 }
 
 @Composable
-private fun Protein(stats: FoodStats) {
+private fun OnTarget(stats: FoodStats) {
     val format = NumberFormat.getNumberInstance(LocalLocale.current.platformLocale).apply { maximumFractionDigits = 1 }
-    val rows = listOfNotNull(
-        if (stats.daysWithTarget == 0) {
-            null
-        } else {
-            stringResource(R.string.stats_protein_days) to
-                stringResource(R.string.stats_protein_days_value, stats.daysOnProtein, stats.daysWithTarget)
-        },
+    val rows = buildList {
+        if (stats.daysWithTarget > 0) {
+            val days = stringResource(R.string.stats_days_of, stats.daysOnKcal, stats.daysWithTarget)
+            add(stringResource(R.string.stats_kcal_days) to days)
+        }
+        if (stats.daysWithProtein > 0) {
+            val days = stringResource(R.string.stats_days_of, stats.daysOnProtein, stats.daysWithProtein)
+            add(stringResource(R.string.stats_protein_days) to days)
+        }
         stats.proteinPerKg?.let {
-            stringResource(R.string.stats_protein_per_kg) to
-                stringResource(R.string.stats_protein_per_kg_value, format.format(it))
-        },
-    )
+            val average = stringResource(R.string.stats_protein_per_kg_value, format.format(it))
+            add(stringResource(R.string.stats_protein_per_kg) to average)
+        }
+    }
     if (rows.isEmpty()) return
-    SectionTitle(stringResource(R.string.stats_protein))
+    SectionTitle(stringResource(R.string.stats_on_target))
     SegmentedColumn {
         rows.forEachIndexed { index, (title, value) ->
             SegmentedRow(

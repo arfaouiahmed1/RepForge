@@ -13,6 +13,7 @@ import com.repforge.core.training.SuggestionReason
 import com.repforge.core.training.setsDone
 import java.time.Duration
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -43,8 +44,12 @@ class SessionViewModelTest {
     @After
     fun resetMainDispatcher() = Dispatchers.resetMain()
 
-    private fun viewModel(liveSession: LiveSessionRepository = this.liveSession) =
-        SessionViewModel(FakeExercises(), FakeGym(), workouts, liveSession, settings, feedback, setNotice, clock)
+    private fun viewModel(liveSession: LiveSessionRepository = this.liveSession): SessionViewModel {
+        val scope = CoroutineScope(Dispatchers.Main)
+        val control =
+            SessionControl(FakeExercises(), FakeGym(), workouts, liveSession, settings, setNotice, scope, clock)
+        return SessionViewModel(control, workouts, liveSession, settings, feedback, clock)
+    }
 
     private fun SessionViewModel.loading() = state.value as SessionUiState.Load
 
@@ -103,6 +108,29 @@ class SessionViewModelTest {
         assertEquals(1, viewModel.loading().reps)
         viewModel.setReps(500)
         assertEquals(99, viewModel.loading().reps)
+    }
+
+    @Test
+    fun `a new goal moves the reps into its range`() = runTest {
+        workouts.active.value = workout(lift(BENCH))
+        val viewModel = viewModel()
+        viewModel.setReps(5)
+
+        viewModel.setGoal(reps = 8..12, repsLeft = 0..1)
+
+        assertEquals(8, viewModel.loading().reps)
+        assertEquals(0..1, viewModel.loading().lift.targetRepsLeft)
+    }
+
+    @Test
+    fun `a rest with a minimum says when the next set may start`() = runTest {
+        workouts.active.value = workout(lift(BENCH).copy(minRestSeconds = 60))
+        val viewModel = viewModel()
+
+        viewModel.doSet()
+
+        assertEquals(clock.now.plusSeconds(60), viewModel.resting().readyAt)
+        assertEquals(clock.now.plusSeconds(90), viewModel.resting().endsAt)
     }
 
     @Test

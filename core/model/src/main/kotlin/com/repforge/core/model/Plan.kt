@@ -9,9 +9,12 @@ data class PlannedExercise(
     val exercise: Exercise,
     val sets: Int,
     val reps: IntRange,
+    /** The usual rest. */
     val restSeconds: Int,
     /** Reps still possible at the end of each set. */
-    val targetRepsLeft: Int,
+    val targetRepsLeft: IntRange,
+    /** The least rest that is worth starting a set after, or null when only the usual one counts. */
+    val minRestSeconds: Int? = null,
 )
 
 /** Where a lift starts that nobody has planned yet. */
@@ -21,5 +24,5 @@ fun Exercise.toPlanned(id: String) = PlannedExercise(
     sets = 3,
     reps = 8..12,
     restSeconds = restSeconds,
-    targetRepsLeft = 2,
+    targetRepsLeft = 1..2,
 )

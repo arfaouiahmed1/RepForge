@@ -35,6 +35,14 @@
     <string name="set_reps">Reps</string>
     <string name="set_reps_left">Reps you had left</string>
     <string name="set_reps_left_more">%1$d+</string>
+    <string name="goal_text">%1$s reps, %2$s left</string>
+    <string name="goal_range">%1$d–%2$d</string>
+    <string name="goal_fewest_reps">Fewest reps</string>
+    <string name="goal_most_reps">Most reps</string>
+    <string name="goal_reps_left">Reps left</string>
+    <string name="goal_reps_left_hint">How many you should still have in you after each set</string>
+    <string name="goal_fewest_reps_left">Fewest reps left</string>
+    <string name="goal_most_reps_left">Most reps left</string>
     <string name="set_none">No sets yet.</string>
     <string name="set_fewer_reps">One rep less</string>
     <string name="set_more_reps">One rep more</string>

@@ -1,5 +1,7 @@
 package com.repforge.core.designsystem.component
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -25,6 +27,12 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -39,6 +47,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.repforge.core.designsystem.theme.ActionStyle
+import kotlinx.coroutines.delay
 
 /** The one large button a screen is about. Its corners tighten under the finger. */
 @Composable
@@ -71,7 +80,10 @@ fun ActionButton(
     }
 }
 
-/** A round 48 dp button holding one icon. */
+private const val HOLD_MILLIS = 400L
+private const val REPEAT_MILLIS = 90L
+
+/** A round 48 dp button holding one icon. With [repeats] it goes on for as long as it is held. */
 @Composable
 fun RoundIconButton(
     icon: ImageVector,
@@ -81,9 +93,25 @@ fun RoundIconButton(
     enabled: Boolean = true,
     containerColor: Color = MaterialTheme.colorScheme.secondaryContainer,
     contentColor: Color = MaterialTheme.colorScheme.onSecondaryContainer,
+    repeats: Boolean = false,
 ) {
+    val source = remember { MutableInteractionSource() }
+    val isHeld by source.collectIsPressedAsState()
+    val currentOnClick by rememberUpdatedState(onClick)
+    var hasRepeated by remember { mutableStateOf(false) }
+    LaunchedEffect(isHeld, repeats) {
+        hasRepeated = false
+        if (!isHeld || !repeats) return@LaunchedEffect
+        delay(HOLD_MILLIS)
+        hasRepeated = true
+        while (true) {
+            currentOnClick()
+            delay(REPEAT_MILLIS)
+        }
+    }
     FilledTonalIconButton(
-        onClick = onClick,
+        // Letting go after holding is not one more tap.
+        onClick = { if (!hasRepeated) onClick() },
         shapes = IconButtonDefaults.shapes(),
         modifier = modifier.size(48.dp),
         enabled = enabled,
@@ -91,6 +119,7 @@ fun RoundIconButton(
             containerColor = containerColor,
             contentColor = contentColor,
         ),
+        interactionSource = source,
     ) {
         Icon(imageVector = icon, contentDescription = contentDescription)
     }

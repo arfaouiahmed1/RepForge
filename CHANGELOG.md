@@ -16,14 +16,35 @@ All notable changes are listed here. The format follows
 - Mark a workout as a deload or as done while ill, and a food day as fully logged. For now this is
   only stored and backed up.
 - The workout widget shows the lift you are on and when your rest ends.
+- Ranges for reps, reps left and rest. Change the goal of a lift while you load it. After the shortest
+  rest, the rest screen says "Ready when you are".
+- Buttons in the workout notification: Done, +15 s and Skip. They also work when Android has closed
+  the app. If you swipe the notification away, it stays away for that workout; the end of a rest
+  still rings.
+- The rest screen tells you when Android does not allow exact alarms, and opens the setting.
+- A calorie target counts as reached within 5%, or a margin you choose. You can also follow calories and
+  protein only.
+- Your weekly sets per muscle, next to what you usually do and a general guide of 10 to 20 sets.
+- Sets of 11 to 15 reps now give an estimated max, marked as a rough one.
+- Undo after removing a weigh-in.
 
 ### Changed
 
 - The app now remembers where you are in a workout after Android has closed it.
+- A set without an answer for reps left no longer counts as on target. RepForge then says what it does not know
+  and keeps the weight.
+- The daily target starts with calories, then protein and fat in grams. Carbs take what is left unless
+  you set them.
+- A weigh-in starts from your last one and asks again after a large jump.
+- Own foods and typed barcodes are checked for impossible numbers.
+- Forms have one flat style, and Save stays above the keyboard.
+- The notification keeps one layout through sets and rests, orange for a set and blue for a rest.
 - Backups have a new format. This version reads older backups; older versions cannot read new ones.
 
 ### Fixed
 
+- The totals on the You screen are no longer cut off, and pages fade out under the tab bar.
+- The strength forecast starts as wide as your last weeks vary, not as a single point.
 - The end of a rest sounds on every screen of the app, not only on the rest screen.
 - The plus button for a portion no longer turns 9,990 g into 1,000 g.
 

@@ -1,9 +1,7 @@
 package com.repforge.feature.settings
 
 import android.Manifest
-import android.content.Intent
 import android.os.Build
-import android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
 import androidx.compose.material3.Icon
@@ -14,7 +12,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.core.net.toUri
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.repforge.core.designsystem.component.SegmentedColumn
 import com.repforge.core.designsystem.component.SegmentedRow
@@ -33,7 +30,7 @@ internal fun Rest(settings: Settings, viewModel: SettingsViewModel) {
         isExact = DeviceRestAlert.canBeExact(context)
         onPauseOrDispose {}
     }
-    val asksForExact = settings.restNotification && !isExact && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    val asksForExact = settings.restNotification && !isExact
     val count = if (asksForExact) 3 else 2
     SegmentedColumn {
         SegmentedRow(
@@ -62,10 +59,7 @@ internal fun Rest(settings: Settings, viewModel: SettingsViewModel) {
                 count = count,
                 title = stringResource(R.string.settings_exact),
                 supporting = stringResource(R.string.settings_exact_hint),
-                onClick = {
-                    val app = "package:${context.packageName}".toUri()
-                    context.startActivity(Intent(ACTION_REQUEST_SCHEDULE_EXACT_ALARM, app))
-                },
+                onClick = { DeviceRestAlert.askForExact(context) },
                 trailing = { Icon(RepForgeIcons.Next, contentDescription = null) },
             )
         }

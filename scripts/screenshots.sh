@@ -113,15 +113,20 @@ tap "Add 20 kg to each side"
 tap "Add 10 kg to each side"
 tap "Add 1.25 kg to each side"
 shot 06-load
+tap ".* reps, .* left"
+shot 06-goal
+adb shell input keyevent KEYCODE_BACK
 tap "Start set 1"
 shot 07-lift
 tap "Done"
 shot 08-rest
 adb shell cmd statusbar expand-notifications
 shot 09-rest-notification
+tap "\+15 s"
+tap "Skip"
+shot 09-set-notification
 adb shell cmd statusbar collapse
 sleep 1
-tap "Skip rest"
 shot 10-load-second
 tap "Logged sets"
 shot 10-logged-sets
@@ -158,12 +163,16 @@ kill_in_background
 wait_for_notification "Rest is over"
 adb shell cmd statusbar expand-notifications
 shot 14-unplanned-rest-over
+# Logs a set although the process has died.
+tap "Done"
+wait_for_notification "Next: Bench press, .* (set 2 of"
 adb shell cmd statusbar collapse
 adb shell am start -W -n "$package/com.repforge.app.LauncherForest" >/dev/null
 tap "Logged sets"
 tap ".* × .*"
 tap "Remove set"
 shot 14-unplanned-removed
+tap "Skip rest"
 tap "Skip or finish"
 tap "Finish workout"
 tap "Discard workout"
@@ -182,7 +191,6 @@ tap "Food" last
 tap "Set a daily target"
 type_in "Calories" 2600
 type_in "Protein" 160
-type_in "Carbs" 300
 type_in "Fat" 80
 shot 17-target
 tap "Save"
@@ -219,9 +227,13 @@ tap "Log body weight"
 type_in "Body weight" 82.4
 shot 28-weigh-in
 tap "Save"
+sleep 1
 scroll
 shot 29-you-end
 scroll -800
+tap "Log body weight"
+shot 29-weigh-in-again
+adb shell input keyevent KEYCODE_BACK
 tap "Past workouts"
 shot 30-history
 tap "Back squat"

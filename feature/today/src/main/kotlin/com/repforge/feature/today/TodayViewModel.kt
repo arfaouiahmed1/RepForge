@@ -149,7 +149,7 @@ class TodayViewModel(
     }
 
     private fun PlannedExercise.asLift() =
-        WorkoutLift(id, exercise, sets, reps, targetRepsLeft, restSeconds, note = "", sets = emptyList())
+        WorkoutLift(id, exercise, sets, reps, targetRepsLeft, restSeconds, "", emptyList(), minRestSeconds)
 
     private fun toLift(lift: WorkoutLift, history: List<Workout>, gym: Gym, suggest: Boolean): TodayLift {
         val exercise = lift.exercise

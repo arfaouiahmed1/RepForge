@@ -104,7 +104,7 @@ class StatsViewModelTest {
                 workoutLift(
                     CURL,
                     bestCurlSet,
-                    workoutSet("w3-c2", 15.0, 12, at = march24.plusSeconds(1_800)),
+                    workoutSet("w3-c2", 15.0, 9, at = march24.plusSeconds(1_800)),
                 ),
             ),
             workout(
@@ -112,7 +112,7 @@ class StatsViewModelTest {
                 "Full",
                 march10,
                 workoutLift(BENCH, workoutSet("w2-b1", 90.0, 6, at = march10.plusSeconds(600))),
-                workoutLift(SQUAT, workoutSet("w2-s1", 120.0, 15, at = march10.plusSeconds(1_200))),
+                workoutLift(SQUAT, workoutSet("w2-s1", 120.0, 20, at = march10.plusSeconds(1_200))),
             ),
         )
         val viewModel = open()
@@ -142,18 +142,18 @@ class StatsViewModelTest {
         )
         assertEquals(
             listOf(
-                LocalDate.of(2026, 3, 9) to Weight.kg(2_340.0),
+                LocalDate.of(2026, 3, 9) to Weight.kg(2_940.0),
                 LocalDate.of(2026, 3, 16) to Weight.Zero,
-                LocalDate.of(2026, 3, 23) to Weight.kg(2_210.0),
+                LocalDate.of(2026, 3, 23) to Weight.kg(2_120.0),
             ),
             state.tonnage,
         )
         assertEquals(
             listOf(
-                Muscle.Chest to 3.0,
-                Muscle.Biceps to 2.0,
-                Muscle.Triceps to 1.5,
-                Muscle.Forearms to 1.0,
+                MuscleSets(Muscle.Chest, 3.0, usual = null),
+                MuscleSets(Muscle.Biceps, 2.0, usual = null),
+                MuscleSets(Muscle.Triceps, 1.5, usual = null),
+                MuscleSets(Muscle.Forearms, 1.0, usual = null),
             ),
             state.muscles,
         )
@@ -189,6 +189,7 @@ class StatsViewModelTest {
                     ForecastPoint(LocalDate.of(2026, 4, 15), Weight(105_533), Weight(105_533), Weight(105_533)),
                     ForecastPoint(LocalDate.of(2026, 4, 22), Weight(107_090), Weight(107_090), Weight(107_090)),
                 ),
+                start = ForecastPoint(LocalDate.of(2026, 3, 25), Weight.kg(100.0), Weight.kg(100.0), Weight.kg(100.0)),
             ),
             strength.forecast,
         )

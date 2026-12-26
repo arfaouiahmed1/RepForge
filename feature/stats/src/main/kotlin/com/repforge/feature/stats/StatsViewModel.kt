@@ -27,6 +27,7 @@ import com.repforge.core.training.plateau
 import com.repforge.core.training.setsPerMuscle
 import com.repforge.core.training.strengthHistory
 import com.repforge.core.training.tonnagePerWeek
+import com.repforge.core.training.usualSets
 import com.repforge.core.training.weeklyConsistency
 import com.repforge.core.training.workoutsInWeek
 import java.time.Clock
@@ -46,10 +47,13 @@ data class StatsUiState(
     val strength: LiftStrength?,
     val tonnage: List<Pair<LocalDate, Weight>>,
     val weeks: List<WeekCount>,
-    /** This week, the most trained first. */
-    val muscles: List<Pair<Muscle, Double>>,
+    /** This week, the most trained first, and then those that are usually trained. */
+    val muscles: List<MuscleSets>,
     val unit: WeightUnit,
 )
+
+/** [usual] is null until there are enough weeks to tell. */
+data class MuscleSets(val muscle: Muscle, val sets: Double, val usual: ClosedFloatingPointRange<Double>?)
 
 data class LiftStrength(
     val exercise: Exercise,
@@ -113,13 +117,15 @@ class StatsViewModel(
             .distinctBy { it.id }
             .filter { bestSet(history, it.id) != null }
         val lift = lifts.find { it.id == liftId } ?: lifts.firstOrNull()
-        val muscles = setsPerMuscle(workoutsInWeek(history, clock.zone, today))
+        val sets = setsPerMuscle(workoutsInWeek(history, clock.zone, today))
+        val usual = usualSets(history, clock.zone, today)
+        val trained = sets.keys + usual.filterValues { it.endInclusive > 0 }.keys
         return StatsUiState(
             lifts = lifts,
             strength = lift?.let { strengthOf(it, history, today) },
             tonnage = tonnagePerWeek(history, clock.zone, today, SHOWN_WEEKS),
             weeks = weeklyConsistency(history, plannedPerWeek, clock.zone, today, SHOWN_WEEKS),
-            muscles = muscles.toList().sortedByDescending { it.second },
+            muscles = trained.map { MuscleSets(it, sets[it] ?: 0.0, usual[it]) }.sortedByDescending { it.sets },
             unit = unit,
         )
     }

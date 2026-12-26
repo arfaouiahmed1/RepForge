@@ -65,6 +65,8 @@ sealed interface SessionUiState {
     data class Resting(
         val endsAt: Instant,
         val total: Duration,
+        /** From then on the next set may start, or null when only [endsAt] counts. */
+        val readyAt: Instant?,
         val next: UpNext,
         /** The lift with the newest set, or null when that was taken out again. */
         val doneLift: WorkoutLift?,
@@ -128,6 +130,9 @@ interface SessionActions {
     fun setReps(reps: Int)
 
     fun setType(type: SetType)
+
+    /** Changes the rep range and the reps left of the lift on screen, for this workout. */
+    fun setGoal(reps: IntRange, repsLeft: IntRange)
 
     fun toggleSound()
 

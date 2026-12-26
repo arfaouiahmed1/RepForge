@@ -243,7 +243,7 @@ private fun NextWeight(lift: TodayLift, unit: WeightUnit, modifier: Modifier = M
         Text(
             text = stringResource(
                 when (lift.reason) {
-                    SuggestionReason.ReachedTop -> R.string.today_step_up
+                    SuggestionReason.ReachedTop, SuggestionReason.TooEasy -> R.string.today_step_up
                     SuggestionReason.MissedTwice -> R.string.today_step_down
                     else -> R.string.today_same_again
                 },

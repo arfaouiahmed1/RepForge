@@ -30,8 +30,11 @@ private const val PLATEAU_SESSIONS = 4
 
 data class ForecastPoint(val date: LocalDate, val expected: Weight, val low: Weight, val high: Weight)
 
-/** Weekly [points] ahead. [perWeek] is the present pace in grams a week, negative when going down. */
-data class Forecast(val perWeek: Int, val points: List<ForecastPoint>)
+/**
+ * Weekly [points] ahead. [perWeek] is the present pace in grams a week, negative when going down. [start] is the last
+ * measured day, where single results already scatter.
+ */
+data class Forecast(val perWeek: Int, val points: List<ForecastPoint>, val start: ForecastPoint)
 
 /** The best is [weeks] weeks old, and [sessions] sessions since then have not beaten it. */
 data class Plateau(val weeks: Int, val sessions: Int)
@@ -63,7 +66,11 @@ fun forecast(history: List<Pair<LocalDate, Weight>>, today: LocalDate, weeks: In
             grams(expected + margin),
         )
     }
-    return Forecast((line.slope * DAYS_PER_WEEK).roundToInt(), points)
+    val lastDay = ChronoUnit.DAYS.between(today, last).toDouble()
+    val margin = line.margin(lastDay)
+    val measured = recent.last().second
+    val start = ForecastPoint(last, measured, grams(measured.grams - margin), grams(measured.grams + margin))
+    return Forecast((line.slope * DAYS_PER_WEEK).roundToInt(), points, start)
 }
 
 /** Null while the best is recent, or while too few sessions have tried to beat it. */

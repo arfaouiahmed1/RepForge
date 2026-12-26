@@ -22,6 +22,9 @@ interface SetNotice {
     /** Counts down and sets the alarm for the end. Calling it again moves the end. */
     fun showRest(endsAt: Instant, next: SetCard)
 
+    /** The end of a rest without the countdown, for a lifter who swiped that away. */
+    fun setAlarm(endsAt: Instant, next: SetCard)
+
     /** Rings: the rest is over and [next] is up. */
     fun showOver(next: SetCard)
 

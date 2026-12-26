@@ -61,6 +61,21 @@ internal class OfflineWorkoutRepository(private val database: UserDatabase, priv
         }
     }
 
+    override suspend fun setGoal(liftId: String, reps: IntRange, repsLeft: IntRange) {
+        database.withWriteTransaction {
+            val lift = checkNotNull(dao.lift(liftId)) { "No such lift" }
+            dao.upsertLift(
+                lift.copy(
+                    repMin = reps.first,
+                    repMax = reps.last,
+                    targetRepsLeft = repsLeft.first,
+                    targetRepsLeftMax = repsLeft.last,
+                    updatedAt = clock.millis(),
+                ),
+            )
+        }
+    }
+
     override suspend fun saveSet(liftId: String, set: WorkoutSet) {
         database.withWriteTransaction {
             checkNotNull(dao.lift(liftId)) { "No such lift" }
@@ -142,8 +157,10 @@ internal class OfflineWorkoutRepository(private val database: UserDatabase, priv
                         plannedSets = lift.plannedSets,
                         repMin = lift.reps.first,
                         repMax = lift.reps.last,
-                        targetRepsLeft = lift.targetRepsLeft,
+                        targetRepsLeft = lift.targetRepsLeft.first,
+                        targetRepsLeftMax = lift.targetRepsLeft.last,
                         restSeconds = lift.restSeconds,
+                        restMinSeconds = lift.minRestSeconds,
                         note = lift.note,
                         swappedFromId = null,
                         updatedAt = now,
@@ -243,10 +260,11 @@ internal class OfflineWorkoutRepository(private val database: UserDatabase, priv
                         exercise = catalog.getValue(lift.exerciseId),
                         plannedSets = lift.plannedSets,
                         reps = lift.repMin..lift.repMax,
-                        targetRepsLeft = lift.targetRepsLeft,
+                        targetRepsLeft = lift.targetRepsLeft..(lift.targetRepsLeftMax ?: lift.targetRepsLeft),
                         restSeconds = lift.restSeconds,
                         note = lift.note,
                         sets = setsByLift[lift.id].orEmpty().map { it.toModel() },
+                        minRestSeconds = lift.restMinSeconds,
                     )
                 },
                 condition = workout.condition?.let { WorkoutCondition.valueOf(it) },
@@ -263,8 +281,10 @@ private fun PlannedExercise.toRow(workoutId: String, position: Int, now: Long) =
     plannedSets = sets,
     repMin = reps.first,
     repMax = reps.last,
-    targetRepsLeft = targetRepsLeft,
+    targetRepsLeft = targetRepsLeft.first,
+    targetRepsLeftMax = targetRepsLeft.last,
     restSeconds = restSeconds,
+    restMinSeconds = minRestSeconds,
     note = "",
     swappedFromId = null,
     updatedAt = now,

@@ -235,6 +235,21 @@ class RepositoriesTest {
     }
 
     @Test
+    fun aGoalIsChangedForThisWorkoutOnly() = runTest {
+        val push = day("Push")
+        val planned = push.exercises.first()
+        plan.save(push.id, planned.copy(targetRepsLeft = 0..1, minRestSeconds = 90))
+        val lift = workouts.start(day("Push")).lifts.first()
+
+        workouts.setGoal(lift.id, reps = 10..15, repsLeft = 2..3)
+
+        assertEquals(0..1, lift.targetRepsLeft)
+        assertEquals(90, lift.minRestSeconds)
+        assertEquals(lift.copy(reps = 10..15, targetRepsLeft = 2..3), activeWorkout().lifts.first())
+        assertEquals(planned.reps, day("Push").exercises.first().reps)
+    }
+
+    @Test
     fun reorderIgnoresIdsFromOtherDays() = runTest {
         val push = day("Push")
         val reversed = push.exercises.map { it.id }.reversed()
@@ -391,7 +406,7 @@ class RepositoriesTest {
                     exercise = lifted ?: checkNotNull(exercise("bench")),
                     plannedSets = 4,
                     reps = 4..6,
-                    targetRepsLeft = 2,
+                    targetRepsLeft = 1..2,
                     restSeconds = 150,
                     note = "slow",
                     sets = listOf(set("z"), set("a", reps = 4)),
@@ -445,6 +460,17 @@ class RepositoriesTest {
 
         assertTrue(failure is IllegalArgumentException)
         assertNull(workouts.active.first())
+    }
+
+    @Test
+    fun restoredBodyWeightKeepsItsDate() = runTest {
+        bodyWeight.log(Weight.kg(80.0))
+        val entry = bodyWeight.entries.first().single()
+        bodyWeight.remove(entry.id)
+
+        bodyWeight.restore(entry)
+
+        assertEquals(listOf(entry), bodyWeight.entries.first())
     }
 
     @Test

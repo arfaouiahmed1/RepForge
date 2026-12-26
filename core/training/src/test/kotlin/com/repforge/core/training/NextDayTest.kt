@@ -15,7 +15,7 @@ class NextDayTest {
     private val thursday = LocalDate.of(2026, 12, 24)
     private val squat =
         Exercise("squat", "Back squat", EquipmentKind.Barbell, Muscle.Quads, emptySet(), 180, emptyList())
-    private val lifts = listOf(PlannedExercise("planned", squat, 3, 4..6, 180, 2))
+    private val lifts = listOf(PlannedExercise("planned", squat, 3, 4..6, 180, 1..2))
 
     @Test
     fun `today's workout comes first`() {

@@ -53,7 +53,7 @@ internal fun exercise(id: String, kind: EquipmentKind, muscle: Muscle, helpers: 
     Exercise(id, id, kind, muscle, helpers, restSeconds = 90, cues = emptyList())
 
 internal fun lift(exercise: Exercise, plannedSets: Int = 3, sets: List<WorkoutSet> = emptyList()) =
-    WorkoutLift("lift-${exercise.id}", exercise, plannedSets, 4..6, 2, restSeconds = 90, note = "", sets = sets)
+    WorkoutLift("lift-${exercise.id}", exercise, plannedSets, 4..6, 1..2, restSeconds = 90, note = "", sets = sets)
 
 internal fun set(id: String, kilograms: Double, reps: Int, at: Instant = START, type: SetType = SetType.Working) =
     WorkoutSet(id, type, Weight.kg(kilograms), reps, repsLeft = null, completedAt = at)
@@ -92,6 +92,9 @@ internal class FakeWorkouts : WorkoutRepository {
 
     override suspend fun addPlannedSet(liftId: String) =
         updateLift(liftId) { it.copy(plannedSets = it.plannedSets + 1) }
+
+    override suspend fun setGoal(liftId: String, reps: IntRange, repsLeft: IntRange) =
+        updateLift(liftId) { it.copy(reps = reps, targetRepsLeft = repsLeft) }
 
     override suspend fun saveSet(liftId: String, set: WorkoutSet) {
         gate?.await()
@@ -184,28 +187,36 @@ internal class FakeSetNotice : SetNotice {
     /** The rest being shown and what follows it, or null. */
     var rest: Pair<Instant, SetCard>? = null
 
+    /** The end of a rest that is not shown, or null. */
+    var alarm: Instant? = null
+
     /** What follows each rest that was announced as over. */
     val over = mutableListOf<SetCard>()
 
     override fun showSet(set: SetCard) {
+        clear()
         this.set = set
-        rest = null
     }
 
     override fun showOver(next: SetCard) {
+        clear()
         over += next
-        set = null
-        rest = null
     }
 
     override fun showRest(endsAt: Instant, next: SetCard) {
-        set = null
+        clear()
         rest = endsAt to next
+    }
+
+    override fun setAlarm(endsAt: Instant, next: SetCard) {
+        clear()
+        alarm = endsAt
     }
 
     override fun clear() {
         set = null
         rest = null
+        alarm = null
     }
 }
 

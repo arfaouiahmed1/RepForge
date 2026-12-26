@@ -3,7 +3,10 @@ package com.repforge.feature.you
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -24,7 +27,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -41,6 +43,7 @@ import com.repforge.core.designsystem.component.SegmentedRow
 import com.repforge.core.designsystem.component.TabTitle
 import com.repforge.core.designsystem.component.TextAction
 import com.repforge.core.designsystem.component.Tile
+import com.repforge.core.designsystem.component.UndoBar
 import com.repforge.core.designsystem.component.clearOfTabs
 import com.repforge.core.designsystem.icon.RepForgeIcons
 import com.repforge.core.designsystem.theme.RepForgeTheme
@@ -71,26 +74,51 @@ fun YouScreen(
         return
     }
     var isLogging by rememberSaveable { mutableStateOf(false) }
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .statusBarsPadding()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = ScreenPadding, vertical = 8.dp)
-            .clearOfTabs(),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        TabTitle(stringResource(R.string.you_title)) {
-            RoundIconButton(RepForgeIcons.Calendar, stringResource(R.string.you_past_workouts), onClick = onOpenHistory)
-            RoundIconButton(RepForgeIcons.Tune, stringResource(R.string.you_open_settings), onClick = onOpenSettings)
+    Box(modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = ScreenPadding, vertical = 8.dp)
+                .clearOfTabs(),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            TabTitle(stringResource(R.string.you_title)) {
+                RoundIconButton(
+                    icon = RepForgeIcons.Calendar,
+                    contentDescription = stringResource(R.string.you_past_workouts),
+                    onClick = onOpenHistory,
+                )
+                RoundIconButton(
+                    icon = RepForgeIcons.Tune,
+                    contentDescription = stringResource(R.string.you_open_settings),
+                    onClick = onOpenSettings,
+                )
+            }
+            GridTile(state)
+            Totals(state)
+            BodyWeightTile(state, onLog = { isLogging = true }, onRemoveLast = viewModel::removeBodyWeight)
+            if (state.bests.isNotEmpty()) Bests(state, onOpenExercise)
         }
-        GridTile(state)
-        Totals(state)
-        BodyWeightTile(state, onLog = { isLogging = true }, onRemoveLast = viewModel::removeBodyWeight)
-        if (state.bests.isNotEmpty()) Bests(state, onOpenExercise)
+        UndoBar(
+            change = state.removed,
+            message = stringResource(R.string.you_weight_removed),
+            undoLabel = stringResource(R.string.you_undo),
+            onUndo = viewModel::undoRemove,
+            onForget = viewModel::forgetRemoved,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .clearOfTabs(),
+        )
     }
     if (isLogging) {
-        WeighInSheet(state.unit, onSave = viewModel::logBodyWeight, onDismiss = { isLogging = false })
+        WeighInSheet(
+            unit = state.unit,
+            last = state.lastWeighIn,
+            onSave = viewModel::logBodyWeight,
+            onDismiss = { isLogging = false },
+        )
     }
 }
 
@@ -115,31 +143,35 @@ private fun GridTile(state: YouUiState) {
 @Composable
 private fun Totals(state: YouUiState) {
     val colors = RepForgeTheme.colors
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    // As high as the taller of the two, whose title may take more lines.
+    Row(modifier = Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Total(
             title = stringResource(R.string.you_on_plan),
             help = stringResource(R.string.you_on_plan_help),
             value = state.weeksOnPlan.toString(),
             color = colors.accent,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight(),
         )
         Total(
             title = stringResource(R.string.you_lifted, unitName(state.unit)),
             help = stringResource(R.string.you_lifted_help, YouViewModel.GRID_WEEKS),
             value = formatTotal(state.liftedGrams, state.unit),
             color = colors.second,
-            modifier = Modifier.weight(1.5f),
+            modifier = Modifier
+                .weight(1.5f)
+                .fillMaxHeight(),
         )
     }
 }
 
 @Composable
 private fun Total(title: String, help: String, value: String, color: Color, modifier: Modifier = Modifier) {
-    // Grows with the text size, so both tiles stay equally high.
-    val height = with(LocalDensity.current) { 150.sp.toDp() }
-    Tile(color = color, modifier = modifier.height(height)) {
+    Tile(color = color, modifier = modifier) {
         Titled(title, help, MaterialTheme.typography.titleSmall)
-        BigNumber(text = value, maxSize = 84.sp, modifier = Modifier.weight(1f))
+        Spacer(Modifier.weight(1f))
+        BigNumber(text = value, maxSize = 84.sp)
     }
 }
 

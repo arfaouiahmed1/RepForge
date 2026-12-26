@@ -16,6 +16,7 @@ import com.repforge.core.model.WorkoutSet
 import com.repforge.core.sound.SetCard
 import com.repforge.core.training.LoadResult
 import com.repforge.core.training.Loadout
+import com.repforge.core.training.MAX_RELIABLE_REPS
 import com.repforge.core.training.SuggestionReason
 import com.repforge.core.training.currentLift
 import com.repforge.core.training.estimatedMax
@@ -114,6 +115,10 @@ internal fun restAfter(set: WorkoutSet, lift: WorkoutLift) = Rest(
     total = Duration.ofSeconds(lift.restSeconds.toLong()),
 )
 
+/** When the least rest after [set] has passed, or null for a lift that has only one length of rest. */
+internal fun readyAfter(set: WorkoutSet, lift: WorkoutLift): Instant? =
+    lift.minRestSeconds?.takeIf { it < lift.restSeconds }?.let { set.completedAt.plusSeconds(it.toLong()) }
+
 /** Picks up a workout with nothing remembered about it: mid-rest if the rest is still running. */
 internal fun resumed(workout: Workout, now: Instant): LiveSession {
     val start = LiveSession(workout.id)
@@ -145,12 +150,13 @@ internal fun setCard(
 
 /**
  * The newest set, if it beat every earlier one of its exercise. Without a finished workout to compare
- * against there is nothing to beat.
+ * against there is nothing to beat. A set above ten reps gives only a rough max, which must not outshine a sharp one.
  */
 internal fun newBest(workout: Workout, history: List<Workout>): Best? {
     val (lift, set) = workout.newestSet() ?: return null
     val exercise: Exercise = lift.exercise
     val max = set.estimatedMax(exercise.kind, workout.bodyWeight) ?: return null
+    if (set.reps > MAX_RELIABLE_REPS && history.sessionsOf(exercise.id).any { it.hasSharpMax() }) return null
     val finished = history.flatMap { past ->
         past.lifts
             .filter { it.exercise.id == exercise.id }
@@ -167,6 +173,8 @@ internal fun newBest(workout: Workout, history: List<Workout>): Best? {
     return if (isNewBest(max, earlier)) Best(lift, set, max, earlier.max()) else null
 }
 
+private fun WorkoutLift.hasSharpMax() = sets.any { it.isWorking && it.reps <= MAX_RELIABLE_REPS }
+
 /** Same main muscle first, then whatever shares a helper muscle, leaving out what the workout already has. */
 internal fun swapOptions(lift: WorkoutLift, workout: Workout, exercises: List<Exercise>): List<Exercise> {
     if (lift.sets.isNotEmpty()) return emptyList()
@@ -174,3 +182,11 @@ internal fun swapOptions(lift: WorkoutLift, workout: Workout, exercises: List<Ex
     val (sameMuscle, others) = exercises.filter { it.id !in used }.partition { it.muscle == lift.exercise.muscle }
     return sameMuscle + others.filter { other -> other.helpers.any { it in lift.exercise.helpers } }
 }
+
+/** Whether the lifter may be doing a set. The notification does not know about the button that starts one. */
+internal val LiveSession.isSetUp: Boolean
+    get() = when (phase) {
+        SessionPhase.Load, SessionPhase.Lifting -> true
+        SessionPhase.Resting, SessionPhase.NewBest -> rest?.hasRung == true
+        SessionPhase.LastSet, SessionPhase.Summary -> false
+    }

@@ -57,6 +57,7 @@ private fun LiveSession.toRow() = LiveSessionRow(
     restEndsAt = rest?.endsAt?.toEpochMilli(),
     restTotalMillis = rest?.total?.toMillis(),
     restHasRung = rest?.hasRung == true,
+    noticeDismissed = isNoticeDismissed,
 )
 
 private fun LiveSessionRow.toModel() = LiveSession(
@@ -71,4 +72,5 @@ private fun LiveSessionRow.toModel() = LiveSession(
     rest = restEndsAt?.let {
         Rest(Instant.ofEpochMilli(it), Duration.ofMillis(restTotalMillis ?: 0), restHasRung)
     },
+    isNoticeDismissed = noticeDismissed,
 )

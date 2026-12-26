@@ -1,46 +1,84 @@
 package com.repforge.feature.session
 
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.repforge.core.designsystem.component.ActionButton
+import com.repforge.core.designsystem.component.ForgeTextField
 import com.repforge.core.designsystem.component.SearchField
 import com.repforge.core.designsystem.component.SegmentedColumn
 import com.repforge.core.designsystem.component.SegmentedRow
 import com.repforge.core.designsystem.component.Sheet
+import com.repforge.core.equipment.GoalRows
 import com.repforge.core.equipment.SetsSheet
 import com.repforge.core.equipment.muscleName
 import com.repforge.core.model.Exercise
 import com.repforge.core.model.WeightUnit
 import com.repforge.core.model.WorkoutLift
 
+/** Changes what to aim for, and leaves the plan alone. */
+@Composable
+internal fun GoalSheet(lift: WorkoutLift, onSave: (reps: IntRange, repsLeft: IntRange) -> Unit, onDismiss: () -> Unit) {
+    var fewest by rememberSaveable { mutableIntStateOf(lift.reps.first) }
+    var most by rememberSaveable { mutableIntStateOf(lift.reps.last) }
+    var fewestLeft by rememberSaveable { mutableIntStateOf(lift.targetRepsLeft.first) }
+    var mostLeft by rememberSaveable { mutableIntStateOf(lift.targetRepsLeft.last) }
+    Sheet(
+        title = stringResource(R.string.session_goal_title),
+        onDismiss = onDismiss,
+        action = { close ->
+            ActionButton(
+                text = stringResource(R.string.session_goal_save),
+                onClick = {
+                    onSave(fewest..most, fewestLeft..mostLeft)
+                    close()
+                },
+                height = 64.dp,
+            )
+        },
+    ) {
+        Text(stringResource(R.string.session_goal_hint))
+        SegmentedColumn {
+            GoalRows(
+                reps = fewest..most,
+                onReps = {
+                    fewest = it.first
+                    most = it.last
+                },
+                repsLeft = fewestLeft..mostLeft,
+                onRepsLeft = {
+                    fewestLeft = it.first
+                    mostLeft = it.last
+                },
+            )
+        }
+    }
+}
+
 @Composable
 internal fun NoteSheet(note: String, onSave: (String) -> Unit, onDismiss: () -> Unit) {
     var text by rememberSaveable { mutableStateOf(note) }
-    Sheet(title = stringResource(R.string.session_note_title), onDismiss = onDismiss) { close ->
-        OutlinedTextField(
-            value = text,
-            onValueChange = { text = it },
-            modifier = Modifier.fillMaxWidth(),
-            label = { Text(stringResource(R.string.session_note_label)) },
-            minLines = 3,
-        )
-        ActionButton(
-            text = stringResource(R.string.session_save_note),
-            onClick = {
-                onSave(text.trim())
-                close()
-            },
-            height = 64.dp,
-        )
+    Sheet(
+        title = stringResource(R.string.session_note_title),
+        onDismiss = onDismiss,
+        action = { close ->
+            ActionButton(
+                text = stringResource(R.string.session_save_note),
+                onClick = {
+                    onSave(text.trim())
+                    close()
+                },
+                height = 64.dp,
+            )
+        },
+    ) {
+        ForgeTextField(text, { text = it }, label = stringResource(R.string.session_note_label), minLines = 3)
     }
 }
 

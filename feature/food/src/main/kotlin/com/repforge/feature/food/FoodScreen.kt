@@ -51,6 +51,7 @@ import com.repforge.core.designsystem.component.Tile
 import com.repforge.core.designsystem.component.clearOfTabs
 import com.repforge.core.designsystem.icon.RepForgeIcons
 import com.repforge.core.designsystem.theme.RepForgeTheme
+import com.repforge.core.model.FoodTarget
 import com.repforge.core.model.Meal
 import com.repforge.core.model.MealEntry
 import java.time.LocalDate
@@ -116,7 +117,13 @@ fun FoodScreen(
         }
     }
     if (isSettingTarget) {
-        TargetSheet(state.target, onSave = viewModel::setTarget, onDismiss = { isSettingTarget = false })
+        TargetSheet(
+            target = state.target,
+            bodyWeight = state.bodyWeight,
+            today = state.today,
+            onSave = viewModel::setTarget,
+            onDismiss = { isSettingTarget = false },
+        )
     }
     state.entries.find { it.id == openEntry }?.let { entry ->
         EntrySheet(
@@ -190,10 +197,10 @@ private fun Energy(state: FoodUiState, onSetTarget: () -> Unit) {
         BigNumber(text = number.toString(), maxSize = 128.sp)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                text = when {
-                    target == null -> stringResource(R.string.food_eaten)
-                    eaten > target.kcal -> stringResource(R.string.food_over, target.kcal)
-                    else -> stringResource(R.string.food_left, target.kcal)
+                text = if (target == null) {
+                    stringResource(R.string.food_eaten)
+                } else {
+                    comparisonText(eaten, target)
                 },
                 modifier = Modifier.weight(1f),
                 style = MaterialTheme.typography.titleMedium,
@@ -205,6 +212,17 @@ private fun Energy(state: FoodUiState, onSetTarget: () -> Unit) {
             )
         }
     }
+}
+
+@Composable
+private fun comparisonText(eaten: Int, target: FoodTarget): String {
+    val isOver = eaten > target.kcal
+    val text = if (eaten in target.kcalRange) {
+        if (isOver) R.string.food_over_on_target else R.string.food_left_on_target
+    } else {
+        if (isOver) R.string.food_over else R.string.food_left
+    }
+    return stringResource(text, target.kcal)
 }
 
 @Composable
@@ -226,9 +244,9 @@ private fun Macros(state: FoodUiState) {
     val target = state.target
     CardTile {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Macro(stringResource(R.string.food_protein), total.protein, target?.protein, colors.protein)
-            Macro(stringResource(R.string.food_carbs), total.carbs, target?.carbs, colors.carbs)
-            Macro(stringResource(R.string.food_fat), total.fat, target?.fat, colors.fat)
+            Macro(stringResource(R.string.food_protein), total.protein, target?.protein, colors.protein, isLeast = true)
+            Macro(stringResource(R.string.food_carbs), total.carbs, target?.carbs, colors.carbs, isLeast = false)
+            Macro(stringResource(R.string.food_fat), total.fat, target?.fat, colors.fat, isLeast = true)
             if (state.incomplete > 0) {
                 Text(
                     text = pluralStringResource(R.plurals.food_incomplete, state.incomplete, state.incomplete),
@@ -241,21 +259,22 @@ private fun Macros(state: FoodUiState) {
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun Macro(name: String, eaten: Double?, target: Int?, color: Color) {
+private fun Macro(name: String, eaten: Double?, target: Int?, color: Color, isLeast: Boolean) {
+    val isTracked = target != null && target > 0
     val grams = (eaten ?: 0.0).roundToInt()
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row {
             Text(text = name, modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
             Text(
-                text = if (target == null) {
-                    stringResource(R.string.food_grams, grams)
-                } else {
-                    stringResource(R.string.food_grams_of, grams, target)
+                text = when {
+                    target == null || !isTracked -> stringResource(R.string.food_grams, grams)
+                    isLeast -> stringResource(R.string.food_grams_of_at_least, grams, target)
+                    else -> stringResource(R.string.food_grams_of, grams, target)
                 },
                 style = MaterialTheme.typography.titleMedium,
             )
         }
-        if (target != null && target > 0) {
+        if (target != null && isTracked) {
             val stroke = with(LocalDensity.current) { Stroke(width = 7.dp.toPx(), cap = StrokeCap.Round) }
             LinearWavyProgressIndicator(
                 progress = { (grams.toFloat() / target).coerceAtMost(1f) },

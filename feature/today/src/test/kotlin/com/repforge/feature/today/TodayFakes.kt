@@ -65,7 +65,7 @@ internal fun planned(
     exercise: Exercise,
     sets: Int = 3,
     reps: IntRange = 5..8,
-    targetRepsLeft: Int = 2,
+    targetRepsLeft: IntRange = 1..2,
     id: String = "planned-${exercise.id}",
 ) = PlannedExercise(id, exercise, sets, reps, restSeconds = exercise.restSeconds, targetRepsLeft = targetRepsLeft)
 
@@ -87,7 +87,7 @@ internal fun workoutLift(exercise: Exercise, vararg sets: WorkoutSet, plannedSet
         exercise = exercise,
         plannedSets = plannedSets,
         reps = reps,
-        targetRepsLeft = 2,
+        targetRepsLeft = 1..2,
         restSeconds = exercise.restSeconds,
         note = "",
         sets = sets.toList(),
@@ -165,6 +165,8 @@ internal class FakeWorkouts : WorkoutRepository {
     override suspend fun addLift(workoutId: String, lift: PlannedExercise): String = error("Not used by Today")
 
     override suspend fun addPlannedSet(liftId: String) = error("Not used by Today")
+
+    override suspend fun setGoal(liftId: String, reps: IntRange, repsLeft: IntRange) = error("Not used by Today")
 
     override suspend fun saveSet(liftId: String, set: WorkoutSet) = error("Not used by Today")
 

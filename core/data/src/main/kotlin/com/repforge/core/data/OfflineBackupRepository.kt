@@ -24,7 +24,7 @@ import kotlinx.serialization.json.Json
 
 private const val FORMAT = "repforge-backup"
 
-private const val VERSION = 2
+private const val VERSION = 3
 
 /** Files from here on can be read; what a version added since is optional in the format. */
 private const val OLDEST_VERSION = 1

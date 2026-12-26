@@ -30,6 +30,11 @@
     <string name="session_how_to">How to do it</string>
     <string name="session_swap">Swap this lift</string>
     <string name="session_why_reached_top">You hit every rep last time, so this is one step up.</string>
+    <string name="session_why_too_easy">You had plenty left in every set last time, so this is one step up.</string>
+    <string name="session_why_effort_unknown">You got every rep last time, but did not say how hard it was. Answer how many reps you had left after a set, and the weight goes up when it should.</string>
+    <string name="session_goal_title">What to aim for</string>
+    <string name="session_goal_hint">For this workout only. Your plan stays as it is.</string>
+    <string name="session_goal_save">Save</string>
     <string name="session_why_inside_range">Same weight as last time. Aim for one more rep.</string>
     <string name="session_why_missed_once">Same weight again. Last time fell short of the range.</string>
     <string name="session_why_missed_twice">Two sessions fell short, so this is about 10% lighter.</string>
@@ -51,7 +56,10 @@
     <string name="session_change_weight">Weight</string>
     <string name="session_done">Done</string>
     <string name="session_rest">Rest</string>
+    <string name="session_rest_ready">Ready when you are</string>
     <string name="session_rest_of">of %1$s</string>
+    <string name="session_exact">With the screen off, the end of a rest can come late. Tap to allow exact alarms.</string>
+    <string name="session_start_now">Start now</string>
     <string name="session_load_for_reps">%1$s %2$s, %3$s</string>
     <string name="session_next_set">Next: %1$s</string>
     <string name="session_next_lift">Next: %1$s, %2$s</string>

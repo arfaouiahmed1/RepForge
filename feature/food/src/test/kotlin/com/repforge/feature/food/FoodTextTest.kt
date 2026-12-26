@@ -31,11 +31,13 @@ class FoodTextTest {
     }
 
     @Test
-    fun `amounts take a comma and refuse nonsense`() {
-        assertEquals(12.5, checkNotNull(parseAmount(" 12,5 ")), 0.0)
-        assertNull(parseAmount("-1"))
-        assertNull(parseAmount("NaN"))
-        assertNull(parseAmount(""))
+    fun `a label cannot say more than fits in 100 g`() {
+        assertTrue(Nutrients(900.0, 0.0, 0.0, 100.0).isPossiblePer100g())
+        assertTrue("Rounded up on the label", Nutrients(380.0, 13.0, 68.0, 20.5).isPossiblePer100g())
+        assertTrue("Unknown numbers", Nutrients(62.0, 11.0, null, null).isPossiblePer100g())
+        assertFalse(Nutrients(901.0, 0.0, 0.0, 100.0).isPossiblePer100g())
+        assertFalse(Nutrients(400.0, 101.0, 0.0, 0.0).isPossiblePer100g())
+        assertFalse(Nutrients(400.0, 50.0, 50.0, 10.0).isPossiblePer100g())
     }
 
     @Test

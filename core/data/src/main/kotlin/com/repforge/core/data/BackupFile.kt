@@ -15,6 +15,7 @@ import com.repforge.core.database.PlanExerciseRow
 import com.repforge.core.database.WorkoutExerciseRow
 import com.repforge.core.database.WorkoutRow
 import com.repforge.core.database.WorkoutSetRow
+import com.repforge.core.model.FoodTarget
 import kotlinx.serialization.Serializable
 
 // The file format is kept apart from the database rows, so a change to a table cannot silently change it.
@@ -125,7 +126,11 @@ internal class BackupPlanExercise(
     val repMin: Int,
     val repMax: Int,
     val targetRepsLeft: Int,
+    /** Absent before version 3. */
+    val targetRepsLeftMax: Int? = null,
     val restSeconds: Int,
+    /** Absent before version 3. */
+    val restMinSeconds: Int? = null,
     val updatedAt: Long,
     val deletedAt: Long?,
 )
@@ -156,7 +161,11 @@ internal class BackupLift(
     val repMin: Int,
     val repMax: Int,
     val targetRepsLeft: Int,
+    /** Absent before version 3. */
+    val targetRepsLeftMax: Int? = null,
     val restSeconds: Int,
+    /** Absent before version 3. */
+    val restMinSeconds: Int? = null,
     val note: String,
     val swappedFromId: String?,
     val updatedAt: Long,
@@ -231,8 +240,10 @@ internal class BackupTarget(
     val validFrom: String,
     val kcal: Int,
     val protein: Int,
-    val carbs: Int,
-    val fat: Int,
+    val carbs: Int?,
+    val fat: Int?,
+    /** Absent before version 3. */
+    val bandPercent: Int = FoodTarget.DEFAULT_BAND_PERCENT,
     val updatedAt: Long,
     val deletedAt: Long?,
 )
@@ -359,7 +370,9 @@ internal fun PlanExerciseRow.toBackup() = BackupPlanExercise(
     repMin = repMin,
     repMax = repMax,
     targetRepsLeft = targetRepsLeft,
+    targetRepsLeftMax = targetRepsLeftMax,
     restSeconds = restSeconds,
+    restMinSeconds = restMinSeconds,
     updatedAt = updatedAt,
     deletedAt = deletedAt,
 )
@@ -373,7 +386,9 @@ internal fun BackupPlanExercise.toRow() = PlanExerciseRow(
     repMin = repMin,
     repMax = repMax,
     targetRepsLeft = targetRepsLeft,
+    targetRepsLeftMax = targetRepsLeftMax,
     restSeconds = restSeconds,
+    restMinSeconds = restMinSeconds,
     updatedAt = updatedAt,
     deletedAt = deletedAt,
 )
@@ -415,7 +430,9 @@ internal fun WorkoutExerciseRow.toBackup() = BackupLift(
     repMin = repMin,
     repMax = repMax,
     targetRepsLeft = targetRepsLeft,
+    targetRepsLeftMax = targetRepsLeftMax,
     restSeconds = restSeconds,
+    restMinSeconds = restMinSeconds,
     note = note,
     swappedFromId = swappedFromId,
     updatedAt = updatedAt,
@@ -431,7 +448,9 @@ internal fun BackupLift.toRow() = WorkoutExerciseRow(
     repMin = repMin,
     repMax = repMax,
     targetRepsLeft = targetRepsLeft,
+    targetRepsLeftMax = targetRepsLeftMax,
     restSeconds = restSeconds,
+    restMinSeconds = restMinSeconds,
     note = note,
     swappedFromId = swappedFromId,
     updatedAt = updatedAt,
@@ -559,6 +578,7 @@ internal fun FoodTargetRow.toBackup() = BackupTarget(
     protein = protein,
     carbs = carbs,
     fat = fat,
+    bandPercent = bandPercent,
     updatedAt = updatedAt,
     deletedAt = deletedAt,
 )
@@ -570,6 +590,7 @@ internal fun BackupTarget.toRow() = FoodTargetRow(
     protein = protein,
     carbs = carbs,
     fat = fat,
+    bandPercent = bandPercent,
     updatedAt = updatedAt,
     deletedAt = deletedAt,
 )

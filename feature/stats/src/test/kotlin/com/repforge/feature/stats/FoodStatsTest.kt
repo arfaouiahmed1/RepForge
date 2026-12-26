@@ -51,6 +51,20 @@ class FoodStatsTest {
     }
 
     @Test
+    fun `a day inside the calorie band is on target`() {
+        val targets = listOf(target(today.minusDays(6), protein = 0))
+        val entries = listOf(2374.0, 2375.0, 2625.0, 2626.0).mapIndexed { index, kcal ->
+            entry(today.minusDays(index + 1L), kcal, protein = 100.0)
+        }
+
+        val stats = foodStats(entries, targets, bodyWeight = null, firstDay, today)
+
+        assertEquals(4, stats.daysWithTarget)
+        assertEquals(2, stats.daysOnKcal)
+        assertEquals("Protein is not tracked", 0, stats.daysWithProtein)
+    }
+
+    @Test
     fun `there is no average on the first day`() {
         val stats = foodStats(listOf(entry(today, 900.0, 40.0)), emptyList(), null, firstDay, today)
 

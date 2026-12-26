@@ -91,7 +91,7 @@ class BackupRepositoryTest {
         )
         exercises.save(own)
         val push = plan.days.first().first()
-        plan.save(push.id, push.exercises.first().copy(id = "planned", exercise = own))
+        plan.save(push.id, push.exercises.first().copy(id = "planned", exercise = own, minRestSeconds = 60))
         bodyWeight.log(Weight.kg(80.0))
         val workout = workouts.start(plan.days.first().first())
         val lift = workout.lifts.last()
@@ -107,7 +107,7 @@ class BackupRepositoryTest {
         val food = Food("own", FoodSource.Custom, "Skyr", null, Nutrients(64.0, 11.0, null, null), 150)
         foodDiary.saveOwnFood(food)
         foodDiary.log(today, Meal.Lunch, food, 150)
-        foodDiary.setTarget(FoodTarget(today, 2200, 140, 220, 70))
+        foodDiary.setTarget(FoodTarget(today, 2200, 140, null, null, bandPercent = 10))
         foodDiary.setComplete(today, true)
         settings.update { it.copy(onboarded = true, unit = WeightUnit.Pounds) }
     }
@@ -200,7 +200,7 @@ class BackupRepositoryTest {
         val app = repositories()
         val before = app.exported()
 
-        val result = app.restore(before.replace("\"version\":2", "\"version\":3"))
+        val result = app.restore(before.replace("\"version\":3", "\"version\":4"))
 
         assertEquals(RestoreResult.TooNew, result)
         assertEquals(before, app.exported())
@@ -212,11 +212,13 @@ class BackupRepositoryTest {
         app.fill()
         val current = app.exported()
         val old = current
-            .replace("\"version\":2", "\"version\":1")
+            .replace("\"version\":3", "\"version\":1")
             .replace(Regex("\"foodDays\":\\[.*?],"), "")
             .replace(Regex("\"(condition|suggestedGrams|suggestedReps)\":[^,]*,"), "")
+            .replace(Regex("\"(targetRepsLeftMax|restMinSeconds|bandPercent)\":[^,]*,"), "")
             .replace(Regex("(\"repsLeft\":[^,]*),\"startedAt\":[^,]*"), "$1")
-        assertFalse(old.contains("suggested") || old.contains("condition") || old.contains("foodDays"))
+        val newer = listOf("suggested", "condition", "foodDays", "LeftMax", "restMin", "bandPercent")
+        assertFalse(newer.any { it in old })
 
         val result = app.restore(old)
 

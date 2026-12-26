@@ -1,10 +1,13 @@
 package com.repforge.feature.food
 
+import com.repforge.core.data.BodyWeightRepository
 import com.repforge.core.data.FoodDiaryRepository
+import com.repforge.core.model.BodyWeightEntry
 import com.repforge.core.model.Food
 import com.repforge.core.model.FoodTarget
 import com.repforge.core.model.Meal
 import com.repforge.core.model.MealEntry
+import com.repforge.core.model.Weight
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
@@ -39,7 +42,7 @@ class FoodViewModelTest {
 
     @Test
     fun `each day is marked as fully logged on its own`() = runTest {
-        val viewModel = FoodViewModel(FakeDiary(), clock)
+        val viewModel = FoodViewModel(FakeDiary(), FakeBodyWeights, clock)
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.state.collect {} }
         fun shown() = viewModel.state.value?.let { it.date to it.isFullyLogged }
 
@@ -53,6 +56,16 @@ class FoodViewModelTest {
         viewModel.setFullyLogged(TODAY, isFullyLogged = false)
         assertEquals(TODAY to false, shown())
     }
+}
+
+private object FakeBodyWeights : BodyWeightRepository {
+    override val entries = flowOf(emptyList<BodyWeightEntry>())
+
+    override suspend fun log(weight: Weight) = error("Not used by the diary")
+
+    override suspend fun remove(entryId: String) = error("Not used by the diary")
+
+    override suspend fun restore(entry: BodyWeightEntry) = error("Not used by the diary")
 }
 
 private class FakeDiary : FoodDiaryRepository {

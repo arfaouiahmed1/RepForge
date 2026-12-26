@@ -30,6 +30,7 @@ import com.repforge.core.equipment.formatEstimate
 import com.repforge.core.equipment.unitName
 import com.repforge.core.model.WeightUnit
 import com.repforge.core.model.format
+import com.repforge.core.training.MAX_RELIABLE_REPS
 import com.repforge.core.training.Plateau
 
 private const val FEWEST_CHART_POINTS = 3
@@ -90,6 +91,12 @@ private fun MaxTile(strength: LiftStrength, unit: WeightUnit) {
                 text = stringResource(R.string.stats_from_set, it.weight.format(unit), unitName(unit), it.reps),
                 style = MaterialTheme.typography.titleMedium,
             )
+            if (it.reps > MAX_RELIABLE_REPS) {
+                Text(
+                    text = stringResource(R.string.stats_rough_estimate, MAX_RELIABLE_REPS),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
         }
     }
 }

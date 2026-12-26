@@ -27,7 +27,8 @@ class StrengthMathTest {
         val barbell = EquipmentKind.Barbell
 
         assertEquals(Weight(133_333), set(100.0, 10).estimatedMax(barbell, null))
-        assertNull(set(100.0, 11).estimatedMax(barbell, null))
+        assertEquals("Rough, but better than nothing", kg(150.0), set(100.0, 15).estimatedMax(barbell, null))
+        assertNull(set(100.0, 16).estimatedMax(barbell, null))
         assertNull(set(100.0, 5, type = SetType.WarmUp).estimatedMax(barbell, null))
         assertNull(set(100.0, 5, type = SetType.Drop).estimatedMax(barbell, null))
         assertNull(set(0.0, 5).estimatedMax(barbell, null))

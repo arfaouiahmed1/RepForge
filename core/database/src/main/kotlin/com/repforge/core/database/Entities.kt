@@ -112,7 +112,10 @@ data class PlanExerciseRow(
     @ColumnInfo(name = "rep_min") val repMin: Int,
     @ColumnInfo(name = "rep_max") val repMax: Int,
     @ColumnInfo(name = "target_reps_left") val targetRepsLeft: Int,
+    /** Null for a single number, not a range. */
+    @ColumnInfo(name = "target_reps_left_max") val targetRepsLeftMax: Int?,
     @ColumnInfo(name = "rest_seconds") val restSeconds: Int,
+    @ColumnInfo(name = "rest_min_seconds") val restMinSeconds: Int?,
     @ColumnInfo(name = "updated_at") val updatedAt: Long,
     @ColumnInfo(name = "deleted_at") val deletedAt: Long?,
 )
@@ -157,7 +160,10 @@ data class WorkoutExerciseRow(
     @ColumnInfo(name = "rep_min") val repMin: Int,
     @ColumnInfo(name = "rep_max") val repMax: Int,
     @ColumnInfo(name = "target_reps_left") val targetRepsLeft: Int,
+    /** Null for a single number, not a range. */
+    @ColumnInfo(name = "target_reps_left_max") val targetRepsLeftMax: Int?,
     @ColumnInfo(name = "rest_seconds") val restSeconds: Int,
+    @ColumnInfo(name = "rest_min_seconds") val restMinSeconds: Int?,
     val note: String,
     @ColumnInfo(name = "swapped_from_id") val swappedFromId: String?,
     @ColumnInfo(name = "updated_at") val updatedAt: Long,
@@ -260,8 +266,11 @@ data class FoodTargetRow(
     @ColumnInfo(name = "valid_from") val validFrom: String,
     val kcal: Int,
     val protein: Int,
-    val carbs: Int,
-    val fat: Int,
+    /** This and the next are null when the lifter does not track them. */
+    val carbs: Int?,
+    val fat: Int?,
+    /** How far from [kcal] still counts as on target. */
+    @ColumnInfo(name = "band_percent") val bandPercent: Int,
     @ColumnInfo(name = "updated_at") val updatedAt: Long,
     @ColumnInfo(name = "deleted_at") val deletedAt: Long?,
 )
@@ -282,6 +291,7 @@ data class LiveSessionRow(
     @ColumnInfo(name = "rest_ends_at") val restEndsAt: Long?,
     @ColumnInfo(name = "rest_total_millis") val restTotalMillis: Long?,
     @ColumnInfo(name = "rest_has_rung") val restHasRung: Boolean,
+    @ColumnInfo(name = "notice_dismissed", defaultValue = "0") val noticeDismissed: Boolean = false,
 ) {
     companion object {
         const val ONLY = 1

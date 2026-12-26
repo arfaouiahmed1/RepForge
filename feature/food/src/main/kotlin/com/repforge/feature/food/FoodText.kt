@@ -45,8 +45,16 @@ internal fun Nutrients.forGrams(grams: Int): Nutrients {
     return Nutrients(scaled(kcal), scaled(protein), scaled(carbs), scaled(fat))
 }
 
-/** What was typed, with a comma or a point, or null when it is no usable amount. */
-internal fun parseAmount(text: String): Double? =
-    text.trim().replace(',', '.').toDoubleOrNull()?.takeIf { it.isFinite() && it >= 0 && it < MAX_AMOUNT }
+/** Pure fat has the most energy, 9 kcal a gram. */
+internal const val MAX_KCAL_PER_100G = 900
+internal const val GRAMS_PER_100G = 100.0
 
-private const val MAX_AMOUNT = 100_000.0
+/** Labels round each number up on its own, so their sum may pass 100 a little. */
+internal const val MAX_MACROS_PER_100G = 102.0
+
+/** False for numbers that no label can say, such as those of a whole packet. */
+internal fun Nutrients.isPossiblePer100g(): Boolean = (kcal ?: 0.0) <= MAX_KCAL_PER_100G &&
+    listOfNotNull(protein, carbs, fat).all { it <= GRAMS_PER_100G } &&
+    macroGrams() <= MAX_MACROS_PER_100G
+
+internal fun Nutrients.macroGrams(): Double = listOfNotNull(protein, carbs, fat).sum()

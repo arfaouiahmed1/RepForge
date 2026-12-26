@@ -138,6 +138,9 @@ private fun BackupData.requireKnownValues() {
         FoodSource.valueOf(it.source)
     }
     targets.forEach { LocalDate.parse(it.validFrom) }
+    val repsLeft = planExercises.map { it.targetRepsLeft to it.targetRepsLeftMax } +
+        lifts.map { it.targetRepsLeft to it.targetRepsLeftMax }
+    require(repsLeft.all { (least, most) -> most == null || most >= least }) { "A range runs backwards" }
     foodDays.forEach { LocalDate.parse(it.date) }
     settings.toModel()
     require(settings.daysPerWeek in 1..DayOfWeek.SUNDAY.value)
@@ -149,14 +152,18 @@ private fun BackupData.requireNoNegatives() {
         gyms.forEach { addAll(listOf(it.barGrams, it.stackStepGrams, it.stackMaxGrams, it.stackAddOnGrams)) }
         plates.forEach { addAll(listOf(it.grams, it.pairs)) }
         dumbbells.forEach { add(it.grams) }
-        planExercises.forEach { addAll(listOf(it.sets, it.repMin, it.repMax, it.targetRepsLeft, it.restSeconds)) }
+        planExercises.forEach {
+            addAll(listOf(it.sets, it.repMin, it.repMax, it.targetRepsLeft, it.restSeconds, it.restMinSeconds))
+        }
         workouts.forEach { add(it.bodyWeightGrams) }
-        lifts.forEach { addAll(listOf(it.plannedSets, it.repMin, it.repMax, it.targetRepsLeft, it.restSeconds)) }
+        lifts.forEach {
+            addAll(listOf(it.plannedSets, it.repMin, it.repMax, it.targetRepsLeft, it.restSeconds, it.restMinSeconds))
+        }
         sets.forEach { addAll(listOf(it.grams, it.reps, it.repsLeft, it.suggestedGrams, it.suggestedReps)) }
         bodyMeasures.forEach { add(it.value) }
         ownFoods.forEach { add(it.servingGrams) }
         mealEntries.forEach { addAll(listOf(it.grams, it.servingGrams)) }
-        targets.forEach { addAll(listOf(it.kcal, it.protein, it.carbs, it.fat)) }
+        targets.forEach { addAll(listOf(it.kcal, it.protein, it.carbs, it.fat, it.bandPercent)) }
     }
     require(counts.all { it == null || it >= 0 }) { "A number is negative" }
 

@@ -135,10 +135,10 @@ licence split above checked by someone qualified. It is our reading, not legal a
 
 | Stat | How it is worked out |
 |---|---|
-| Estimated max | Epley, `weight × (1 + reps / 30)`; working sets of 1 to 10 reps only, because the formula drifts above that |
+| Estimated max | Epley, `weight × (1 + reps / 30)`; working sets of 1 to 15 reps, marked as rough above 10, because the formula drifts there |
 | New best | Higher estimated max than any earlier set of that exercise; the first session sets the baseline and is not celebrated |
 | Tonnage | Weight × reps over working sets. Dumbbells count both hands; pull-ups count body weight plus the belt |
-| Sets per muscle | A main muscle counts 1, a helper counts 0.5 |
+| Sets per muscle | A main muscle counts 1, a helper counts 0.5. Shown against a general guide of 10 to 20 a week and your usual range, the middle half of your last eight finished weeks |
 | Body weight trend | Seven-day average, so one salty dinner is not a trend |
 | Intake average | Finished days with something logged; empty days are left out and the count is shown |
 | Consistency | Workouts done against days planned, by week. A rest day never breaks it |
@@ -149,10 +149,12 @@ Charts show gaps as gaps. A chart with fewer than three points shows the numbers
 
 **Version 1 is a rule you can read**, and the app shows its reason in one line:
 
-1. Every working set reached the top of the rep range with the planned reps left: go up by the smallest jump
-   you can load.
-2. Reps landed inside the range: same weight, aim for one more rep.
-3. Below the range in two sessions running: drop about 10% to a weight you can load.
+1. Every working set reached the top of the rep range with the planned reps left, or could have: go up by the
+   smallest jump you can load.
+2. Every set reached the top but you did not say how hard the last one was: same weight, and it asks. A set
+   without an answer never counts as on target.
+3. Reps landed inside the range: same weight, aim for one more rep.
+4. Below the range in two sessions running: drop about 10% to a weight you can load.
 
 You can always change it, and the change is what gets logged.
 
