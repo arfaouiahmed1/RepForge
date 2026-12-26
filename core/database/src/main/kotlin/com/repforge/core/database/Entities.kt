@@ -132,6 +132,8 @@ data class WorkoutRow(
     @ColumnInfo(name = "utc_offset_seconds") val utcOffsetSeconds: Int,
     val note: String,
     @ColumnInfo(name = "body_weight_grams") val bodyWeightGrams: Int?,
+    /** Deload or illness; null for an ordinary workout. */
+    val condition: String?,
     @ColumnInfo(name = "updated_at") val updatedAt: Long,
     @ColumnInfo(name = "deleted_at") val deletedAt: Long?,
 )
@@ -181,6 +183,10 @@ data class WorkoutSetRow(
     val grams: Int,
     val reps: Int,
     @ColumnInfo(name = "reps_left") val repsLeft: Int?,
+    /** What was proposed for the set, next to what was logged. Both or neither are null. */
+    @ColumnInfo(name = "suggested_grams") val suggestedGrams: Int?,
+    @ColumnInfo(name = "suggested_reps") val suggestedReps: Int?,
+    @ColumnInfo(name = "started_at") val startedAt: Long?,
     @ColumnInfo(name = "completed_at") val completedAt: Long,
     @ColumnInfo(name = "updated_at") val updatedAt: Long,
     @ColumnInfo(name = "deleted_at") val deletedAt: Long?,
@@ -238,6 +244,15 @@ data class MealEntryRow(
     @ColumnInfo(name = "deleted_at") val deletedAt: Long?,
 )
 
+/** A day the lifter marked as fully logged. Without its row, a low total may only mean a forgotten meal. */
+@Entity(tableName = "food_day")
+data class FoodDayRow(
+    /** ISO local date. */
+    @PrimaryKey val date: String,
+    @ColumnInfo(name = "updated_at") val updatedAt: Long,
+    @ColumnInfo(name = "deleted_at") val deletedAt: Long?,
+)
+
 @Entity(tableName = "food_target", indices = [Index("valid_from", unique = true)])
 data class FoodTargetRow(
     @PrimaryKey val id: String,
@@ -250,3 +265,25 @@ data class FoodTargetRow(
     @ColumnInfo(name = "updated_at") val updatedAt: Long,
     @ColumnInfo(name = "deleted_at") val deletedAt: Long?,
 )
+
+/** Where the running workout stands. At most one row, and only while a workout runs. */
+@Entity(tableName = "live_session")
+data class LiveSessionRow(
+    @PrimaryKey val id: Int = ONLY,
+    @ColumnInfo(name = "workout_id") val workoutId: String,
+    val phase: String,
+    @ColumnInfo(name = "lift_id") val liftId: String?,
+    @ColumnInfo(name = "set_type") val setType: String,
+    val grams: Int?,
+    val reps: Int?,
+    /** Grams of each plate on one side, separated by commas. */
+    val plates: String?,
+    @ColumnInfo(name = "set_started_at") val setStartedAt: Long?,
+    @ColumnInfo(name = "rest_ends_at") val restEndsAt: Long?,
+    @ColumnInfo(name = "rest_total_millis") val restTotalMillis: Long?,
+    @ColumnInfo(name = "rest_has_rung") val restHasRung: Boolean,
+) {
+    companion object {
+        const val ONLY = 1
+    }
+}

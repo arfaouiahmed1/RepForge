@@ -77,6 +77,9 @@ interface BackupDao {
     @Query("SELECT * FROM food_target ORDER BY rowid")
     suspend fun targets(): List<FoodTargetRow>
 
+    @Query("SELECT * FROM food_day ORDER BY rowid")
+    suspend fun foodDays(): List<FoodDayRow>
+
     @Insert
     suspend fun insertExercises(rows: List<ExerciseRow>)
 
@@ -118,4 +121,7 @@ interface BackupDao {
 
     @Insert
     suspend fun insertTargets(rows: List<FoodTargetRow>)
+
+    @Insert
+    suspend fun insertFoodDays(rows: List<FoodDayRow>)
 }
