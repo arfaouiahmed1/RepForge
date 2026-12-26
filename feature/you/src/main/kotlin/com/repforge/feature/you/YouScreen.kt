@@ -3,7 +3,10 @@ package com.repforge.feature.you
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -24,7 +27,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -141,31 +143,35 @@ private fun GridTile(state: YouUiState) {
 @Composable
 private fun Totals(state: YouUiState) {
     val colors = RepForgeTheme.colors
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    // As high as the taller of the two, whose title may take more lines.
+    Row(modifier = Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Total(
             title = stringResource(R.string.you_on_plan),
             help = stringResource(R.string.you_on_plan_help),
             value = state.weeksOnPlan.toString(),
             color = colors.accent,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight(),
         )
         Total(
             title = stringResource(R.string.you_lifted, unitName(state.unit)),
             help = stringResource(R.string.you_lifted_help, YouViewModel.GRID_WEEKS),
             value = formatTotal(state.liftedGrams, state.unit),
             color = colors.second,
-            modifier = Modifier.weight(1.5f),
+            modifier = Modifier
+                .weight(1.5f)
+                .fillMaxHeight(),
         )
     }
 }
 
 @Composable
 private fun Total(title: String, help: String, value: String, color: Color, modifier: Modifier = Modifier) {
-    // Grows with the text size, so both tiles stay equally high.
-    val height = with(LocalDensity.current) { 150.sp.toDp() }
-    Tile(color = color, modifier = modifier.height(height)) {
+    Tile(color = color, modifier = modifier) {
         Titled(title, help, MaterialTheme.typography.titleSmall)
-        BigNumber(text = value, maxSize = 84.sp, modifier = Modifier.weight(1f))
+        Spacer(Modifier.weight(1f))
+        BigNumber(text = value, maxSize = 84.sp)
     }
 }
 
