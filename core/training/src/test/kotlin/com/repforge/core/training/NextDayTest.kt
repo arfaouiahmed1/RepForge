@@ -51,5 +51,14 @@ class NextDayTest {
         assertNull(nextDay(listOf(empty), thursday))
     }
 
+    @Test
+    fun `a day trained off-schedule rotates forward instead of repeating`() {
+        val monday = LocalDate.of(2026, 12, 28)
+        val days = listOf(day("Legs", DayOfWeek.MONDAY), day("Push", DayOfWeek.WEDNESDAY))
+        val trained = mapOf("Legs" to monday.minusDays(2))
+
+        assertEquals("Push", nextDay(days, monday, lastTrained = trained)?.name)
+    }
+
     private fun day(name: String, weekday: DayOfWeek?) = PlanDay(name, name, weekday, lifts)
 }

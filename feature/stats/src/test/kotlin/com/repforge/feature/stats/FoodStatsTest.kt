@@ -71,6 +71,24 @@ class FoodStatsTest {
         assertNull(stats.averageKcal)
     }
 
+    @Test
+    fun `counts days with unknown calories`() {
+        val unknown = MealEntry(
+            id = "u",
+            date = today.minusDays(1),
+            meal = Meal.Snack,
+            foodId = "2",
+            source = FoodSource.OpenFoodFacts,
+            name = "Mystery bar",
+            grams = 50,
+            nutrients = Nutrients(kcal = null, protein = 10.0, carbs = null, fat = null),
+        )
+
+        val stats = foodStats(listOf(unknown), emptyList(), null, firstDay, today)
+
+        assertEquals(1, stats.unknownKcalDays)
+    }
+
     private fun target(from: LocalDate, protein: Int) = FoodTarget(from, kcal = 2500, protein, carbs = 300, fat = 80)
 
     private fun entry(date: LocalDate, kcal: Double, protein: Double) = MealEntry(

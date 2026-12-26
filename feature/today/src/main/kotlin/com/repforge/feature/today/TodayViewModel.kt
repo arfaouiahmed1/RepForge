@@ -25,6 +25,7 @@ import com.repforge.core.training.LoadResult
 import com.repforge.core.training.SuggestionReason
 import com.repforge.core.training.daysAway
 import com.repforge.core.training.daysDoneOn
+import com.repforge.core.training.lastTrained
 import com.repforge.core.training.loadBar
 import com.repforge.core.training.nextDay
 import com.repforge.core.training.suggestNext
@@ -133,7 +134,7 @@ class TodayViewModel(
     ): TodayUiState {
         val today = LocalDate.now(clock)
         val done = history.daysDoneOn(today, clock.zone)
-        val day = nextDay(days, today, done)
+        val day = nextDay(days, today, done, history.lastTrained(clock.zone))
         val lifts = active?.lifts ?: day?.exercises?.map { it.asLift() } ?: return TodayUiState.NoPlan
         return TodayUiState.Ready(
             workoutName = active?.name ?: day?.name.orEmpty(),
@@ -217,8 +218,9 @@ suspend fun startNextWorkout(
 ): Boolean {
     if (workouts.active.first() != null) return true
     val today = LocalDate.now(clock)
-    val done = workouts.history.first().daysDoneOn(today, clock.zone)
-    val day = nextDay(plan.days.first(), today, done) ?: return false
+    val history = workouts.history.first()
+    val done = history.daysDoneOn(today, clock.zone)
+    val day = nextDay(plan.days.first(), today, done, history.lastTrained(clock.zone)) ?: return false
     workouts.start(day)
     return true
 }

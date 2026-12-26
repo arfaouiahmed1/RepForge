@@ -7,7 +7,12 @@ import java.time.LocalDate
 import kotlin.math.roundToInt
 
 /** One day of eating. The numbers are null when nothing was logged. */
-data class FoodDay(val date: LocalDate, val kcal: Double?, val protein: Double?)
+data class FoodDay(
+    val date: LocalDate,
+    val kcal: Double?,
+    val protein: Double?,
+    val hasUnknownKcal: Boolean = false,
+)
 
 data class FoodStats(
     /** Oldest first; the last one is today. */
@@ -22,6 +27,8 @@ data class FoodStats(
     val daysWithProtein: Int,
     val daysOnProtein: Int,
     val proteinPerKg: Double?,
+    /** Finished days where at least one logged food had no calorie value. */
+    val unknownKcalDays: Int = 0,
 )
 
 /** Today is left out of the averages: half a day would pull them down. */
@@ -35,7 +42,12 @@ internal fun foodStats(
     val byDay = entries.groupBy { it.date }
     val days = generateSequence(firstDay) { it.plusDays(1) }.takeWhile { !it.isAfter(today) }.map { date ->
         val eaten = byDay[date]
-        FoodDay(date, eaten?.sumOf { it.nutrients.kcal ?: 0.0 }, eaten?.sumOf { it.nutrients.protein ?: 0.0 })
+        FoodDay(
+            date = date,
+            kcal = eaten?.sumOf { it.nutrients.kcal ?: 0.0 },
+            protein = eaten?.sumOf { it.nutrients.protein ?: 0.0 },
+            hasUnknownKcal = eaten?.any { it.nutrients.kcal == null } == true,
+        )
     }.toList()
     val finished = days.filter { it.date < today && it.kcal != null }
     fun targetOn(date: LocalDate) = targets.lastOrNull { !it.validFrom.isAfter(date) }
@@ -51,6 +63,7 @@ internal fun foodStats(
         daysWithProtein = withProtein.size,
         daysOnProtein = withProtein.count { (day, target) -> (day.protein ?: 0.0) >= target.protein },
         proteinPerKg = if (protein == null || bodyWeight == null) null else protein * GRAMS_PER_KG / bodyWeight.grams,
+        unknownKcalDays = finished.count { it.hasUnknownKcal },
     )
 }
 

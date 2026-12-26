@@ -28,6 +28,29 @@ fun estimatedMax(load: Weight, reps: Int): Weight {
     return Weight((load.grams * (1 + reps.toDouble() / EPLEY_DIVISOR)).roundToInt())
 }
 
+/**
+ * Estimates a one-rep max accounting for [repsLeft] (RIR) using Epley on effective reps to failure.
+ * Keeps effort shifts from looking like strength swings.
+ */
+fun effortAdjustedMax(load: Weight, reps: Int, repsLeft: Int): Weight {
+    require(repsLeft >= 0) { "repsLeft cannot be negative, got $repsLeft" }
+    return estimatedMax(load, reps + repsLeft)
+}
+
+/** Expected weight for common rep counts derived from [oneRepMax] via inverse Epley. */
+fun repMaxTable(oneRepMax: Weight, repCounts: List<Int> = listOf(1, 3, 5, 8, 10, 12)): List<Pair<Int, Weight>> {
+    require(oneRepMax > Weight.Zero) { "oneRepMax must be positive, got ${oneRepMax.grams} g" }
+    return repCounts.map { reps ->
+        require(reps >= 1) { "reps must be at least 1, got $reps" }
+        val weight = if (reps == 1) {
+            oneRepMax
+        } else {
+            Weight((oneRepMax.grams / (1 + reps.toDouble() / EPLEY_DIVISOR)).roundToInt())
+        }
+        reps to weight
+    }
+}
+
 /** Null when the set says nothing useful about strength. */
 fun WorkoutSet.estimatedMax(kind: EquipmentKind, bodyWeight: Weight?): Weight? {
     if (!isWorkingSet() || reps !in 1..MAX_ESTIMATED_REPS) return null

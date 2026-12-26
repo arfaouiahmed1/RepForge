@@ -83,5 +83,9 @@ class ForecastTest {
         assertNull("too few tries", plateau(strength(100.0, 99.0, 98.0), today))
         assertNull(plateau(emptyList(), today))
         assertNotNull(plateau(strength(100.0, 99.0, 98.0, 99.0, 98.0), today))
+        assertNull(
+            "rising trend after one lucky day is not a plateau",
+            plateau(strength(105.0, 95.0, 96.0, 97.0, 98.0, 99.0, 100.0), today),
+        )
     }
 }

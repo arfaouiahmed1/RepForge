@@ -26,6 +26,7 @@ import com.repforge.core.training.trainingGrid
 import com.repforge.core.training.weeksOnPlan
 import java.time.Clock
 import java.time.LocalDate
+import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -107,6 +108,10 @@ class YouViewModel(
         val start = grid.first().date.atStartOfDay(clock.zone).toInstant()
         val shown = history.filter { it.startedAt >= start }
         val trend = bodyWeightTrend(weights, clock.zone)
+        val rawDaily = weights
+            .groupBy { it.at.atZone(clock.zone).toLocalDate() }
+            .toSortedMap()
+            .map { (date, day) -> date to Weight(day.map { it.weight.grams.toDouble() }.average().roundToInt()) }
         return YouUiState(
             grid = grid,
             workouts = shown.size,
@@ -114,7 +119,7 @@ class YouViewModel(
             liftedGrams = shown.sumOf { it.tonnage().grams.toLong() },
             bests = bests(history),
             bodyWeight = trend,
-            bodyForecast = forecast(trend.map { it.date to it.average }, today, FORECAST_WEEKS),
+            bodyForecast = forecast(rawDaily, today, FORECAST_WEEKS),
             lastWeighIn = weights.lastOrNull(),
             unit = unit,
             removed = removed,
