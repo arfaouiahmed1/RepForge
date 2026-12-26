@@ -58,6 +58,17 @@
         <item quantity="one">%1$d session since your best has not beaten it. A lighter week, more food or another rep range often gets a lift moving again.</item>
         <item quantity="other">%1$d sessions since your best have not beaten it. A lighter week, more food or another rep range often gets a lift moving again.</item>
     </plurals>
+    <string name="stats_rep_maxes">What you could lift for more reps</string>
+    <string name="stats_rep_maxes_help">Worked back from your estimated max by the same formula. A guide for picking a weight, not a promise.</string>
+    <string name="stats_weight">%1$s %2$s</string>
+    <plurals name="stats_reps">
+        <item quantity="one">%1$d rep</item>
+        <item quantity="other">%1$d reps</item>
+    </plurals>
+    <plurals name="stats_effort_max">
+        <item quantity="one">You had %1$d rep left on that set, so your max is likely nearer %2$s %3$s.</item>
+        <item quantity="other">You had %1$d reps left on that set, so your max is likely nearer %2$s %3$s.</item>
+    </plurals>
     <plurals name="stats_sets">
         <item quantity="one">%1$s set</item>
         <item quantity="other">%1$s sets</item>
