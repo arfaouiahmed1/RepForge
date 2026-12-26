@@ -14,6 +14,7 @@ needs before you start.
 | Docs, commit messages, PR text, UI copy | `.agents/rules/writing.md` and the `anti-slop` skill in `.agents/skills/` |
 | Commit format and checks | [CONTRIBUTING.md](CONTRIBUTING.md) |
 | Past traps (CI, signing, widgets, vectorization, shell) | [docs/learnings.md](docs/learnings.md) |
+| Prioritized plan and deferred scope | [docs/roadmap.md](docs/roadmap.md) |
 
 ## The project in one minute
 

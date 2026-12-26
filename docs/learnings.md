@@ -41,9 +41,9 @@ touching CI, signing, widgets, vector assets or the screenshot walk.
   failed with `Failed to find ColorBuffer` and `Nothing on screen matches: Set up my gym`
   before first draw; re-running on `e1c8c87` passed both light and dark cleanly. Check the
   actual log before changing app code for a single red emulator run.
-- **Always inspect screenshots at full resolution before filing layout bugs.** At contact-sheet
-  thumbnail size, the `0` and `330` tiles on `light-27-you` looked clipped at the bottom; at
-  full resolution they were clean.
+- **Verify screenshot clipping against the actual layout code.** On `light-27-you`, the `0`
+  and `330` tiles looked clean at a glance, but `YouScreen.kt:139-142` fixes `Tile` height to
+  `150.sp` with a two-line title above `BigNumber(maxSize = 84.sp)`, slicing the bottom edges.
 - **Widgets are not covered by `scripts/screenshots.sh`.** Glance widgets (`TodayWidget`,
   `GridWidget`) compile and pass lint in CI, but still need manual launcher verification on
   a device or dedicated test.
