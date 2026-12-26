@@ -4,7 +4,7 @@
     <string name="rest_channel_over">Rest over</string>
     <string name="rest_title">Rest</string>
     <string name="rest_next">Next: %1$s</string>
-    <string name="rest_next_set">Next: %1$s (set %2$d of %3$d)</string>
+    <string name="rest_next_set">Next: %1$s, set %2$d of %3$d</string>
     <string name="rest_more">+%1$d s</string>
     <string name="rest_skip">Skip</string>
     <string name="rest_done">Done</string>
@@ -12,7 +12,16 @@
     <string name="rest_lift">%1$s, %2$s</string>
     <!-- In the status bar, where seven characters fit. -->
     <string name="rest_set_chip">Set %1$d/%2$d</string>
-    <string name="rest_set_of">Set %1$d of %2$d</string>
+    <string name="rest_set_line">%1$s, set %2$d of %3$d</string>
+    <!-- Labels above the large values of Android 17, ten characters at most. -->
+    <string name="rest_metric_weight">Weight</string>
+    <string name="rest_metric_reps">Reps</string>
+    <string name="rest_metric_set">Set</string>
+    <string name="rest_metric_next">Next</string>
+    <string name="rest_fraction">%1$d/%2$d</string>
+    <string name="rest_weight_times">%1$s × %2$d</string>
+    <string name="rest_unit_kilograms">kg</string>
+    <string name="rest_unit_pounds">lb</string>
     <string name="rest_weight_by_reps">%1$s × %2$d</string>
     <plurals name="rest_reps">
         <item quantity="one">%1$d rep</item>

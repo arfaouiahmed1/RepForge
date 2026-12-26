@@ -13,6 +13,7 @@ import com.repforge.core.model.Weight
 import com.repforge.core.model.Workout
 import com.repforge.core.model.WorkoutLift
 import com.repforge.core.model.WorkoutSet
+import com.repforge.core.sound.LiftSets
 import com.repforge.core.sound.SetCard
 import com.repforge.core.training.LoadResult
 import com.repforge.core.training.Loadout
@@ -145,6 +146,7 @@ internal fun setCard(
         reps = draft.reps,
         setsDone = lift.setsDone,
         sets = lift.plannedSets,
+        lifts = workout.lifts.map { LiftSets(done = it.setsDone, planned = it.plannedSets) },
     )
 }
 

@@ -12,6 +12,11 @@ All notable changes are listed here. The format follows
 - A lift's figure travels from the list into its page. The weight rolls when it changes and charts draw
   themselves in.
 
+### Changed
+
+- The workout notification is rebuilt. On Android 17 it shows weight, reps and set as large values, and
+  the rest countdown in the status bar. On Android 16 its bar covers the whole workout, one stretch per lift.
+
 ## [0.6.0] - 2026-12-26
 
 This is a pre-release. Check on a real phone and watch before relying on it, and back up from
