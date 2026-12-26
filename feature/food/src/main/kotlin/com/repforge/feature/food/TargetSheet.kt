@@ -165,8 +165,7 @@ internal fun TargetSheet(
 }
 
 /** Null when the carbs are just what the rest leaves. */
-private fun FoodTarget.ownCarbs(): Int? =
-    carbs?.takeIf { it != carbsFor(kcal, protein, fat ?: 0) || fat == null }
+private fun FoodTarget.ownCarbs(): Int? = carbs?.takeIf { it != carbsFor(kcal, protein, fat ?: 0) || fat == null }
 
 @Composable
 private fun Calories(text: String, onChange: (String) -> Unit) {
