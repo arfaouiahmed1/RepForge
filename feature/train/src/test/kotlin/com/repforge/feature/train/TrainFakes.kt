@@ -8,6 +8,7 @@ import com.repforge.core.model.Muscle
 import com.repforge.core.model.PlanDay
 import com.repforge.core.model.PlannedExercise
 import com.repforge.core.model.Workout
+import com.repforge.core.model.WorkoutCondition
 import com.repforge.core.model.WorkoutSet
 import java.time.DayOfWeek
 import java.time.Instant
@@ -120,6 +121,12 @@ internal class FakeWorkouts : WorkoutRepository {
         return started
     }
 
+    override suspend fun startUnplanned(name: String): Workout = error("Not used by Train")
+
+    override suspend fun addLift(workoutId: String, lift: PlannedExercise): String = error("Not used by Train")
+
+    override suspend fun addPlannedSet(liftId: String) = error("Not used by Train")
+
     override suspend fun saveSet(liftId: String, set: WorkoutSet) = error("Not used by Train")
 
     override suspend fun removeSet(setId: String) = error("Not used by Train")
@@ -128,7 +135,8 @@ internal class FakeWorkouts : WorkoutRepository {
 
     override suspend fun swapExercise(liftId: String, exercise: Exercise) = error("Not used by Train")
 
-    override suspend fun finish(workoutId: String, note: String) = error("Not used by Train")
+    override suspend fun finish(workoutId: String, note: String, condition: WorkoutCondition?) =
+        error("Not used by Train")
 
     override suspend fun discard(workoutId: String) = error("Not used by Train")
 

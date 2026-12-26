@@ -4,6 +4,7 @@ import com.repforge.core.database.BodyMeasureRow
 import com.repforge.core.database.ExerciseMuscleRow
 import com.repforge.core.database.ExerciseRow
 import com.repforge.core.database.FoodCustomRow
+import com.repforge.core.database.FoodDayRow
 import com.repforge.core.database.FoodTargetRow
 import com.repforge.core.database.GymDumbbellRow
 import com.repforge.core.database.GymPlateRow
@@ -40,6 +41,8 @@ internal class BackupData(
     val ownFoods: List<BackupOwnFood>,
     val mealEntries: List<BackupMealEntry>,
     val targets: List<BackupTarget>,
+    /** Absent before version 2. */
+    val foodDays: List<BackupFoodDay> = emptyList(),
     val settings: BackupSettings,
 )
 
@@ -137,6 +140,8 @@ internal class BackupWorkout(
     val utcOffsetSeconds: Int,
     val note: String,
     val bodyWeightGrams: Int?,
+    /** Absent before version 2. */
+    val condition: String? = null,
     val updatedAt: Long,
     val deletedAt: Long?,
 )
@@ -167,6 +172,10 @@ internal class BackupSet(
     val grams: Int,
     val reps: Int,
     val repsLeft: Int?,
+    /** This and the next two are absent before version 2. */
+    val suggestedGrams: Int? = null,
+    val suggestedReps: Int? = null,
+    val startedAt: Long? = null,
     val completedAt: Long,
     val updatedAt: Long,
     val deletedAt: Long?,
@@ -227,6 +236,9 @@ internal class BackupTarget(
     val updatedAt: Long,
     val deletedAt: Long?,
 )
+
+@Serializable
+internal class BackupFoodDay(val date: String, val updatedAt: Long, val deletedAt: Long?)
 
 internal fun ExerciseRow.toBackup() = BackupExercise(
     id = id,
@@ -375,6 +387,7 @@ internal fun WorkoutRow.toBackup() = BackupWorkout(
     utcOffsetSeconds = utcOffsetSeconds,
     note = note,
     bodyWeightGrams = bodyWeightGrams,
+    condition = condition,
     updatedAt = updatedAt,
     deletedAt = deletedAt,
 )
@@ -388,6 +401,7 @@ internal fun BackupWorkout.toRow() = WorkoutRow(
     utcOffsetSeconds = utcOffsetSeconds,
     note = note,
     bodyWeightGrams = bodyWeightGrams,
+    condition = condition,
     updatedAt = updatedAt,
     deletedAt = deletedAt,
 )
@@ -432,6 +446,9 @@ internal fun WorkoutSetRow.toBackup() = BackupSet(
     grams = grams,
     reps = reps,
     repsLeft = repsLeft,
+    suggestedGrams = suggestedGrams,
+    suggestedReps = suggestedReps,
+    startedAt = startedAt,
     completedAt = completedAt,
     updatedAt = updatedAt,
     deletedAt = deletedAt,
@@ -445,6 +462,9 @@ internal fun BackupSet.toRow() = WorkoutSetRow(
     grams = grams,
     reps = reps,
     repsLeft = repsLeft,
+    suggestedGrams = suggestedGrams,
+    suggestedReps = suggestedReps,
+    startedAt = startedAt,
     completedAt = completedAt,
     updatedAt = updatedAt,
     deletedAt = deletedAt,
@@ -553,3 +573,7 @@ internal fun BackupTarget.toRow() = FoodTargetRow(
     updatedAt = updatedAt,
     deletedAt = deletedAt,
 )
+
+internal fun FoodDayRow.toBackup() = BackupFoodDay(date = date, updatedAt = updatedAt, deletedAt = deletedAt)
+
+internal fun BackupFoodDay.toRow() = FoodDayRow(date = date, updatedAt = updatedAt, deletedAt = deletedAt)

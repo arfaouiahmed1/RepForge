@@ -8,8 +8,10 @@ import com.repforge.core.model.Muscle
 import com.repforge.core.model.PlanDay
 import com.repforge.core.model.PlatePair
 import com.repforge.core.model.SetType
+import com.repforge.core.model.SuggestedSet
 import com.repforge.core.model.Weight
 import com.repforge.core.model.Workout
+import com.repforge.core.model.WorkoutCondition
 import com.repforge.core.model.WorkoutLift
 import com.repforge.core.model.WorkoutSet
 import java.time.DayOfWeek
@@ -143,6 +145,82 @@ class RepositoriesTest {
     }
 
     @Test
+    fun aRemovedSetComesBackWhereItWas() = runTest {
+        val lift = workouts.start(day("Push")).lifts.first()
+        listOf("a", "b", "c").forEach { workouts.saveSet(lift.id, set(it)) }
+
+        workouts.removeSet("b")
+        workouts.saveSet(lift.id, set("b"))
+
+        assertEquals(listOf("a", "b", "c"), activeWorkout().lifts.first().sets.map { it.id })
+    }
+
+    @Test
+    fun aSetKeepsItsStartAndWhatWasSuggested() = runTest {
+        val lift = workouts.start(day("Push")).lifts.first()
+        val logged = set("a").copy(
+            startedAt = clock.instant().minusSeconds(40),
+            suggested = SuggestedSet(Weight.kg(57.5), 6),
+        )
+
+        workouts.saveSet(lift.id, logged)
+
+        assertEquals(logged, activeWorkout().lifts.first().sets.single())
+    }
+
+    @Test
+    fun setsOfAFinishedWorkoutCanBeCorrected() = runTest {
+        val workout = workouts.start(day("Push"))
+        val lift = workout.lifts.first()
+        workouts.saveSet(lift.id, set("a"))
+        workouts.saveSet(lift.id, set("b"))
+        workouts.finish(workout.id, "", null)
+
+        workouts.saveSet(lift.id, set("a", reps = 8))
+        workouts.removeSet("b")
+
+        assertEquals(listOf(8), workouts.history.first().single().lifts.first().sets.map { it.reps })
+    }
+
+    @Test
+    fun anExtraSetComesOnTopOfWhatIsDone() = runTest {
+        val lift = workouts.start(day("Push")).lifts.first()
+        assertEquals(4, lift.plannedSets)
+        listOf("a", "b", "c", "d", "e").forEach { workouts.saveSet(lift.id, set(it)) }
+        workouts.saveSet(lift.id, set("warm").copy(type = SetType.WarmUp))
+
+        workouts.addPlannedSet(lift.id)
+
+        assertEquals(6, activeWorkout().lifts.first().plannedSets)
+    }
+
+    @Test
+    fun anUnplannedWorkoutGrowsLiftByLift() = runTest {
+        val workout = workouts.startUnplanned("Open")
+        assertEquals(emptyList<WorkoutLift>(), workout.lifts)
+        assertNull(workout.planDayId)
+        val planned = day("Legs").exercises
+
+        val first = workouts.addLift(workout.id, planned.last())
+        val second = workouts.addLift(workout.id, planned.first())
+
+        assertEquals(listOf(first, second), activeWorkout().lifts.map { it.id })
+        assertEquals(planned.last().exercise, activeWorkout().lifts.first().exercise)
+        assertEquals(workout.id, workouts.start(day("Push")).id)
+    }
+
+    @Test
+    fun aFinishedWorkoutGetsNoMoreLifts() = runTest {
+        val workout = workouts.startUnplanned("Open")
+        workouts.finish(workout.id, "", WorkoutCondition.Illness)
+
+        val failure = runCatching { workouts.addLift(workout.id, day("Legs").exercises.first()) }.exceptionOrNull()
+
+        assertTrue(failure is IllegalStateException)
+        assertEquals(WorkoutCondition.Illness, workouts.history.first().single().condition)
+    }
+
+    @Test
     fun editingThePlanLeavesTheRunningWorkoutAlone() = runTest {
         val push = day("Push")
         val before = workouts.start(push)
@@ -184,10 +262,10 @@ class RepositoriesTest {
     @Test
     fun historyIsNewestFirstWithoutTheRunningWorkout() = runTest {
         val older = workouts.start(day("Push"))
-        workouts.finish(older.id, "heavy")
+        workouts.finish(older.id, "heavy", null)
         clock.advance(Duration.ofDays(2))
         val newer = workouts.start(day("Pull"))
-        workouts.finish(newer.id, "")
+        workouts.finish(newer.id, "", null)
         clock.advance(Duration.ofDays(2))
         workouts.start(day("Legs"))
 
@@ -239,7 +317,7 @@ class RepositoriesTest {
         val push = day("Push")
         plan.save(push.id, push.exercises.first().copy(id = "planned", exercise = ownExercise))
         val workout = workouts.start(day("Push"))
-        workouts.finish(workout.id, "")
+        workouts.finish(workout.id, "", null)
 
         exercises.delete("own")
 
@@ -276,7 +354,7 @@ class RepositoriesTest {
     fun removedDayKeepsItsLoggedWorkouts() = runTest {
         val push = day("Push")
         val workout = workouts.start(push)
-        workouts.finish(workout.id, "")
+        workouts.finish(workout.id, "", null)
 
         plan.removeDay(push.id)
 
@@ -292,7 +370,7 @@ class RepositoriesTest {
         workouts.delete(workout.id)
         assertEquals(listOf(set("a")), activeWorkout().lifts.first().sets)
 
-        workouts.finish(workout.id, "")
+        workouts.finish(workout.id, "", null)
         workouts.delete(workout.id)
         assertTrue(workouts.history.first().isEmpty())
     }

@@ -21,6 +21,7 @@ import com.repforge.core.model.SetType
 import com.repforge.core.model.Settings
 import com.repforge.core.model.Weight
 import com.repforge.core.model.Workout
+import com.repforge.core.model.WorkoutCondition
 import com.repforge.core.model.WorkoutLift
 import com.repforge.core.model.WorkoutSet
 import java.time.Clock
@@ -124,6 +125,12 @@ internal class FakeWorkouts(initial: List<Workout> = emptyList()) : WorkoutRepos
 
     override suspend fun start(day: PlanDay): Workout = error("Not used by Stats")
 
+    override suspend fun startUnplanned(name: String): Workout = error("Not used by Stats")
+
+    override suspend fun addLift(workoutId: String, lift: PlannedExercise): String = error("Not used by Stats")
+
+    override suspend fun addPlannedSet(liftId: String) = error("Not used by Stats")
+
     override suspend fun saveSet(liftId: String, set: WorkoutSet) = error("Not used by Stats")
 
     override suspend fun removeSet(setId: String) = error("Not used by Stats")
@@ -132,7 +139,8 @@ internal class FakeWorkouts(initial: List<Workout> = emptyList()) : WorkoutRepos
 
     override suspend fun swapExercise(liftId: String, exercise: Exercise) = error("Not used by Stats")
 
-    override suspend fun finish(workoutId: String, note: String) = error("Not used by Stats")
+    override suspend fun finish(workoutId: String, note: String, condition: WorkoutCondition?) =
+        error("Not used by Stats")
 
     override suspend fun discard(workoutId: String) = error("Not used by Stats")
 
@@ -169,6 +177,10 @@ internal class FakeFoodDiary : FoodDiaryRepository {
         logged.map { all -> all.filter { it.date in from..to } }
 
     override fun recent(limit: Int): Flow<List<Food>> = MutableStateFlow(emptyList())
+
+    override val completeDays = MutableStateFlow<Set<LocalDate>>(emptySet())
+
+    override suspend fun setComplete(date: LocalDate, isComplete: Boolean) = error("Not used by Stats")
 
     override suspend fun log(date: LocalDate, meal: Meal, food: Food, grams: Int) = error("Not used by Stats")
 

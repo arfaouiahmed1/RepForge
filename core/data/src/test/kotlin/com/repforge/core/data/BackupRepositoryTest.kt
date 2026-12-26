@@ -11,15 +11,18 @@ import com.repforge.core.model.Exercise
 import com.repforge.core.model.Food
 import com.repforge.core.model.FoodSource
 import com.repforge.core.model.FoodTarget
+import com.repforge.core.model.LiveSession
 import com.repforge.core.model.Look
 import com.repforge.core.model.Meal
 import com.repforge.core.model.Muscle
 import com.repforge.core.model.Nutrients
 import com.repforge.core.model.SetType
 import com.repforge.core.model.Settings
+import com.repforge.core.model.SuggestedSet
 import com.repforge.core.model.TypeWidth
 import com.repforge.core.model.Weight
 import com.repforge.core.model.WeightUnit
+import com.repforge.core.model.WorkoutCondition
 import com.repforge.core.model.WorkoutSet
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -30,6 +33,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -66,6 +70,7 @@ class BackupRepositoryTest {
             gym = OfflineGymRepository(database, clock),
             plan = OfflinePlanRepository(database, clock),
             workouts = OfflineWorkoutRepository(database, clock),
+            liveSession = OfflineLiveSessionRepository(database),
             bodyWeight = OfflineBodyWeightRepository(database, clock),
             settings = settings,
             foodDiary = OfflineFoodDiaryRepository(database, clock),
@@ -90,15 +95,20 @@ class BackupRepositoryTest {
         bodyWeight.log(Weight.kg(80.0))
         val workout = workouts.start(plan.days.first().first())
         val lift = workout.lifts.last()
-        workouts.saveSet(lift.id, WorkoutSet("a", SetType.Working, Weight(62_500), 5, 2, clock.instant()))
+        val suggested = SuggestedSet(Weight.kg(60.0), 6)
+        workouts.saveSet(
+            lift.id,
+            WorkoutSet("a", SetType.Working, Weight(62_500), 5, 2, clock.instant(), clock.instant(), suggested),
+        )
         workouts.saveSet(lift.id, WorkoutSet("b", SetType.Drop, Weight.kg(40.0), 8, null, clock.instant()))
         workouts.setLiftNote(lift.id, note)
-        workouts.finish(workout.id, "good")
+        workouts.finish(workout.id, "good", WorkoutCondition.Deload)
         exercises.delete("own")
         val food = Food("own", FoodSource.Custom, "Skyr", null, Nutrients(64.0, 11.0, null, null), 150)
         foodDiary.saveOwnFood(food)
         foodDiary.log(today, Meal.Lunch, food, 150)
         foodDiary.setTarget(FoodTarget(today, 2200, 140, 220, 70))
+        foodDiary.setComplete(today, true)
         settings.update { it.copy(onboarded = true, unit = WeightUnit.Pounds) }
     }
 
@@ -112,6 +122,7 @@ class BackupRepositoryTest {
         foodDiary.entries(today, today).first(),
         foodDiary.ownFoods.first(),
         foodDiary.targets.first(),
+        foodDiary.completeDays.first(),
         settings.settings.first(),
     )
 
@@ -140,6 +151,8 @@ class BackupRepositoryTest {
         val app = repositories()
         app.fill()
 
+        app.liveSession.update { LiveSession("gone") }
+
         app.backup.deleteEverything()
 
         assertEquals(10, app.exercises.exercises.first().size)
@@ -149,6 +162,9 @@ class BackupRepositoryTest {
         assertEquals(emptyList<Any>(), app.bodyWeight.entries.first())
         assertEquals(emptyList<Any>(), app.foodDiary.ownFoods.first())
         assertEquals(emptyList<Any>(), app.foodDiary.targets.first())
+        assertEquals(emptySet<Any>(), app.foodDiary.completeDays.first())
+        val reopened = OfflineLiveSessionRepository(database).also { it.load() }
+        assertNull(reopened.session.value)
         assertEquals(Settings(), app.settings.settings.first())
     }
 
@@ -166,6 +182,9 @@ class BackupRepositoryTest {
             file.replace("\"exerciseId\":\"bench\"", "\"exerciseId\":\"gone\""),
             file.replace("\"reps\":5", "\"reps\":-5"),
             file.replace("\"type\":\"Drop\"", "\"type\":\"Sideways\""),
+            file.replace("\"condition\":\"Deload\"", "\"condition\":\"Bored\""),
+            file.replace("\"suggestedReps\":6,", ""),
+            file.replace("\"suggestedGrams\":60000", "\"suggestedGrams\":-1"),
             file.replace("\"id\":\"b\"", "\"id\":\"a\""),
         )
 
@@ -181,10 +200,33 @@ class BackupRepositoryTest {
         val app = repositories()
         val before = app.exported()
 
-        val result = app.restore(before.replace("\"version\":1", "\"version\":2"))
+        val result = app.restore(before.replace("\"version\":2", "\"version\":3"))
 
         assertEquals(RestoreResult.TooNew, result)
         assertEquals(before, app.exported())
+    }
+
+    @Test
+    fun backupFromBeforeTheNewFieldsRestores() = runTest {
+        val app = repositories()
+        app.fill()
+        val current = app.exported()
+        val old = current
+            .replace("\"version\":2", "\"version\":1")
+            .replace(Regex("\"foodDays\":\\[.*?],"), "")
+            .replace(Regex("\"(condition|suggestedGrams|suggestedReps)\":[^,]*,"), "")
+            .replace(Regex("(\"repsLeft\":[^,]*),\"startedAt\":[^,]*"), "$1")
+        assertFalse(old.contains("suggested") || old.contains("condition") || old.contains("foodDays"))
+
+        val result = app.restore(old)
+
+        assertEquals(RestoreResult.Restored(workouts = 1), result)
+        val workout = app.workouts.history.first().single()
+        assertNull(workout.condition)
+        val sets = workout.lifts.last().sets
+        assertEquals(listOf(5, 8), sets.map { it.reps })
+        assertEquals(listOf(null, null), sets.map { it.startedAt })
+        assertEquals(emptySet<Any>(), app.foodDiary.completeDays.first())
     }
 
     @Test
