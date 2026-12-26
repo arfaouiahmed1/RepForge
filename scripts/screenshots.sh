@@ -80,7 +80,7 @@ tap() {
   for _ in $(seq 10); do
     screen=$(dump_ui)
     dismiss_frozen_app "$screen"
-    bounds=$(tr '>' '\n' <<<"$screen" | grep -iE "(text|content-desc)=\"$1\"" |
+    bounds=$(tr '>' '\n' <<<"$screen" | grep -E "(text|content-desc)=\"$1\"" |
       sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p' | "$pick" -1) || true
     if [[ -n $bounds ]]; then
       read -r left top right bottom <<<"$bounds"
