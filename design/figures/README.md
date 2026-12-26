@@ -1,12 +1,11 @@
 # Exercise figures
 
-Six exercises (`bench_press`, `back_squat`, `deadlift`, `overhead_press`, `incline_press`,
-`dumbbell_curl`) are editorial flat illustrations converted to Android `VectorDrawable` XML by
-`vectorize.py` (median smoothing, palette quantization matching `FigureColors.kt`, and `vtracer`
-spline tracing).
+Nine exercises (`bench_press`, `back_squat`, `deadlift`, `overhead_press`, `incline_press`,
+`dumbbell_curl`, `triceps_pushdown`, `pull_up`, `leg_curl`) are editorial flat illustrations
+converted to Android `VectorDrawable` XML by `vectorize.py` (median smoothing, palette
+quantization matching `FigureColors.kt`, and `vtracer` spline tracing).
 
-The remaining four (`pull_up`, `triceps_pushdown`, `lateral_raise`, `leg_curl`) are still drawn
-by the procedural rig in `body.mjs` and `figures.mjs` until they are replaced.
+Only `lateral_raise` remains on the procedural rig in `body.mjs` and `figures.mjs`.
 
 ```sh
 # Convert a generated flat-palette PNG/JPG into design/figures/out/vec_<name>.svg and Android XML:
