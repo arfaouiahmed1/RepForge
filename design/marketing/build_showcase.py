@@ -335,7 +335,7 @@ def build_video_and_gif(shots_dir: Path, out_dir: Path, version: str) -> None:
     p_load = make_phone_frame(shot_path(shots_dir, "light", "06-load"), 580, (12, 18, 16), (6, 40, 29, 60))
     p_lift = make_phone_frame(shot_path(shots_dir, "light", "07-lift"), 580, (24, 10, 4), (30, 7, 0, 65))
     p_rest = make_phone_frame(shot_path(shots_dir, "light", "08-rest"), 580, (6, 22, 42), (0, 27, 58, 65))
-    p_ex = make_phone_frame(shot_path(shots_dir, "dark", "16-exercise"), 500, (10, 14, 13), (211, 247, 92, 42))
+    p_ex = make_phone_frame(shot_path(shots_dir, "light", "16-exercise"), 500, (10, 14, 13), (211, 247, 92, 42))
     p_food = make_phone_frame(shot_path(shots_dir, "dark", "20-food"), 500, (10, 14, 13), (211, 247, 92, 42))
     p_you = make_phone_frame(shot_path(shots_dir, "dark", "27-you"), 540, (10, 14, 13), (211, 247, 92, 60))
 
@@ -527,7 +527,7 @@ def main() -> None:
     )
     build_strip(
         shots=[
-            (shot_path(args.shots_dir, "dark", "16-exercise"), "Exercise", "Editorial art and muscle map"),
+            (shot_path(args.shots_dir, "light", "16-exercise"), "Exercise", "Editorial art and muscle map"),
             (shot_path(args.shots_dir, "dark", "20-food"), "Food", "Offline USDA diary and target"),
             (shot_path(args.shots_dir, "dark", "24-strength"), "Stats", "e1RM, range forecast and volume"),
             (shot_path(args.shots_dir, "dark", "27-you"), "You", "20-week grid and body weight"),
