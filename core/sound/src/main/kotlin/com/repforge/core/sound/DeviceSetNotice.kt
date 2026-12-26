@@ -14,7 +14,12 @@ class DeviceSetNotice(context: Context) : SetNotice {
 
     override fun showRest(endsAt: Instant, next: SetCard) {
         notifications.showRest(endsAt, next)
-        alarm.set(endsAt, next.exercise, next)
+        alarm.set(endsAt, next.exercise)
+    }
+
+    override fun showOver(next: SetCard) {
+        alarm.cancel()
+        notifications.showOver(next)
     }
 
     override fun clear() {
