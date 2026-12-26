@@ -2,6 +2,7 @@ package com.repforge.core.equipment
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -9,7 +10,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.material3.MaterialTheme
 import com.repforge.core.designsystem.component.describedAs
 import com.repforge.core.designsystem.theme.RepForgeTheme
 import com.repforge.core.model.Muscle

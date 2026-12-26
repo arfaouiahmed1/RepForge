@@ -36,7 +36,7 @@ internal fun buildImportedWorkouts(
                 val exercise = byName[normalizeName(rawName)] ?: inferredExercise(rawName)
                 val sets = setRows.sortedBy { it.setOrder }.mapIndexed { idx, row ->
                     WorkoutSet(
-                        id = stableId("$workoutId:${rawName}:$idx:${row.reps}:${row.weight.grams}"),
+                        id = stableId("$workoutId:$rawName:$idx:${row.reps}:${row.weight.grams}"),
                         type = row.type,
                         weight = row.weight,
                         reps = row.reps,
