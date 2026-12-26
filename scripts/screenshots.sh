@@ -71,6 +71,29 @@ scroll() {
   sleep 1
 }
 
+# Stops the process the way Android does to an app in the background. The alarms it has set stay.
+kill_in_background() {
+  adb shell input keyevent KEYCODE_HOME
+  for _ in 1 2 3 4 5 6 7 8 9 10; do
+    sleep 1
+    adb shell am kill "$package"
+    if ! adb shell pidof "$package" >/dev/null; then return; fi
+  done
+  echo "The app is still running" >&2
+  return 1
+}
+
+wait_for_notification() {
+  local posted
+  for _ in $(seq 60); do
+    posted=$(adb shell dumpsys notification --noredact)
+    if grep -q "$1" <<<"$posted"; then return; fi
+    sleep 2
+  done
+  echo "No notification says: $1" >&2
+  return 1
+}
+
 adb shell cmd uimode night "$([[ $theme == dark ]] && echo yes || echo no)"
 adb shell pm clear "$package" >/dev/null
 adb shell pm grant "$package" android.permission.POST_NOTIFICATIONS
@@ -114,6 +137,38 @@ shot 13-today-after
 
 tap "Train" last
 shot 14-train
+
+# A workout without a plan, with a rest that ends after the process has died.
+adb shell appops set "$package" SCHEDULE_EXACT_ALARM allow
+scroll
+tap "Start without a plan"
+shot 14-unplanned
+tap "Add a lift"
+shot 14-unplanned-add-lift
+tap "Bench press"
+tap "Warm-up"
+tap "Start warm-up"
+tap "Done"
+tap "−15"
+# The same button again, without looking for it each time.
+for _ in 1 2 3 4 5 6; do
+  adb shell input tap $(((left + right) / 2)) $(((top + bottom) / 2))
+done
+kill_in_background
+wait_for_notification "Rest is over"
+adb shell cmd statusbar expand-notifications
+shot 14-unplanned-rest-over
+adb shell cmd statusbar collapse
+adb shell am start -W -n "$package/com.repforge.app.LauncherForest" >/dev/null
+tap "Logged sets"
+tap ".* × .*"
+tap "Remove set"
+shot 14-unplanned-removed
+tap "Skip or finish"
+tap "Finish workout"
+tap "Discard workout"
+tap "Discard"
+scroll -600
 tap "All lifts"
 shot 15-library
 tap "Bench press"
@@ -167,6 +222,9 @@ shot 29-you-end
 scroll -800
 tap "Past workouts"
 shot 30-history
+tap "Back squat"
+shot 30-history-sets
+adb shell input keyevent KEYCODE_BACK
 tap "Back"
 tap "Settings"
 shot 31-settings
