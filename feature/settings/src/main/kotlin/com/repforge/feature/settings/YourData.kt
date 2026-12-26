@@ -46,12 +46,15 @@ internal fun YourData(state: SettingsUiState, viewModel: SettingsViewModel, onDe
         if (uri != null) viewModel.exportCsv { resolver.openOutputStream(uri, "wt") }
     }
     val openBackup = rememberLauncherForActivityResult(OpenDocument()) { uri -> chosenBackup = uri }
+    val openCsv = rememberLauncherForActivityResult(OpenDocument()) { uri ->
+        if (uri != null) viewModel.importCsv { resolver.openInputStream(uri) }
+    }
     val backUp = { saveBackup.launch("repforge-${LocalDate.now()}.json") }
     val healthPermissions = viewModel.healthPermissions
     val askHealth = rememberLauncherForActivityResult(remember { healthPermissionRequest() }) {
         viewModel.healthAnswered(it)
     }
-    val rows = if (healthPermissions == null) 4 else 5
+    val rows = if (healthPermissions == null) 5 else 6
     SegmentedColumn {
         if (healthPermissions != null) {
             SwitchRow(
@@ -66,25 +69,32 @@ internal fun YourData(state: SettingsUiState, viewModel: SettingsViewModel, onDe
             )
         }
         SegmentedRow(
-            index = rows - 4,
+            index = rows - 5,
             count = rows,
             title = stringResource(R.string.settings_back_up),
             supporting = stringResource(R.string.settings_back_up_hint),
             onClick = backUp,
         )
         SegmentedRow(
-            index = rows - 3,
+            index = rows - 4,
             count = rows,
             title = stringResource(R.string.settings_restore),
             supporting = stringResource(R.string.settings_restore_hint),
             onClick = { openBackup.launch(AnyType) },
         )
         SegmentedRow(
-            index = rows - 2,
+            index = rows - 3,
             count = rows,
             title = stringResource(R.string.settings_csv),
             supporting = stringResource(R.string.settings_csv_hint),
             onClick = { saveCsv.launch("repforge-sets-${LocalDate.now()}.csv") },
+        )
+        SegmentedRow(
+            index = rows - 2,
+            count = rows,
+            title = stringResource(R.string.settings_import_csv),
+            supporting = stringResource(R.string.settings_import_csv_hint),
+            onClick = { openCsv.launch(AnyType) },
         )
         SegmentedRow(
             index = rows - 1,

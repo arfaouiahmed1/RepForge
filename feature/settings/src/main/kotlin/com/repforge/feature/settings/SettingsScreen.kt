@@ -177,4 +177,10 @@ private fun SettingsMessage.text(): String = when (this) {
     is SettingsMessage.Restored -> pluralStringResource(R.plurals.settings_restored, workouts, workouts)
     SettingsMessage.NotABackup -> stringResource(R.string.settings_not_a_backup)
     SettingsMessage.BackupTooNew -> stringResource(R.string.settings_backup_too_new)
+    is SettingsMessage.CsvImported -> if (skippedRows == 0) {
+        pluralStringResource(R.plurals.settings_csv_imported, workouts, workouts)
+    } else {
+        pluralStringResource(R.plurals.settings_csv_imported_skipped, workouts, workouts, skippedRows)
+    }
+    SettingsMessage.NotACsv -> stringResource(R.string.settings_not_a_csv)
 }
