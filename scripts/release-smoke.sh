@@ -4,7 +4,17 @@
 set -euo pipefail
 
 api=${1:?api level}
-apk=${2:?apk path}
+apk_input=${2:?apk path or directory}
+if [[ -d $apk_input ]]; then
+  apk=$(find "$apk_input" -name '*.apk' | head -n 1)
+else
+  apk=$apk_input
+fi
+if [[ -z $apk || ! -f $apk ]]; then
+  echo "No APK found at: $apk_input" >&2
+  exit 1
+fi
+echo "Testing $apk on API $api"
 package=com.repforge.app
 out=compat/api-$api
 mkdir -p "$out"
