@@ -6,6 +6,27 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Warm-up, working, drop and failure sets. Warm-ups stay out of your set count, weight moved,
+  statistics and suggestions.
+- Correct or remove a logged set, during the workout and in past workouts, and undo it.
+- One more set than planned, another lift, or a whole workout without a plan.
+- The last set also asks how many reps you had left.
+- Mark a workout as a deload or as done while ill, and a food day as fully logged. For now this is
+  only stored and backed up.
+- The workout widget shows the lift you are on and when your rest ends.
+
+### Changed
+
+- The app now remembers where you are in a workout after Android has closed it.
+- Backups have a new format. This version reads older backups; older versions cannot read new ones.
+
+### Fixed
+
+- The end of a rest sounds on every screen of the app, not only on the rest screen.
+- The plus button for a portion no longer turns 9,990 g into 1,000 g.
+
 ## [0.5.0] - 2026-12-25
 
 The first version of the app rebuilt from scratch. It does not read data from the 0.4.0 beta.

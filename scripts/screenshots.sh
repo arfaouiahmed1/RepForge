@@ -100,6 +100,11 @@ adb shell cmd statusbar collapse
 sleep 1
 tap "Skip rest"
 shot 10-load-second
+tap "Logged sets"
+shot 10-logged-sets
+tap ".* × .*"
+shot 10-edit-set
+tap "Save set"
 tap "Skip or finish"
 shot 11-skip-or-finish
 tap "Finish workout"
