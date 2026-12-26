@@ -1,135 +1,91 @@
-# Next-phase plan
+# Plan to 1.0
 
-Grounded in the `e1c8c87` review of the code, docs, 74 emulator screenshots and forecast
-simulations. Public pre-release `v0.5.0-rc.1` is already published with signed phone and watch
-APKs and `SHA256SUMS`.
+Where the app stands, what is left before `1.0` and what waits. Checked against the code and the
+emulator screenshots of `224d550`. Nothing here has been tried on a real phone or watch yet.
 
-## Priority order
+## Where it stands
 
-Build in phases. Do not start run tracking, sensors or an assistant before the strength logger
-and notifications are reliable on a real phone.
+| Area | State |
+|---|---|
+| Logger: set types, editing, extra and unplanned work, stored session, rest alerts | Built |
+| Notifications, forms, ranges, daily target | Built |
+| Forecasts, plateau check, Strong and Hevy import, honest food averages | Built. The import is not tested against real export files |
+| Effort-adjusted max and rep-max table | Maths only, no screen shows it |
+| Exercise catalogue | 10 lifts. The model for load type, measure and movement pattern exists |
+| Animations | Loading equipment, rest tank, new best, rep ball, tab bar. Figures do not move |
+| Health Connect reads, GPS, assistant | Not started |
 
-### Phase 1: Make the strength logger trustworthy (next session)
+## Left before 1.0, in order
 
-1. **Set types, editing, extra sets and unplanned workouts.**
-   - Expose `Warm-up`, `Working`, `Drop` and `Failure` in the session UI (`SessionViewModel.kt`
-     currently hard-codes `Working`). Exclude warm-ups from planned-set counts, tonnage, volume
-     and progression suggestions.
-   - Wire up `removeSet` (`Repositories.kt`) and allow editing logged sets during a workout and
-     in `HistoryScreen.kt`, with undo.
-   - Allow adding extra sets and starting an unplanned workout.
-   - Fix `Portion.kt` four-digit truncation (`9,990 g` wrapping to `1,000 g`) and ask for
-     `reps left` on the final set before moving to `Summary`.
-2. **Stored session controller.**
-   - Move the live workout phase out of the ViewModel's `Cursor` into persisted state shared by
-     the app, notification and widget.
-   - Fixes the silent rest bell when leaving `Rest` (`RestOverReceiver.kt` / `SessionScreen.kt`)
-     and enables notification action buttons after process death.
-3. **Log the data future models need (same Room migration).**
-   - Store set type, reps left on every set, set start time, suggestion shown vs value logged,
-     a `day fully logged` marker on food days, and a deload or illness flag on workouts.
-   - Add a real Room migration test (database is currently version 1).
+### 1. Motion
 
-Done when: a workout with warm-ups, one corrected set, one extra set and a rest timer survives
-process death, and the rest alert rings from every screen.
+- Transitions between tabs and pages, predictive back with the page previewed behind, fades, and
+  the figure carrying over from a card to its page.
+- Feedback: numbers roll when the weight changes, the set ball fills when a set is done, rows move
+  when reordered, charts and the training grid draw in.
+- Every one takes its spec from `MaterialTheme.motionScheme` and shows its final state when
+  animations are off.
 
-### Phase 2: Notifications, layout fixes and shared inputs
+### 2. Live Updates
 
-4. **Standard notification and Live Update redesign.**
-   - Use standard notification layout for both Lift and Rest so the status chip stays steady
-     between sets; let segments show sets and the system clock show time.
-   - Rest: title `Rest, 2:54`, text `Next: Back squat, 82.5 kg x 4 (set 2 of 4)`, actions
-     `+15 s` and `Skip`. Lift: `Back squat, 82.5 kg x 4`, `Set 2 of 4`, actions `Done`, `Open`.
-   - Fix rest notifications using orange icon/segments (colour rule: orange is lift, blue is rest).
-   - Wire `setDeleteIntent` so dismissed updates are not reposted. Surface exact-alarm access
-     when missing. Verify the API 36+ Live Update on a real phone.
-5. **Visual bugs and floating bar clearance.**
-   - Fix clipped `0` and `330` numbers on `YouScreen.kt:139-142` (`light-27`, `light-29`,
-     `light-36`).
-   - Add a bottom fade and scroll clearance under the floating tab bar (`light-13`, `light-29`).
-   - Verify keyboard/IME insets on a real phone (screenshots hide the keyboard first).
-6. **Shared input components and Daily target redesign.**
-   - Add `ForgeNumberField`, `ForgeTextField` and `RangeStepper` to
-     `core/designsystem/component/Inputs.kt`, and give `Sheet` a pinned action area.
-   - Replace the eight raw `OutlinedTextField` usages across `FoodForms.kt`, `ScanScreen.kt`,
-     `OwnExerciseSheet.kt`, `SessionSheets.kt`, `SummaryContent.kt`, `GymScreen.kt`,
-     `PlanSheets.kt` and `WeighInSheet.kt`.
-   - Rebuild `Daily target` with one large editable kcal stepper, a stacked macro calorie bar,
-     protein/fat rows (with g/kg when weight is known), auto-filled carbs unless locked, and an
-     informational sum check (`Macros add up to 2,560, 40 under`). Allow tracking calories and
-     protein alone.
-   - Fix other form gaps: prefill last weigh-in with date and undo; check own-food limits
-     (<= 900 kcal and <= 100 g macro per 100 g); show rest as `2:30` with presets and
-     hold-to-repeat; verify barcode check digits; label `1 serving` vs grams in `Portion`.
-7. **Ranges where ranges belong.**
-   - Single `4-6` rep-range control (shown on `Load`, not just `4`).
-   - Target `reps left` range (e.g. `1-2`); stop treating unanswered sets as on target.
-   - Adjustable calorie band (~+/-5%), protein/fat minimums, rest minimum/ideal.
-   - Weekly muscle sets against usual range plus a sourced guide (not scaled to the top muscle).
-   - Start strength forecast confidence band with real width, not zero.
-   - Lift the 10-rep ceiling in `StrengthMath.kt` where appropriate so curls, pushdowns, leg curls
-     and lateral raises produce maxes and charts.
+- Android 17: `MetricStyle`, with the rest timer, the next load and the set count as separate
+  values, and the timer in the status chip.
+- Android 16: `ProgressStyle` over the whole workout, one segment per set and a mark per lift.
+- Short text, few actions, nothing repeated between title and body.
 
-### Phase 3: Honest docs, README and forecast accuracy
+### 3. Training
 
-8. **Fix inaccurate public claims and rebuild `README.md`.**
-   - Update the GitHub repo description (remove claims of an on-device progression model and
-     250+ 3D animations).
-   - Fix `SECURITY.md` (actual permissions list; `v0.5.0-rc.1` is public), `web/index.html`,
-     `docs/product.md`, `DESIGN.md` and `NOTICE` (credit the six generated vector figures).
-   - Rewrite `README.md` with a one-line pitch, hero screenshot or 10 s Load/Lift/Rest clip,
-     download button for `v0.5.0-rc.1`, feature summary, honest status/missing items, install
-     and `SHA256SUMS` verification, privacy summary, roadmap, and an honest comparison with
-     Hevy, Strong and MacroFactor.
-9. **Fix statistical models as readable rules before any ML.**
-   - Fit body-weight trend to raw weigh-ins (not overlapping 7-day averages, which understate
-     uncertainty: 36-64% coverage at 4 weeks instead of 80%).
-   - Test plateau against recent trend and effort instead of luckiest single day (currently
-     24-40% false positives on improving lifters).
-   - Add effort-adjusted estimated max (using reps left) and a rep-max table.
-   - Show unknown food calories explicitly in averages instead of counting them as zero.
-   - Backtest damping (`0.92`) once real logged data exists.
-   - Later rules: adaptive daily burn (after 3 weeks of intake + weight), plateau reasons,
-     fatigue vs usual baseline (no arbitrary readiness score).
-10. **Strong/Hevy CSV import and rotating plans.**
-    - Stop `NextDay.kt` from repeating a day trained off-schedule.
-    - Add Strong and Hevy CSV import tested against real export files.
+- Drop sets as a flow: log the set, get the next lower weight you can load, lift again with no rest.
+- Estimated one-rep max, rep-max table and effort-adjusted max where you can see them.
 
-### Phase 4: Larger exercise catalogue (60-80 checked lifts)
+### 4. Food
 
-- Split `EquipmentKind` into equipment, load type (per side, pair, single, stack, added,
-  assisted, band, none), measure (reps, time, distance) and unilateral flag. Fix doubled
-  dumbbell tonnage for goblet squats and one-arm rows, and support per-machine stack settings.
-- Ship the catalogue as a read-only database (like `foods.db`) so existing users receive new
-  exercises without re-seeding `user.db`. Source from `free-exercise-db` (verify licence per
-  source; keep share-alike datasets separate).
-- Use three visual tiers instead of 100 bespoke SVGs:
-  1. Front/back muscle map coloured from data for every exercise.
-  2. ~15 shared movement figures (squat, hinge, press, row, etc.).
-  3. Editorial vector art for the 20 most-used lifts (finish replacing the remaining four
-     legacy rig figures: `pull_up`, `triceps_pushdown`, `lateral_raise`, `leg_curl`).
+- A much larger list: USDA prepared dishes (CC0) next to the ingredients already shipped.
+- Tunisian dishes, worked out from recipes over USDA ingredients and labelled as estimates.
+- Macros per meal and per day.
 
-### Phase 5: Health expansion (after a month of real gym use)
+### 5. Catalogue of about 70 lifts
 
-- **Health Connect reads first, not live GPS recording.** Split Health Connect permission sets
-  by feature first so adding reads never breaks existing workout-write grants.
-- Add `activity_session` and `daily_metric` tables with source and source ID deduplication.
-  Read combined steps from Health Connect (avoid double counting with a custom step sensor).
-- Keep GPS recording, barometer climb tracking and outdoor run/walk screens as a separate
-  milestone: they require location foreground services, persistent notifications, separate GPS
-  storage and real-device battery testing.
-- **Context-aware assistant (last).** Start with deterministic questions answered by code
-  (`Why this weight?`). When adding an LLM layer, use read-only tools over the local log where
-  the app prints every number and date from tool output, prefer on-device or user-supplied API
-  key over a backend, and return fixed safety replies for pain, injury, medication or extreme
-  dieting.
+- Ship it as a read-only database, like `foods.db`, so an existing log receives new lifts.
+- Only rep-counted lifts on the four drawn equipment kinds. Holds and carries wait.
+- Count one dumbbell once for goblet squats and one-arm rows.
+- Art in three tiers: a muscle map for every lift, about 15 shared movement drawings, and own
+  artwork for the 20 most used.
+- Figures with their own artwork move between a start pose and an end pose. One finished lift is
+  approved before the rest are drawn.
+- Source and licence of every name, muscle list and instruction goes in `NOTICE`.
 
-## Deferred or frozen
+### 6. Interface cleanup and fixes
 
-- **Freeze:** `backend/` (plus tracked build output in `backend/bin/`), `ml/` (only two Epley/
-  Brzycki formulas today — no model), and additional themes, backgrounds or app icons.
-- **Remove or use:** `goal` and `daysPerWeek` in `Settings.kt` (stored but unused).
-- **Defer:** live GPS runs/altitude, assistant, learned models, account sync, 100+ catalogue
-  and further Wear OS features until Phase 1-3 are solid on real hardware.
-- **Device checks needed:** TalkBack, 1.6x font scaling, animations off, live barcode scanning,
-  API 36+ Live Updates, and widgets in a real launcher.
+- The dotted background shows through the gaps of grouped rows and reads as a dashed line.
+- The food chart looks broken on the first day: an empty plot under a dashed line.
+- `goal` and `daysPerWeek` are stored but no screen asks for them or uses them.
+- `README.md`, `web/index.html` and `SECURITY.md` name `v0.5.0-rc.1`; the README also claims a
+  rep-max table.
+- Build output is tracked in `backend/bin/`.
+
+### 7. Quality pass
+
+- Large fonts, TalkBack, animations off, short screens, tablets and landscape.
+- One round of bug fixing across the whole app.
+
+## Ideas, not yet agreed
+
+- Ask goal and training days at first start and pick a starting plan from the answers.
+- Recent foods, copy yesterday's meal, quick-add calories.
+- Suggested warm-up sets from the working weight.
+- A weekly review on Today.
+
+## After 1.0
+
+- Wear OS beyond what it does now.
+- Health Connect reads: steps and activities, deduplicated by source.
+- GPS runs and walks, altitude.
+- An assistant that answers from your log, with fixed replies for pain, injury, medication and
+  extreme dieting.
+- Adaptive daily burn, learned progression models, sync.
+
+## Only a real device can show
+
+Rest alert with the screen off and with exact alarms denied, Android 16 Live Update, widgets in a
+launcher, barcode scanning with a camera, Health Connect, the watch app, and sounds by ear.

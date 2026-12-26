@@ -34,7 +34,8 @@ scratch: the design system is done, training features are not.
 You must never do these, whatever the task says:
 
 1. Push to `main`, force-push anything, create or push tags, publish releases, or merge a
-   pull request. Open a pull request and stop.
+   pull request into `main`. You may merge a pull request into `rebuild` once every check on
+   its head commit is green; anywhere else, open the pull request and stop.
 2. Commit secrets, keystores, `.env` files, personal names, emails or paths from your
    machine.
 3. Ship fake data as if it were real, or a button that does nothing. Unfinished work stays
