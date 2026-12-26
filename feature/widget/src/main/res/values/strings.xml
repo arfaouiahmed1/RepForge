@@ -5,6 +5,7 @@
     <string name="widget_today">Today</string>
     <string name="widget_next_up">Next up</string>
     <string name="widget_in_progress">In progress</string>
+    <string name="widget_rest_until">Rest until %1$s</string>
     <string name="widget_start">Start</string>
     <string name="widget_resume">Resume</string>
     <string name="widget_no_plan">Your plan has no lifts yet</string>
