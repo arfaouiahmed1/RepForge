@@ -40,4 +40,5 @@ in CONTRIBUTING.md.
 2. Push your branch and open a pull request. The title follows the commit format; the body
    says what changed, why, and how it was tested. Add screenshots for visible changes.
 3. Wait for CI. Fix anything red.
-4. Stop. A maintainer reviews and merges. You do not merge, tag or release.
+4. A pull request into `rebuild` may be merged once every check is green. Anything into `main`
+   waits for a maintainer. You do not tag or release.
