@@ -3,15 +3,14 @@ package com.repforge.feature.session
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import com.repforge.core.equipment.setText
 import com.repforge.core.equipment.unitName
 import com.repforge.core.model.EquipmentKind
 import com.repforge.core.model.WeightUnit
-import com.repforge.core.model.format
 
 /** "80 kg × 8" */
 @Composable
-internal fun PastSet.text(unit: WeightUnit): String =
-    stringResource(R.string.session_weight_times_reps, weight.format(unit), unitName(unit), reps)
+internal fun PastSet.text(unit: WeightUnit): String = setText(weight, reps, unit)
 
 /** "kg", "kg each" for a pair of dumbbells, or "kg added" on a belt. */
 @Composable

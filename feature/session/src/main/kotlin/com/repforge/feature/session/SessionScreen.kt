@@ -12,6 +12,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
@@ -28,6 +29,7 @@ import androidx.compose.ui.keepScreenOn
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import com.repforge.core.designsystem.component.SystemBarIcons
+import com.repforge.core.equipment.UndoSetChange
 
 /** The whole workout: load, lift, rest, repeat, then the summary. */
 @Composable
@@ -40,31 +42,52 @@ fun SessionScreen(state: SessionUiState, actions: SessionActions, onLeave: () ->
     if (state is SessionUiState.Resting && state.showsNotification) AskForNotifications()
 
     // These screens are bright in both themes; the summary only at the top.
-    val isBright = state is SessionUiState.Lifting || state is SessionUiState.Resting || state is SessionUiState.NewBest
+    val isBright = when (state) {
+        is SessionUiState.Lifting,
+        is SessionUiState.Resting,
+        is SessionUiState.LastSet,
+        is SessionUiState.NewBest,
+        -> true
+
+        else -> false
+    }
     SystemBarIcons(
         darkStatus = if (isBright || state is SessionUiState.Summary) true else null,
         darkNavigation = if (isBright) true else null,
     )
 
     val fade = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
-    AnimatedContent(
-        targetState = state,
-        modifier = modifier
-            .fillMaxSize()
-            .then(if (state.keepsScreenOn()) Modifier.keepScreenOn() else Modifier),
-        transitionSpec = { fadeIn(fade) togetherWith fadeOut(fade) },
-        contentKey = { it::class },
-        label = "session",
-    ) { shown ->
-        when (shown) {
-            SessionUiState.Loading -> Loading()
-            is SessionUiState.Load -> LoadContent(shown, actions, onLeave)
-            is SessionUiState.Lifting -> LiftingContent(shown, actions)
-            is SessionUiState.Resting -> RestingContent(shown, actions)
-            is SessionUiState.NewBest -> NewBestContent(shown, actions)
-            is SessionUiState.Summary -> SummaryContent(shown, actions)
-            SessionUiState.Closed -> Unit
+    Box(modifier.fillMaxSize()) {
+        AnimatedContent(
+            targetState = state,
+            modifier = Modifier
+                .fillMaxSize()
+                .then(if (state.keepsScreenOn()) Modifier.keepScreenOn() else Modifier),
+            transitionSpec = { fadeIn(fade) togetherWith fadeOut(fade) },
+            contentKey = { it::class },
+            label = "session",
+        ) { shown ->
+            when (shown) {
+                SessionUiState.Loading -> Loading()
+                is SessionUiState.Empty -> EmptyContent(shown, actions, onLeave)
+                is SessionUiState.Load -> LoadContent(shown, actions, onLeave)
+                is SessionUiState.Lifting -> LiftingContent(shown, actions)
+                is SessionUiState.Resting -> RestingContent(shown, actions)
+                is SessionUiState.LastSet -> LastSetContent(shown, actions)
+                is SessionUiState.NewBest -> NewBestContent(shown, actions)
+                is SessionUiState.Summary -> SummaryContent(shown, actions)
+                SessionUiState.Closed -> Unit
+            }
         }
+        // At the top, because the button for the next step is at the bottom.
+        UndoSetChange(
+            change = state.undo,
+            onUndo = actions::undoSetChange,
+            onForget = actions::forgetSetChange,
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .statusBarsPadding(),
+        )
     }
 }
 
