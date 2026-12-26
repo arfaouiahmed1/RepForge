@@ -168,7 +168,9 @@ tap "Skip or finish"
 tap "Finish workout"
 tap "Discard workout"
 tap "Discard"
-scroll -600
+# A tab that is opened again starts at the top.
+tap "Today" last
+tap "Train" last
 tap "All lifts"
 shot 15-library
 tap "Bench press"
