@@ -22,6 +22,9 @@ data class WorkoutSet(
 
 data class SuggestedSet(val weight: Weight, val reps: Int)
 
+/** A logged set as it was before the lifter changed or removed it, to put it back. */
+data class ChangedSet(val liftId: String, val before: WorkoutSet, val isRemoved: Boolean)
+
 /** One exercise inside a workout, with its plan copied in so later plan edits change nothing here. */
 data class WorkoutLift(
     val id: String,
