@@ -2,7 +2,7 @@ package com.repforge.core.food
 
 import com.repforge.core.model.Food
 
-/** Generic foods from USDA FoodData Central, shipped with the app. Works offline. */
+/** Generic foods from USDA FoodData Central and Tunisian estimates, shipped with the app. Works offline. */
 interface FoodCatalog {
     /** Best matches first. Every word must match the start of a word in the name. */
     suspend fun search(query: String, limit: Int): List<Food>

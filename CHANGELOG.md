@@ -8,6 +8,9 @@ All notable changes are listed here. The format follows
 
 ### Added
 
+- About 4,700 cooked and prepared foods in the offline search, and 32 Tunisian dishes, labelled as
+  estimates.
+- Each meal shows its calories, protein, carbs and fat.
 - Pages slide and tabs fade when you move around, and the back gesture previews where it goes.
 - A lift's figure travels from the list into its page. The weight rolls when it changes and charts draw
   themselves in.

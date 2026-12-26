@@ -312,6 +312,11 @@ private fun MealSection(
         }
         return
     }
+    val total = entries.map { it.nutrients }.sum()
+    Column(modifier = Modifier.padding(start = 4.dp)) {
+        Text(text = kcalText(total.kcal), style = MaterialTheme.typography.titleMedium)
+        Text(text = macrosText(total), style = MaterialTheme.typography.bodyMedium)
+    }
     SegmentedColumn {
         entries.forEachIndexed { index, entry ->
             SegmentedRow(
