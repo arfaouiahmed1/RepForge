@@ -380,8 +380,10 @@ class SessionViewModel(
     private suspend fun awaitWorkout(isThere: (Workout) -> Boolean): Data =
         data.filterNotNull().first { it.workout?.let(isThere) != false }
 
+    /** A rest that is running goes on, with this lift after it. */
     private suspend fun goTo(liftId: String) = liveSession.update {
-        it?.withoutDraft()?.copy(phase = SessionPhase.Load, liftId = liftId, setType = SetType.Working)
+        val phase = if (it?.rest == null) SessionPhase.Load else it.phase
+        it?.withoutDraft()?.copy(phase = phase, liftId = liftId, setType = SetType.Working)
     }
 
     private fun end(how: suspend (Workout) -> Unit) {
@@ -511,12 +513,7 @@ class SessionViewModel(
         unit = data.settings.unit,
     )
 
-    private fun summary(
-        data: Data,
-        workout: Workout,
-        canContinue: Boolean,
-        undo: ChangedSet?,
-    ) = SessionUiState.Summary(
+    private fun summary(data: Data, workout: Workout, canContinue: Boolean, undo: ChangedSet?) = SessionUiState.Summary(
         workoutName = workout.name,
         duration = Duration.between(workout.startedAt, clock.instant()),
         tonnage = workout.tonnage(),
@@ -531,8 +528,7 @@ class SessionViewModel(
     private fun draft(data: Data, lift: WorkoutLift, session: LiveSession): Draft =
         draftFor(lift, session, data.history, data.gym, data.settings)
 
-    private fun currentLift(): WorkoutLift? =
-        data.value?.workout?.currentLift(liveSession.session.value?.liftId)
+    private fun currentLift(): WorkoutLift? = data.value?.workout?.currentLift(liveSession.session.value?.liftId)
 
     private fun loggedSet(id: String): WorkoutSet? =
         data.value?.workout?.lifts?.firstNotNullOfOrNull { lift -> lift.sets.find { it.id == id } }

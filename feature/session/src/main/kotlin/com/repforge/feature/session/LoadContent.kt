@@ -105,17 +105,11 @@ internal fun LoadContent(state: SessionUiState.Load, actions: SessionActions, on
     val dismiss = { sheet = null }
     when (sheet) {
         LoadSheet.Note -> NoteSheet(state.lift.note, onSave = actions::saveNote, onDismiss = dismiss)
-
         LoadSheet.Swap -> SwapSheet(state.swapOptions, onPick = actions::swapExercise, onDismiss = dismiss)
-
         LoadSheet.Form -> FormSheet(state.exercise, onDismiss = dismiss)
-
         LoadSheet.Sets -> LoggedSetsSheet(state.lift, state.unit, actions, onDismiss = dismiss)
-
         LoadSheet.MoveOn -> MoveOnSheet(state, actions, onAddLift = { sheet = LoadSheet.AddLift }, onDismiss = dismiss)
-
         LoadSheet.AddLift -> AddLiftSheet(state.exercises, onPick = actions::addLift, onDismiss = dismiss)
-
         null -> Unit
     }
 }

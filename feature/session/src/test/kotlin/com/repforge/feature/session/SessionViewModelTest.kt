@@ -411,6 +411,7 @@ class SessionViewModelTest {
     fun `a corrected and a removed set can be taken back`() = runTest {
         val sets = listOf(set("a", 40.0, 5), set("b", 40.0, 4))
         workouts.active.value = workout(lift(BENCH, sets = sets))
+        clock.advance(600)
         val viewModel = viewModel()
         fun logged() = viewModel.loading().lift.sets
 
@@ -437,6 +438,19 @@ class SessionViewModelTest {
 
         assertEquals(2, viewModel.loading().lift.plannedSets)
         assertEquals(Weight.kg(40.0), viewModel.loading().weight)
+    }
+
+    @Test
+    fun `one more set during a rest does not cut the rest short`() = runTest {
+        workouts.active.value = workout(lift(BENCH, plannedSets = 1), lift(CURL))
+        val viewModel = viewModel()
+        viewModel.doSet()
+        val endsAt = viewModel.resting().endsAt
+
+        viewModel.addSet("lift-bench")
+
+        assertEquals(endsAt, viewModel.resting().endsAt)
+        assertNull(viewModel.resting().next.exerciseName)
     }
 
     @Test

@@ -83,8 +83,7 @@ internal class FakeWorkouts : WorkoutRepository {
 
     override suspend fun start(day: PlanDay): Workout = checkNotNull(active.value)
 
-    override suspend fun startUnplanned(name: String): Workout =
-        workout().copy(name = name).also { active.value = it }
+    override suspend fun startUnplanned(name: String): Workout = workout().copy(name = name).also { active.value = it }
 
     override suspend fun addLift(workoutId: String, lift: PlannedExercise): String {
         active.update { it?.copy(lifts = it.lifts + lift(lift.exercise, plannedSets = lift.sets)) }
