@@ -41,9 +41,24 @@ trap save_logs EXIT
 adb logcat -c
 adb install -r "$apk"
 adb shell pm clear "$package" >/dev/null
+if [[ $api -le 29 ]]; then
+  adb shell settings put global window_animation_scale 0 || true
+  adb shell settings put global transition_animation_scale 0 || true
+  adb shell settings put global animator_duration_scale 0 || true
+fi
 if [[ $api -ge 33 ]]; then
   adb shell pm grant "$package" android.permission.POST_NOTIFICATIONS || true
 fi
+
+# The emulator's own launchers sometimes freeze at boot and their ANR dialog covers our app.
+dismiss_frozen_app() {
+  if grep -q "isn&apos;t responding\|isn't responding" <<<"$1"; then
+    adb shell am force-stop com.android.launcher3 || true
+    adb shell am force-stop com.google.android.apps.nexuslauncher || true
+    adb shell input keyevent KEYCODE_BACK
+    adb shell am start -W -n "$package/com.repforge.app.LauncherForest" >/dev/null
+  fi
+}
 
 adb shell am start -W -n "$package/com.repforge.app.LauncherForest" >"$out/launch.txt" 2>&1 || true
 sleep 6
@@ -52,6 +67,8 @@ if ! adb shell pidof "$package" >/dev/null 2>&1; then
   echo "App process is not running 6s after launch on API $api" >&2
   exit 1
 fi
+adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
+dismiss_frozen_app "$(adb shell cat /sdcard/ui.xml 2>/dev/null || true)"
 adb exec-out screencap -p >"$out/01-welcome.png"
 
 tap() {
@@ -60,10 +77,12 @@ tap() {
   local head_or_tail="head"
   [[ $pick == last ]] && head_or_tail="tail"
   local bounds screen
-  for _ in 1 2 3 4 5 6; do
+  for _ in $(seq 10); do
+    adb shell rm -f /sdcard/ui.xml
     adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
     screen=$(adb shell cat /sdcard/ui.xml 2>/dev/null || true)
-    bounds=$(tr '>' '\n' <<<"$screen" | grep -E "(text|content-desc)=\"$label\"" |
+    dismiss_frozen_app "$screen"
+    bounds=$(tr '>' '\n' <<<"$screen" | grep -iE "(text|content-desc)=\"$label\"" |
       sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p' | "$head_or_tail" -1) || true
     if [[ -n $bounds ]]; then
       read -r left top right bottom <<<"$bounds"
@@ -78,6 +97,20 @@ tap() {
   return 1
 }
 
+# Android 9's uiautomator waits for 500ms of UI idle, which never happens while Rest ticks every 200ms.
+tap_skip_rest() {
+  if [[ $api -le 29 ]]; then
+    local size w h
+    size=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -n 1)
+    w=${size%x*}
+    h=${size#*x}
+    adb shell input tap $((w / 2)) $((h * 88 / 100))
+    sleep 2
+  else
+    tap "Skip rest"
+  fi
+}
+
 tap "Set up my gym"
 adb exec-out screencap -p >"$out/02-gym.png"
 tap "Save my gym"
@@ -88,7 +121,7 @@ tap "Start set 1"
 adb exec-out screencap -p >"$out/05-lift.png"
 tap "Done"
 adb exec-out screencap -p >"$out/06-rest.png"
-tap "Skip rest"
+tap_skip_rest
 adb shell input keyevent KEYCODE_BACK
 sleep 1
 tap "Food" last
