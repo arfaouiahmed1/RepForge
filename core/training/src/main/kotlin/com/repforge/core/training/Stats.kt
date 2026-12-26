@@ -1,6 +1,7 @@
 package com.repforge.core.training
 
 import com.repforge.core.model.BodyWeightEntry
+import com.repforge.core.model.Muscle
 import com.repforge.core.model.Weight
 import com.repforge.core.model.Workout
 import com.repforge.core.model.WorkoutSet
@@ -11,6 +12,14 @@ import java.time.temporal.TemporalAdjusters
 import kotlin.math.roundToInt
 
 private const val TREND_DAYS = 7L
+private const val USUAL_WEEKS = 8
+private const val FEWEST_USUAL_WEEKS = 3
+
+/**
+ * Hard sets a week that suit most people who train for size, from Schoenfeld and others (2017) and Baz-Valle and
+ * others (2022). A guide, not a rule: strength needs fewer.
+ */
+val SETS_GUIDE = 10..20
 
 /** The best estimated max of one training day. */
 data class StrengthPoint(val date: LocalDate, val max: Weight)
@@ -72,6 +81,22 @@ fun tonnagePerWeek(workouts: List<Workout>, zone: ZoneId, today: LocalDate, week
 fun workoutsInWeek(workouts: List<Workout>, zone: ZoneId, day: LocalDate): List<Workout> {
     val week = day.weekStart()
     return workouts.finished().filter { it.day(zone).weekStart() == week }.sortedBy { it.startedAt }
+}
+
+/**
+ * How many sets a week each muscle usually gets: the middle half of the last finished weeks before the one of
+ * [today]. A week without the muscle counts as none. Empty until there are three such weeks.
+ */
+fun usualSets(workouts: List<Workout>, zone: ZoneId, today: LocalDate): Map<Muscle, ClosedFloatingPointRange<Double>> {
+    val byWeek = workouts.finished().groupBy { it.day(zone).weekStart() }
+    val weeks = recentWeeks(byWeek.keys, today, USUAL_WEEKS + 1).dropLast(1)
+    if (weeks.size < FEWEST_USUAL_WEEKS) return emptyMap()
+    val perWeek = weeks.map { setsPerMuscle(byWeek[it].orEmpty()) }
+    return perWeek.flatMap { it.keys }.distinct().associateWith { muscle ->
+        val sets = perWeek.map { it[muscle] ?: 0.0 }.sorted()
+        val cut = sets.size / 4
+        sets[cut]..sets[sets.lastIndex - cut]
+    }
 }
 
 internal fun List<Workout>.finished(): List<Workout> = filter { it.endedAt != null }

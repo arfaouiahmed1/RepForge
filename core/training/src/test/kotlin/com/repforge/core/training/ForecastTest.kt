@@ -39,6 +39,16 @@ class ForecastTest {
     }
 
     @Test
+    fun theBandStartsWideAtTheLastMeasuredDay() {
+        val history = weekly(88.0, 94.0, 89.0, 96.0, 91.0, 97.0)
+
+        val start = checkNotNull(forecast(history, today, weeks = 4)).start
+
+        assertEquals(history.last(), start.date to start.expected)
+        assertTrue("Single days scatter by more than a kilogram", start.high.grams - start.low.grams > 2_000)
+    }
+
+    @Test
     fun recentWeeksCountMore() {
         val turned = weekly(90.0, 92.0, 94.0, 96.0, 98.0, 98.0, 98.0, 98.0, 98.0)
         val steady = weekly(90.0, 91.0, 92.0, 93.0, 94.0, 95.0, 96.0, 97.0, 98.0)

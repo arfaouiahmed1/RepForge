@@ -16,6 +16,7 @@ import com.repforge.core.model.WorkoutSet
 import com.repforge.core.sound.SetCard
 import com.repforge.core.training.LoadResult
 import com.repforge.core.training.Loadout
+import com.repforge.core.training.MAX_RELIABLE_REPS
 import com.repforge.core.training.SuggestionReason
 import com.repforge.core.training.currentLift
 import com.repforge.core.training.estimatedMax
@@ -149,12 +150,13 @@ internal fun setCard(
 
 /**
  * The newest set, if it beat every earlier one of its exercise. Without a finished workout to compare
- * against there is nothing to beat.
+ * against there is nothing to beat. A set above ten reps gives only a rough max, which must not outshine a sharp one.
  */
 internal fun newBest(workout: Workout, history: List<Workout>): Best? {
     val (lift, set) = workout.newestSet() ?: return null
     val exercise: Exercise = lift.exercise
     val max = set.estimatedMax(exercise.kind, workout.bodyWeight) ?: return null
+    if (set.reps > MAX_RELIABLE_REPS && history.sessionsOf(exercise.id).any { it.hasSharpMax() }) return null
     val finished = history.flatMap { past ->
         past.lifts
             .filter { it.exercise.id == exercise.id }
@@ -170,6 +172,8 @@ internal fun newBest(workout: Workout, history: List<Workout>): Best? {
     val earlier = finished + today
     return if (isNewBest(max, earlier)) Best(lift, set, max, earlier.max()) else null
 }
+
+private fun WorkoutLift.hasSharpMax() = sets.any { it.isWorking && it.reps <= MAX_RELIABLE_REPS }
 
 /** Same main muscle first, then whatever shares a helper muscle, leaving out what the workout already has. */
 internal fun swapOptions(lift: WorkoutLift, workout: Workout, exercises: List<Exercise>): List<Exercise> {

@@ -150,10 +150,10 @@ class StatsViewModelTest {
         )
         assertEquals(
             listOf(
-                Muscle.Chest to 3.0,
-                Muscle.Biceps to 2.0,
-                Muscle.Triceps to 1.5,
-                Muscle.Forearms to 1.0,
+                MuscleSets(Muscle.Chest, 3.0, usual = null),
+                MuscleSets(Muscle.Biceps, 2.0, usual = null),
+                MuscleSets(Muscle.Triceps, 1.5, usual = null),
+                MuscleSets(Muscle.Forearms, 1.0, usual = null),
             ),
             state.muscles,
         )
@@ -189,6 +189,7 @@ class StatsViewModelTest {
                     ForecastPoint(LocalDate.of(2026, 4, 15), Weight(105_533), Weight(105_533), Weight(105_533)),
                     ForecastPoint(LocalDate.of(2026, 4, 22), Weight(107_090), Weight(107_090), Weight(107_090)),
                 ),
+                start = ForecastPoint(LocalDate.of(2026, 3, 25), Weight.kg(100.0), Weight.kg(100.0), Weight.kg(100.0)),
             ),
             strength.forecast,
         )

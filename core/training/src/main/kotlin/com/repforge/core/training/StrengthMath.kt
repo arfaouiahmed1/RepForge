@@ -8,13 +8,19 @@ import com.repforge.core.model.Workout
 import com.repforge.core.model.WorkoutSet
 import kotlin.math.roundToInt
 
-/** The estimate drifts above this many reps. */
+/** The estimate drifts above this many reps, so say so next to it. */
 const val MAX_RELIABLE_REPS = 10
+
+/** Above this it is a guess about endurance, not strength. */
+private const val MAX_ESTIMATED_REPS = 15
 
 private const val EPLEY_DIVISOR = 30
 private const val HELPER_SHARE = 0.5
 
-/** Epley (1985): load * (1 + reps / 30). A single rep returns the load itself. */
+/**
+ * Epley (1985): load * (1 + reps / 30). A single rep returns the load itself. Up to ten reps it agrees with the other
+ * common formulas; above that it is the careful one, since Brzycki's grows without end.
+ */
 fun estimatedMax(load: Weight, reps: Int): Weight {
     require(reps >= 1) { "reps must be at least 1, got $reps" }
     require(load > Weight.Zero) { "load must be positive, got ${load.grams} g" }
@@ -22,9 +28,9 @@ fun estimatedMax(load: Weight, reps: Int): Weight {
     return Weight((load.grams * (1 + reps.toDouble() / EPLEY_DIVISOR)).roundToInt())
 }
 
-/** Null when the set says nothing reliable about strength. */
+/** Null when the set says nothing useful about strength. */
 fun WorkoutSet.estimatedMax(kind: EquipmentKind, bodyWeight: Weight?): Weight? {
-    if (!isWorkingSet() || reps !in 1..MAX_RELIABLE_REPS) return null
+    if (!isWorkingSet() || reps !in 1..MAX_ESTIMATED_REPS) return null
     val load =
         if (kind == EquipmentKind.BodyWeight) {
             if (bodyWeight == null) return null
