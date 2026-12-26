@@ -1,26 +1,28 @@
 package com.repforge.core.equipment
 
-import androidx.compose.foundation.Canvas
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import com.repforge.core.designsystem.component.describedAs
 import com.repforge.core.designsystem.theme.RepForgeTheme
 import com.repforge.core.model.Muscle
 
-private const val ASPECT_RATIO = 1.45f
-private const val HELPER_ALPHA = 0.45f
-private const val BASE_ALPHA = 0.16f
+private const val MAP_ASPECT = 0.998f
+private const val HELPER_ALPHA = 0.48f
+private const val BASE_ALPHA = 0.24f
 
 /**
- * Front and back muscle diagram coloured from [primary] and [helpers].
- * Uses theme tokens only (never the lift/rest workout-room colours).
+ * Front and back anatomical muscle diagram coloured from [primary] and [helpers].
+ * Uses layered monochrome VectorDrawables tinted strictly with theme tokens.
  */
 @Composable
 fun MuscleMap(
@@ -37,84 +39,36 @@ fun MuscleMap(
         muscles.any { it in helpers } -> helperColor
         else -> base
     }
-    Canvas(
+    Box(
         modifier = modifier
             .describedAs(description)
-            .aspectRatio(ASPECT_RATIO),
+            .aspectRatio(MAP_ASPECT),
     ) {
-        val h = size.height
-        val s = h / 100f
-        drawFigure(
-            centerX = size.width * 0.27f,
-            scale = s,
-            base = base,
-            isBack = false,
-            colorOf = ::fill,
-        )
-        drawFigure(
-            centerX = size.width * 0.73f,
-            scale = s,
-            base = base,
-            isBack = true,
-            colorOf = ::fill,
-        )
+        MuscleLayer(R.drawable.muscle_base, base)
+        MuscleLayer(R.drawable.muscle_chest, fill(Muscle.Chest))
+        MuscleLayer(R.drawable.muscle_upper_chest, fill(Muscle.UpperChest, Muscle.Chest))
+        MuscleLayer(R.drawable.muscle_shoulders, fill(Muscle.Shoulders))
+        MuscleLayer(R.drawable.muscle_side_delts, fill(Muscle.SideDelts, Muscle.Shoulders))
+        MuscleLayer(R.drawable.muscle_biceps, fill(Muscle.Biceps))
+        MuscleLayer(R.drawable.muscle_triceps, fill(Muscle.Triceps))
+        MuscleLayer(R.drawable.muscle_forearms, fill(Muscle.Forearms))
+        MuscleLayer(R.drawable.muscle_quads, fill(Muscle.Quads))
+        MuscleLayer(R.drawable.muscle_upper_back, fill(Muscle.UpperBack, Muscle.Back))
+        MuscleLayer(R.drawable.muscle_lats, fill(Muscle.Lats, Muscle.Back))
+        MuscleLayer(R.drawable.muscle_lower_back, fill(Muscle.LowerBack, Muscle.Back))
+        MuscleLayer(R.drawable.muscle_glutes, fill(Muscle.Glutes))
+        MuscleLayer(R.drawable.muscle_hamstrings, fill(Muscle.Hamstrings))
+        MuscleLayer(R.drawable.muscle_calves, fill(Muscle.Calves))
     }
 }
 
-private fun DrawScope.drawFigure(
-    centerX: Float,
-    scale: Float,
-    base: Color,
-    isBack: Boolean,
-    colorOf: (Array<out Muscle>) -> Color,
-) {
-    fun pill(cx: Float, cy: Float, w: Float, h: Float, color: Color, radius: Float = w / 2f) {
-        drawRoundRect(
-            color = color,
-            topLeft = Offset(centerX + (cx - w / 2f) * scale, (cy - h / 2f) * scale),
-            size = Size(w * scale, h * scale),
-            cornerRadius = CornerRadius(radius * scale),
-        )
-    }
-
-    fun pair(dx: Float, cy: Float, w: Float, h: Float, color: Color, radius: Float = w / 2f) {
-        pill(-dx, cy, w, h, color, radius)
-        pill(dx, cy, w, h, color, radius)
-    }
-
-    // Head, neck and base torso silhouette.
-    pill(0f, 10f, 12f, 14f, base, 6f)
-    pill(0f, 19f, 6f, 6f, base, 3f)
-    pill(0f, 35f, 22f, 26f, base, 6f)
-    pill(0f, 52f, 18f, 12f, base, 5f)
-
-    // Arms (delts, upper arm, forearm).
-    pair(14.5f, 25f, 7f, 8.5f, colorOf(arrayOf(Muscle.Shoulders, Muscle.SideDelts)), 4f)
-    pair(
-        16f,
-        36f,
-        6f,
-        14f,
-        if (isBack) colorOf(arrayOf(Muscle.Triceps)) else colorOf(arrayOf(Muscle.Biceps)),
-        3f,
+@Composable
+private fun MuscleLayer(@DrawableRes drawable: Int, tint: Color) {
+    Image(
+        painter = painterResource(drawable),
+        contentDescription = null,
+        contentScale = ContentScale.Fit,
+        colorFilter = ColorFilter.tint(tint),
+        modifier = Modifier.fillMaxSize(),
     )
-    pair(17f, 50f, 5f, 13f, colorOf(arrayOf(Muscle.Forearms)), 2.5f)
-
-    // Torso muscles split front vs back.
-    if (!isBack) {
-        pair(5.3f, 26f, 9f, 4.5f, colorOf(arrayOf(Muscle.UpperChest, Muscle.Chest)), 2.2f)
-        pair(5.3f, 30.5f, 9.5f, 5.5f, colorOf(arrayOf(Muscle.Chest)), 2.5f)
-        pill(0f, 42f, 10f, 14f, base, 3f)
-    } else {
-        pill(0f, 25f, 14f, 6f, colorOf(arrayOf(Muscle.UpperBack, Muscle.Back)), 3f)
-        pair(6.8f, 34f, 7.5f, 13f, colorOf(arrayOf(Muscle.Lats, Muscle.Back)), 3.2f)
-        pill(0f, 44f, 9f, 9f, colorOf(arrayOf(Muscle.LowerBack, Muscle.Back)), 3f)
-        pair(5.2f, 53.5f, 9f, 9.5f, colorOf(arrayOf(Muscle.Glutes)), 4.5f)
-    }
-
-    // Legs (thighs, calves, feet).
-    val thighColor = if (isBack) colorOf(arrayOf(Muscle.Hamstrings)) else colorOf(arrayOf(Muscle.Quads))
-    pair(5.6f, 67f, 8.5f, 20f, thighColor, 4f)
-    pair(5.6f, 85f, 6.5f, 17f, colorOf(arrayOf(Muscle.Calves)), 3.2f)
-    pair(5.6f, 95.5f, 7.5f, 4f, base, 2f)
 }
