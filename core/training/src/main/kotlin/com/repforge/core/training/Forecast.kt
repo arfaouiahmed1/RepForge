@@ -86,10 +86,10 @@ fun plateau(history: List<StrengthPoint>, today: LocalDate): Plateau? {
     val weeks = ChronoUnit.WEEKS.between(best.date, today)
     val isTraining = history.last().date >= today.minusDays(STALE_DAYS)
     if (weeks < PLATEAU_WEEKS || sessions < PLATEAU_SESSIONS || !isTraining) return null
-    val sinceBest = history.filter { it.date >= best.date }
-    if (sinceBest.first().date == sinceBest.last().date) return Plateau(weeks.toInt(), sessions)
+    val afterBest = history.filter { it.date > best.date }
+    if (afterBest.first().date == afterBest.last().date) return Plateau(weeks.toInt(), sessions)
     val trend = fitLine(
-        sinceBest.map { ChronoUnit.DAYS.between(today, it.date).toDouble() to it.max.grams.toDouble() },
+        afterBest.map { ChronoUnit.DAYS.between(today, it.date).toDouble() to it.max.grams.toDouble() },
     )
     val isRising = trend.slope * DAYS_PER_WEEK > best.max.grams * PLATEAU_MAX_WEEKLY_GAIN
     return if (isRising) null else Plateau(weeks.toInt(), sessions)

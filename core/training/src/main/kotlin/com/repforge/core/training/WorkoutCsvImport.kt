@@ -134,11 +134,14 @@ internal fun splitCsvLine(line: String): List<String> {
                 current.append('"')
                 i++
             }
+
             ch == '"' -> inQuotes = !inQuotes
+
             ch == ',' && !inQuotes -> {
                 cells.add(current.toString())
                 current.setLength(0)
             }
+
             else -> current.append(ch)
         }
         i++

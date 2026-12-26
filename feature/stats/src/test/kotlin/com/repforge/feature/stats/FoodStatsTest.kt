@@ -76,7 +76,7 @@ class FoodStatsTest {
         val unknown = MealEntry(
             id = "u",
             date = today.minusDays(1),
-            meal = Meal.Snack,
+            meal = Meal.Lunch,
             foodId = "2",
             source = FoodSource.OpenFoodFacts,
             name = "Mystery bar",

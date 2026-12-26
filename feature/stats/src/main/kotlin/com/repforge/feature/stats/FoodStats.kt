@@ -7,12 +7,7 @@ import java.time.LocalDate
 import kotlin.math.roundToInt
 
 /** One day of eating. The numbers are null when nothing was logged. */
-data class FoodDay(
-    val date: LocalDate,
-    val kcal: Double?,
-    val protein: Double?,
-    val hasUnknownKcal: Boolean = false,
-)
+data class FoodDay(val date: LocalDate, val kcal: Double?, val protein: Double?, val hasUnknownKcal: Boolean = false)
 
 data class FoodStats(
     /** Oldest first; the last one is today. */
