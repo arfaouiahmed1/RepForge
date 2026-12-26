@@ -13,6 +13,7 @@ needs before you start.
 | Android platform work (widgets, Wear, navigation, permissions, R8, tests) | the matching skill in `.agents/skills/`, listed in `.agents/skills/README.md` |
 | Docs, commit messages, PR text, UI copy | `.agents/rules/writing.md` and the `anti-slop` skill in `.agents/skills/` |
 | Commit format and checks | [CONTRIBUTING.md](CONTRIBUTING.md) |
+| Past traps (CI, signing, widgets, vectorization, shell) | [docs/learnings.md](docs/learnings.md) |
 
 ## The project in one minute
 
