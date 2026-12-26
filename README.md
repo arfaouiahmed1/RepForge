@@ -1,5 +1,7 @@
 # RepForge
 
+![RepForge hero banner showing Today, plate loading, orange Lift room and blue Rest room](docs/media/hero.png)
+
 [![CI](https://github.com/arfaouiahmed1/RepForge/actions/workflows/ci.yml/badge.svg)](https://github.com/arfaouiahmed1/RepForge/actions/workflows/ci.yml)
 [![Pre-release](https://img.shields.io/github/v/release/arfaouiahmed1/RepForge?include_prereleases&label=pre-release&color=0B4A36)](https://github.com/arfaouiahmed1/RepForge/releases/tag/v0.5.0-rc.1)
 [![Licence: Apache-2.0](https://img.shields.io/badge/licence-Apache--2.0-0B4A36)](LICENSE)
@@ -9,38 +11,50 @@ onto the bar, lift in the orange room, rest in the blue room, and keep every rec
 phone with no account.
 
 **Download:** [v0.5.0-rc.1 pre-release (signed phone & watch APKs)](https://github.com/arfaouiahmed1/RepForge/releases/tag/v0.5.0-rc.1)
+(Release `0.6.0` is prepared in [`VERSION`](VERSION) and [`CHANGELOG.md`](CHANGELOG.md).)
+
+## Walkthrough
+
+![Animated RepForge walkthrough: Today, plate loading, orange lift room, blue rest room and dark analytics](docs/media/repforge-demo.gif)
+
+[Watch or download the full HD MP4 (1280×720, 17 s)](docs/media/repforge-demo.mp4)
+
+## Screenshots
+
+![Light theme workout flow: Today, Load, Lift and Rest](docs/media/workout-flow.png)
+
+![Dark theme features: Exercise and muscle map, Food diary, Stats and You](docs/media/features-dark.png)
 
 ## What works today
 
 - **Equipment-first workouts:** load barbells plate by plate, adjust dumbbells, or move a cable
-  stack pin, with matching metal sounds and haptics. Includes warm-up, working, drop and failure
+  stack pin, with matching metal sounds and haptics. Supports warm-up, working, drop and failure
   sets, set editing with undo, extra sets and unplanned workouts.
 - **Persistent sessions and notifications:** the active workout and rest timer live on disk so
   they survive process death. Rest alerts and workout buttons (`Done`, `+15 s`, `Skip`) run
   directly from the notification.
 - **Training plans and library:** weekday or rotating plans, rep and RIR ranges, rest ranges,
-  custom exercises, and 10 illustrated starter lifts (6 editorial vectors, 4 legacy rig figures).
+  custom exercises, front-and-back muscle maps, and 10 starter lifts with editorial vector art.
 - **Stats and profile:** estimated one-rep max (including effort-adjusted max and rep-max
   table), strength and body-weight trend forecasts, plateau detection, 20-week training grid,
   weekly sets per muscle and past-workout calendar.
 - **Offline food diary:** built-in USDA FoodData Central search, calories-first daily target
-  with linked macro bar, grams/servings, barcode scanning (CameraX + ZXing), Open Food Facts
+  with linked macro bar, grams or servings, barcode scanning (CameraX + ZXing), Open Food Facts
   lookup for unknown barcodes, and food stats.
 - **Customisation and widgets:** six colour palettes (including Material Wallpaper), five
   canvas backgrounds, variable font width (`Google Sans Flex`), four app icons, and two Glance
   home-screen widgets (`Today` and `Training days`).
-- **Local data and integrations:** JSON backup/restore, CSV export, Strong/Hevy CSV import
-  parser, and optional Health Connect workout writing (off by default).
+- **Local data and integrations:** JSON backup/restore, CSV export, Strong and Hevy CSV import
+  in Settings, and optional Health Connect workout writing (off by default).
 - **Wear OS companion:** logs sets and rests on the wrist, with tile and complication.
 
 ## What is not ready yet
 
 - Pre-releases have been tested in emulators and unit tests, not yet across a month of real
   gym use on physical phones and watches.
-- Four exercise figures (`pull_up`, `triceps_pushdown`, `lateral_raise`, `leg_curl`) still use
-  the older procedural rig.
-- Live GPS run/walk tracking, altitude logging, Health Connect reads, and a local context
-  assistant are planned for later phases in [docs/roadmap.md](docs/roadmap.md).
+- Live GPS run/walk tracking, altitude logging, Health Connect reads, a 60–80 lift catalogue
+  database, and a local context assistant are planned for later phases in
+  [docs/roadmap.md](docs/roadmap.md).
 - `ml/` holds baseline Epley and Brzycki formulas only; there is no trained on-device model yet.
 - `backend/` is a skeleton Ktor service for optional future sync.
 
@@ -55,9 +69,9 @@ phone with no account.
 | Cross-device sync & social | Not built | Mature | Cloud sync |
 | Adaptive TDEE coaching | Planned | No | Mature |
 
-Hevy, Strong and MacroFactor are far more mature on catalogue size, import UX, cloud sync and
-years of field testing. RepForge exists for lifters who want one free, local-only app with no
-account and direct plate/stack controls.
+Hevy, Strong and MacroFactor are far more mature on catalogue size, cloud sync and years of
+field testing. RepForge exists for lifters who want one free, local-only app with no account
+and direct plate/stack controls.
 
 ## Install and verify
 
