@@ -12,7 +12,12 @@ data class SetCard(
     val reps: Int,
     val setsDone: Int,
     val sets: Int,
+    /** Every lift of the workout in order, for the bar that shows how far through it is. */
+    val lifts: List<LiftSets> = emptyList(),
 )
+
+/** One lift of the workout, counted in sets. */
+data class LiftSets(val done: Int, val planned: Int)
 
 /** Keeps the workout in view outside the app, one notification at a time. */
 interface SetNotice {
