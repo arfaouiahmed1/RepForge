@@ -114,6 +114,10 @@ internal fun restAfter(set: WorkoutSet, lift: WorkoutLift) = Rest(
     total = Duration.ofSeconds(lift.restSeconds.toLong()),
 )
 
+/** When the least rest after [set] has passed, or null for a lift that has only one length of rest. */
+internal fun readyAfter(set: WorkoutSet, lift: WorkoutLift): Instant? =
+    lift.minRestSeconds?.takeIf { it < lift.restSeconds }?.let { set.completedAt.plusSeconds(it.toLong()) }
+
 /** Picks up a workout with nothing remembered about it: mid-rest if the rest is still running. */
 internal fun resumed(workout: Workout, now: Instant): LiveSession {
     val start = LiveSession(workout.id)

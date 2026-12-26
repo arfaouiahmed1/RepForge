@@ -160,7 +160,7 @@ class TrainViewModelTest {
         plan.days.value = listOf(planDay("push", "Push", DayOfWeek.MONDAY, planned(BENCH, sets = 3, reps = 5..8)))
         val viewModel = open()
 
-        val edited = planned(BENCH, sets = 4, reps = 6..10, restSeconds = 120, targetRepsLeft = 1)
+        val edited = planned(BENCH, sets = 4, reps = 6..10, restSeconds = 120, targetRepsLeft = 0..1)
         viewModel.save(edited)
 
         assertEquals(listOf(edited), viewModel.current().selected?.exercises)

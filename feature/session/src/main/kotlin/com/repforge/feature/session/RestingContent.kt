@@ -69,6 +69,7 @@ internal fun RestingContent(state: SessionUiState.Resting, actions: SessionActio
     var showsSets by rememberSaveable { mutableStateOf(false) }
     val colors = RepForgeTheme.colors
     val remaining = remainingMillis(state.endsAt, onOver = { actions.endRest(byClock = true) })
+    val isReady = state.readyAt != null && remaining <= Duration.between(state.readyAt, state.endsAt).toMillis()
     val level by animateFloatAsState(
         targetValue = (remaining.toFloat() / state.total.toMillis().coerceAtLeast(1)).coerceIn(0f, 1f),
         animationSpec = tween(TICK_MILLIS.toInt(), easing = LinearEasing),
@@ -103,7 +104,7 @@ internal fun RestingContent(state: SessionUiState.Resting, actions: SessionActio
             .padding(horizontal = ScreenPadding, vertical = 12.dp),
         top = {
             Header(
-                start = stringResource(R.string.session_rest),
+                start = stringResource(if (isReady) R.string.session_rest_ready else R.string.session_rest),
                 end = stringResource(
                     R.string.session_rest_of,
                     DateUtils.formatElapsedTime(state.total.seconds).trimClock(),
@@ -130,7 +131,7 @@ internal fun RestingContent(state: SessionUiState.Resting, actions: SessionActio
                 }
             }
             RepsLeft(state.repsLeft, actions)
-            RestControls(actions)
+            RestControls(isReady, actions)
         },
     )
     if (showsSets && state.doneLift != null) {
@@ -202,7 +203,7 @@ internal fun LastSetContent(state: SessionUiState.LastSet, actions: SessionActio
 }
 
 @Composable
-private fun RestControls(actions: SessionActions) {
+private fun RestControls(isReady: Boolean, actions: SessionActions) {
     val colors = RepForgeTheme.colors
     Row(
         modifier = Modifier
@@ -218,7 +219,7 @@ private fun RestControls(actions: SessionActions) {
             contentColor = colors.rest,
         )
         ActionButton(
-            text = stringResource(R.string.session_skip_rest),
+            text = stringResource(if (isReady) R.string.session_start_now else R.string.session_skip_rest),
             onClick = { actions.endRest(byClock = false) },
             modifier = Modifier.weight(1.4f),
             containerColor = Color.White,

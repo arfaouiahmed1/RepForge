@@ -21,6 +21,8 @@ data class LiveSession(
     val setStartedAt: Instant? = null,
     /** Set while a rest runs, also behind the screen for a new best. */
     val rest: Rest? = null,
+    /** The lifter swiped the notification of this workout away, so it stays away. */
+    val isNoticeDismissed: Boolean = false,
 )
 
 data class Rest(

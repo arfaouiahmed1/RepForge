@@ -30,7 +30,7 @@ internal fun planned(
     sets: Int = 3,
     reps: IntRange = 5..8,
     restSeconds: Int = exercise.restSeconds,
-    targetRepsLeft: Int = 2,
+    targetRepsLeft: IntRange = 1..2,
     id: String = "planned-${exercise.id}",
 ) = PlannedExercise(id, exercise, sets, reps, restSeconds, targetRepsLeft)
 
@@ -127,6 +127,8 @@ internal class FakeWorkouts : WorkoutRepository {
     override suspend fun addLift(workoutId: String, lift: PlannedExercise): String = error("Not used by Train")
 
     override suspend fun addPlannedSet(liftId: String) = error("Not used by Train")
+
+    override suspend fun setGoal(liftId: String, reps: IntRange, repsLeft: IntRange) = error("Not used by Train")
 
     override suspend fun saveSet(liftId: String, set: WorkoutSet) = error("Not used by Train")
 

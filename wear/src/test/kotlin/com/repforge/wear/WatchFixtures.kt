@@ -36,8 +36,8 @@ internal val Push = PlanDay(
     name = "Push",
     weekday = DayOfWeek.FRIDAY,
     exercises = listOf(
-        PlannedExercise("p1", Bench, sets = 2, reps = 4..6, restSeconds = 120, targetRepsLeft = 2),
-        PlannedExercise("p2", PullUp, sets = 1, reps = 5..8, restSeconds = 90, targetRepsLeft = 2),
+        PlannedExercise("p1", Bench, sets = 2, reps = 4..6, restSeconds = 120, targetRepsLeft = 1..2),
+        PlannedExercise("p2", PullUp, sets = 1, reps = 5..8, restSeconds = 90, targetRepsLeft = 1..2),
     ),
 )
 
@@ -45,7 +45,7 @@ internal val Pull = PlanDay(
     id = "pull",
     name = "Pull",
     weekday = DayOfWeek.MONDAY,
-    exercises = listOf(PlannedExercise("p3", PullUp, sets = 3, reps = 5..8, restSeconds = 90, targetRepsLeft = 2)),
+    exercises = listOf(PlannedExercise("p3", PullUp, sets = 3, reps = 5..8, restSeconds = 90, targetRepsLeft = 1..2)),
 )
 
 internal val Plan = WatchPlan(

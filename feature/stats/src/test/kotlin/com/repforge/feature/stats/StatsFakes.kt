@@ -46,7 +46,7 @@ internal fun exercise(id: String, name: String, kind: EquipmentKind, muscle: Mus
     Exercise(id, name, kind, muscle, helpers, restSeconds = 90, cues = emptyList())
 
 internal fun planned(exercise: Exercise, id: String = "planned-${exercise.id}") =
-    PlannedExercise(id, exercise, sets = 3, reps = 5..8, restSeconds = exercise.restSeconds, targetRepsLeft = 2)
+    PlannedExercise(id, exercise, sets = 3, reps = 5..8, restSeconds = exercise.restSeconds, targetRepsLeft = 1..2)
 
 internal fun planDay(id: String, name: String, weekday: DayOfWeek?, vararg exercises: PlannedExercise) =
     PlanDay(id, name, weekday, exercises.toList())
@@ -64,7 +64,7 @@ internal fun workoutLift(exercise: Exercise, vararg sets: WorkoutSet) = WorkoutL
     exercise = exercise,
     plannedSets = 3,
     reps = 5..8,
-    targetRepsLeft = 2,
+    targetRepsLeft = 1..2,
     restSeconds = exercise.restSeconds,
     note = "",
     sets = sets.toList(),
@@ -130,6 +130,8 @@ internal class FakeWorkouts(initial: List<Workout> = emptyList()) : WorkoutRepos
     override suspend fun addLift(workoutId: String, lift: PlannedExercise): String = error("Not used by Stats")
 
     override suspend fun addPlannedSet(liftId: String) = error("Not used by Stats")
+
+    override suspend fun setGoal(liftId: String, reps: IntRange, repsLeft: IntRange) = error("Not used by Stats")
 
     /** In the order the sets were done, as the database keeps them. */
     override suspend fun saveSet(liftId: String, set: WorkoutSet) = changeLifts { lift ->

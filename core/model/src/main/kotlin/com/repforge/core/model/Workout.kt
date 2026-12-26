@@ -31,10 +31,12 @@ data class WorkoutLift(
     val exercise: Exercise,
     val plannedSets: Int,
     val reps: IntRange,
-    val targetRepsLeft: Int,
+    val targetRepsLeft: IntRange,
     val restSeconds: Int,
     val note: String,
     val sets: List<WorkoutSet>,
+    /** See [PlannedExercise.minRestSeconds]. */
+    val minRestSeconds: Int? = null,
 )
 
 /** Why a workout was lighter than the plan, so that it is not mistaken for a loss of strength. */

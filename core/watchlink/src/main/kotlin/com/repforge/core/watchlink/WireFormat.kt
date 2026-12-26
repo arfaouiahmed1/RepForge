@@ -22,8 +22,12 @@ import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
-/** Raise it when a field changes: the other side then ignores what it cannot read. */
-private const val VERSION = 1
+/**
+ * Raise it when a field changes: an older build on the other side then ignores what it cannot read. A new field
+ * needs a default, so that messages back to [OLDEST_VERSION] still arrive.
+ */
+private const val VERSION = 2
+private const val OLDEST_VERSION = 1
 
 private val HeaderJson = Json { ignoreUnknownKeys = true }
 
@@ -71,7 +75,7 @@ private inline fun <reified T> encode(message: T): ByteArray = Json.encodeToStri
 
 private fun <T> decode(bytes: ByteArray, read: (String) -> T): T? = try {
     val text = bytes.decodeToString()
-    if (HeaderJson.decodeFromString<Header>(text).version == VERSION) read(text) else null
+    if (HeaderJson.decodeFromString<Header>(text).version in OLDEST_VERSION..VERSION) read(text) else null
 } catch (_: IllegalArgumentException) {
     // Covers damaged JSON as well as content that fails a check.
     null
@@ -119,6 +123,8 @@ private class WirePlanned(
     val repMax: Int,
     val restSeconds: Int,
     val targetRepsLeft: Int,
+    val targetRepsLeftMax: Int = targetRepsLeft,
+    val minRestSeconds: Int? = null,
 )
 
 @Serializable
@@ -172,6 +178,8 @@ private class WireLift(
     val restSeconds: Int,
     val note: String,
     val sets: List<WireSet>,
+    val targetRepsLeftMax: Int = targetRepsLeft,
+    val minRestSeconds: Int? = null,
 )
 
 @Serializable
@@ -201,8 +209,17 @@ private fun WatchPlan.toWire() = WirePlan(
     unit = unit.name,
 )
 
-private fun PlannedExercise.toWire() =
-    WirePlanned(id, exercise.toWire(), sets, reps.first, reps.last, restSeconds, targetRepsLeft)
+private fun PlannedExercise.toWire() = WirePlanned(
+    id = id,
+    exercise = exercise.toWire(),
+    sets = sets,
+    repMin = reps.first,
+    repMax = reps.last,
+    restSeconds = restSeconds,
+    targetRepsLeft = targetRepsLeft.first,
+    targetRepsLeftMax = targetRepsLeft.last,
+    minRestSeconds = minRestSeconds,
+)
 
 private fun Exercise.toWire() =
     WireExercise(id, name, kind.name, muscle.name, helpers.map { it.name }, restSeconds, cues, isOwn)
@@ -222,7 +239,9 @@ private fun Workout.toWire() = WireWorkout(
             plannedSets = lift.plannedSets,
             repMin = lift.reps.first,
             repMax = lift.reps.last,
-            targetRepsLeft = lift.targetRepsLeft,
+            targetRepsLeft = lift.targetRepsLeft.first,
+            targetRepsLeftMax = lift.targetRepsLeft.last,
+            minRestSeconds = lift.minRestSeconds,
             restSeconds = lift.restSeconds,
             note = lift.note,
             sets = lift.sets.map {
@@ -253,9 +272,10 @@ private fun WirePlanned.toModel() = PlannedExercise(
     id = id,
     exercise = exercise.toModel(),
     sets = count(sets),
-    reps = repRange(repMin, repMax),
+    reps = range(repMin, repMax),
     restSeconds = count(restSeconds),
-    targetRepsLeft = count(targetRepsLeft),
+    targetRepsLeft = range(targetRepsLeft, targetRepsLeftMax),
+    minRestSeconds = minRestSeconds?.let { count(it) },
 )
 
 private fun WireExercise.toModel() = Exercise(
@@ -290,8 +310,9 @@ private fun WireLift.toModel() = WorkoutLift(
     id = id,
     exercise = exercise.toModel(),
     plannedSets = count(plannedSets),
-    reps = repRange(repMin, repMax),
-    targetRepsLeft = count(targetRepsLeft),
+    reps = range(repMin, repMax),
+    targetRepsLeft = range(targetRepsLeft, targetRepsLeftMax),
+    minRestSeconds = minRestSeconds?.let { count(it) },
     restSeconds = count(restSeconds),
     note = note,
     sets = sets.map {
@@ -313,8 +334,8 @@ private fun count(value: Int): Int {
 
 private fun weight(grams: Int) = Weight(count(grams))
 
-private fun repRange(min: Int, max: Int): IntRange {
-    require(min <= max) { "A rep range runs backwards" }
+private fun range(min: Int, max: Int): IntRange {
+    require(min <= max) { "A range runs backwards" }
     return count(min)..max
 }
 

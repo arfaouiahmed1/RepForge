@@ -124,7 +124,8 @@ internal class OfflineFoodDiaryRepository(private val database: UserDatabase, pr
     }
 
     override suspend fun setTarget(target: FoodTarget) {
-        require(listOf(target.kcal, target.protein, target.carbs, target.fat).all { it >= 0 }) {
+        val numbers = listOfNotNull(target.kcal, target.protein, target.carbs, target.fat, target.bandPercent)
+        require(numbers.all { it >= 0 }) {
             "A target cannot be negative"
         }
         database.withWriteTransaction {
@@ -137,6 +138,7 @@ internal class OfflineFoodDiaryRepository(private val database: UserDatabase, pr
                     protein = target.protein,
                     carbs = target.carbs,
                     fat = target.fat,
+                    bandPercent = target.bandPercent,
                     updatedAt = clock.millis(),
                     deletedAt = null,
                 ),
@@ -193,5 +195,6 @@ internal class OfflineFoodDiaryRepository(private val database: UserDatabase, pr
         )
     }
 
-    private fun FoodTargetRow.toModel() = FoodTarget(LocalDate.parse(validFrom), kcal, protein, carbs, fat)
+    private fun FoodTargetRow.toModel() =
+        FoodTarget(LocalDate.parse(validFrom), kcal, protein, carbs, fat, bandPercent)
 }

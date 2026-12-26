@@ -78,6 +78,9 @@ interface WorkoutRepository {
     /** Plans one set more than the lift has room for now. */
     suspend fun addPlannedSet(liftId: String)
 
+    /** Changes what this lift aims for, here and not in the plan. */
+    suspend fun setGoal(liftId: String, reps: IntRange, repsLeft: IntRange)
+
     /** Adds the set, or replaces the one with the same id. A removed set comes back where it was. */
     suspend fun saveSet(liftId: String, set: WorkoutSet)
 

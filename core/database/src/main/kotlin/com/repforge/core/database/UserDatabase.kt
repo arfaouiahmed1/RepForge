@@ -31,7 +31,7 @@ import kotlinx.coroutines.flow.map
         FoodDayRow::class,
         LiveSessionRow::class,
     ],
-    version = 2,
+    version = 3,
 )
 abstract class UserDatabase : RoomDatabase() {
     abstract fun exerciseDao(): ExerciseDao
@@ -66,5 +66,5 @@ fun createUserDatabase(context: Context, onCreate: RoomDatabase.Callback, name: 
     Room.databaseBuilder<UserDatabase>(context, name)
         .setDriver(AndroidSQLiteDriver())
         .addCallback(onCreate)
-        .addMigrations(From1To2)
+        .addMigrations(From1To2, From2To3)
         .build()

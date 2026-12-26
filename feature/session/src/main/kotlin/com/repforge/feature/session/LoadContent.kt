@@ -32,12 +32,14 @@ import com.repforge.core.designsystem.component.ScreenHeader
 import com.repforge.core.designsystem.component.ScreenPadding
 import com.repforge.core.designsystem.component.StepAction
 import com.repforge.core.designsystem.component.StretchyScreen
+import com.repforge.core.designsystem.component.TextAction
 import com.repforge.core.designsystem.icon.RepForgeIcons
 import com.repforge.core.equipment.Barbell
 import com.repforge.core.equipment.Dumbbell
 import com.repforge.core.equipment.PlateTray
 import com.repforge.core.equipment.PullUpBar
 import com.repforge.core.equipment.WeightStack
+import com.repforge.core.equipment.goalText
 import com.repforge.core.equipment.setTypeName
 import com.repforge.core.equipment.unitName
 import com.repforge.core.model.EquipmentKind
@@ -46,7 +48,7 @@ import com.repforge.core.model.format
 import com.repforge.core.training.SuggestionReason
 import com.repforge.core.training.setsDone
 
-private enum class LoadSheet { Note, Swap, Form, Sets, MoveOn, AddLift }
+private enum class LoadSheet { Goal, Note, Swap, Form, Sets, MoveOn, AddLift }
 
 private val EquipmentAtLeast = 180.dp
 
@@ -90,6 +92,12 @@ internal fun LoadContent(state: SessionUiState.Load, actions: SessionActions, on
                 label = { setTypeName(it) },
             )
             WeightAndReps(state)
+            if (state.type != SetType.WarmUp) {
+                TextAction(
+                    text = goalText(state.lift.reps, state.lift.targetRepsLeft),
+                    onClick = { sheet = LoadSheet.Goal },
+                )
+            }
             WeightControls(state, actions)
             RepsAndTools(state, actions, onSheet = { sheet = it })
             ActionButton(
@@ -104,6 +112,7 @@ internal fun LoadContent(state: SessionUiState.Load, actions: SessionActions, on
     )
     val dismiss = { sheet = null }
     when (sheet) {
+        LoadSheet.Goal -> GoalSheet(state.lift, onSave = actions::setGoal, onDismiss = dismiss)
         LoadSheet.Note -> NoteSheet(state.lift.note, onSave = actions::saveNote, onDismiss = dismiss)
         LoadSheet.Swap -> SwapSheet(state.swapOptions, onPick = actions::swapExercise, onDismiss = dismiss)
         LoadSheet.Form -> FormSheet(state.exercise, onDismiss = dismiss)
@@ -272,7 +281,9 @@ private fun RepsAndTools(state: SessionUiState.Load, actions: SessionActions, on
 private fun hint(state: SessionUiState.Load): String {
     val why = when (state.reason) {
         SuggestionReason.ReachedTop -> R.string.session_why_reached_top
+        SuggestionReason.TooEasy -> R.string.session_why_too_easy
         SuggestionReason.InsideRange -> R.string.session_why_inside_range
+        SuggestionReason.EffortUnknown -> R.string.session_why_effort_unknown
         SuggestionReason.MissedOnce -> R.string.session_why_missed_once
         SuggestionReason.MissedTwice -> R.string.session_why_missed_twice
         SuggestionReason.AtEquipmentLimit -> R.string.session_why_limit

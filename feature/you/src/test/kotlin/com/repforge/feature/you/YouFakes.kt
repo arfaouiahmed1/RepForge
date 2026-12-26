@@ -43,7 +43,7 @@ internal fun planDay(id: String, vararg exercises: Exercise) = PlanDay(
     id = id,
     name = id,
     weekday = null,
-    exercises = exercises.map { PlannedExercise("planned-$id-${it.id}", it, 3, 5..8, 90, 2) },
+    exercises = exercises.map { PlannedExercise("planned-$id-${it.id}", it, 3, 5..8, 90, 1..2) },
 )
 
 internal fun lift(exercise: Exercise, kilograms: Double, reps: Int = 1, at: Instant = TODAY_TIME) = WorkoutLift(
@@ -51,7 +51,7 @@ internal fun lift(exercise: Exercise, kilograms: Double, reps: Int = 1, at: Inst
     exercise = exercise,
     plannedSets = 3,
     reps = 5..8,
-    targetRepsLeft = 2,
+    targetRepsLeft = 1..2,
     restSeconds = 90,
     note = "",
     sets = listOf(WorkoutSet("set-${exercise.id}", SetType.Working, Weight.kg(kilograms), reps, null, at)),
@@ -109,6 +109,8 @@ internal class FakeWorkouts : WorkoutRepository {
     override suspend fun addLift(workoutId: String, lift: PlannedExercise): String = error("Not used by You")
 
     override suspend fun addPlannedSet(liftId: String) = error("Not used by You")
+
+    override suspend fun setGoal(liftId: String, reps: IntRange, repsLeft: IntRange) = error("Not used by You")
 
     override suspend fun saveSet(liftId: String, set: WorkoutSet) = error("Not used by You")
 

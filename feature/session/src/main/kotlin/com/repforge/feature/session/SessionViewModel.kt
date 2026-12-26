@@ -141,6 +141,15 @@ class SessionViewModel(
         if (isIn(SessionPhase.Load)) move { withoutDraft().copy(setType = type) }
     }
 
+    override fun setGoal(reps: IntRange, repsLeft: IntRange) {
+        val lift = currentLift() ?: return
+        if (!isIn(SessionPhase.Load)) return
+        hold {
+            workouts.setGoal(lift.id, reps, repsLeft)
+            liveSession.update { it?.copy(reps = it.reps?.coerceIn(reps)) }
+        }
+    }
+
     override fun toggleSound() {
         write { settings.update { it.copy(metalSounds = !it.metalSounds) } }
     }
@@ -484,6 +493,7 @@ class SessionViewModel(
         return SessionUiState.Resting(
             endsAt = rest?.endsAt ?: clock.instant(),
             total = rest?.total ?: Duration.ZERO,
+            readyAt = done?.let { (lift, set) -> readyAfter(set, lift) },
             next = UpNext(name, draft.weight, draft.reps),
             doneLift = done?.first,
             repsLeft = done?.second?.repsLeft,

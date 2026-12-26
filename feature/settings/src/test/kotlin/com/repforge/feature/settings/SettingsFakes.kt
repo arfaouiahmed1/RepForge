@@ -78,6 +78,8 @@ internal class FakeWorkouts : WorkoutRepository {
 
     override suspend fun addPlannedSet(liftId: String) = error("Not used by settings")
 
+    override suspend fun setGoal(liftId: String, reps: IntRange, repsLeft: IntRange) = error("Not used by settings")
+
     override suspend fun saveSet(liftId: String, set: WorkoutSet) = error("Not used by settings")
 
     override suspend fun removeSet(setId: String) = error("Not used by settings")

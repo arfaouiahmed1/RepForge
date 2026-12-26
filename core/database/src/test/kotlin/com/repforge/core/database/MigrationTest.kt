@@ -7,6 +7,7 @@ import kotlinx.coroutines.test.runTest
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -137,5 +138,33 @@ class MigrationTest {
         assertEquals(session, migrated.liveSessionDao().session())
         assertEquals(listOf("2026-01-05"), migrated.foodDao().completeDays())
         assertEquals("Deload", dao.history().single().condition)
+    }
+
+    @Test
+    fun version2KeepsItsPlanTargetAndRunningWorkout() = runTest {
+        createVersion(2) {
+            execSQL("INSERT INTO exercise VALUES ('bench', 'Bench press', 'Barbell', 150, '', 0, 1000, NULL)")
+            execSQL("INSERT INTO plan_day VALUES ('push', 'Push', 5, 0, 1000, NULL)")
+            execSQL("INSERT INTO plan_exercise VALUES ('p', 'push', 'bench', 0, 4, 4, 6, 2, 150, 1000, NULL)")
+            execSQL("INSERT INTO food_target VALUES ('t', '2026-01-05', 2600, 160, 300, 80, 1000, NULL)")
+            execSQL(
+                "INSERT INTO live_session VALUES " +
+                    "(1, 'w', 'Resting', 'l', 'Working', NULL, NULL, NULL, NULL, 9000, 7500, 0)",
+            )
+        }
+
+        val migrated = open()
+
+        val planned = PlanExerciseRow("p", "push", "bench", 0, 4, 4, 6, 2, null, 150, null, 1000, null)
+        assertEquals(listOf(planned), migrated.planDao().exercises())
+        val target = FoodTargetRow("t", "2026-01-05", 2600, 160, 300, 80, 5, 1000, null)
+        assertEquals(listOf(target), migrated.foodDao().targets())
+        val session = checkNotNull(migrated.liveSessionDao().session())
+        assertEquals(9000L, session.restEndsAt)
+        assertFalse(session.noticeDismissed)
+
+        val proteinOnly = target.copy(id = "u", validFrom = "2026-02-01", carbs = null, fat = null, bandPercent = 10)
+        migrated.foodDao().upsertTarget(proteinOnly)
+        assertEquals(listOf(target, proteinOnly), migrated.foodDao().targets())
     }
 }
