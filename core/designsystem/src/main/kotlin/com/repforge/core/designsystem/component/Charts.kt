@@ -1,5 +1,7 @@
 package com.repforge.core.designsystem.component
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -7,7 +9,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -19,6 +24,7 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -43,6 +49,14 @@ private val SidePadding = 18.dp
 private val TopPadding = 40.dp
 private val BottomPadding = 14.dp
 
+/** 0 when a chart appears, 1 once it has drawn itself in. */
+@Composable
+private fun rememberDrawIn(spec: FiniteAnimationSpec<Float>): State<Float> {
+    val drawn = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { drawn.animateTo(1f, spec) }
+    return drawn.asState()
+}
+
 /**
  * A line through [points] with the [selected] one marked and labelled. Tapping picks the nearest, and a screen
  * reader steps through them like a slider. [ahead] continues it as a dashed line inside a widening band, from its
@@ -63,6 +77,7 @@ fun LineChart(
     val ink = LocalContentColor.current
     val style = MaterialTheme.typography.titleMedium
     val currentOnSelect by rememberUpdatedState(onSelect)
+    val drawn by rememberDrawIn(MaterialTheme.motionScheme.slowEffectsSpec())
     Canvas(
         modifier
             .clearAndSetSemantics {
@@ -127,8 +142,11 @@ fun LineChart(
             lineTo(places.first().x, floor)
             close()
         }
-        drawPath(area, color.copy(alpha = 0.18f))
-        drawPath(line, color, style = Stroke(5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+        // The line is uncovered from its oldest point to its newest.
+        clipRect(right = size.width * drawn) {
+            drawPath(area, color.copy(alpha = 0.18f))
+            drawPath(line, color, style = Stroke(5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+        }
         val mark = places[selected.coerceIn(places.indices)]
         drawCircle(color, 9.dp.toPx(), mark)
         val text = measurer.measure(label, style, maxLines = 1)
@@ -161,6 +179,7 @@ fun BarChart(
     val ink = LocalContentColor.current
     val empty = MaterialTheme.colorScheme.surfaceContainerHigh
     val style = MaterialTheme.typography.labelMedium
+    val drawn by rememberDrawIn(MaterialTheme.motionScheme.slowSpatialSpec())
     Canvas(modifier.describedAs(contentDescription)) {
         if (bars.isEmpty()) return@Canvas
         val top = maxOf(bars.maxOf { it.value ?: 0f }, target ?: 0f, band?.endInclusive ?: 0f).takeIf { it > 0f } ?: 1f
@@ -175,7 +194,7 @@ fun BarChart(
         val labelEvery = ceil((widest + gap) / (width + gap)).toInt().coerceAtLeast(1)
         bars.forEachIndexed { index, bar ->
             val x = start + index * (width + gap)
-            val height = ((bar.value ?: 0f) / top * floor).coerceAtLeast(6.dp.toPx())
+            val height = ((bar.value ?: 0f) / top * floor * drawn).coerceAtLeast(6.dp.toPx())
             val fill = when {
                 bar.value == null -> empty
                 bar.isMarked -> markedColor

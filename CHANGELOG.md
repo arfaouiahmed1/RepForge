@@ -6,6 +6,12 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Pages slide and tabs fade when you move around, and the back gesture previews where it goes.
+- A lift's figure travels from the list into its page. The weight rolls when it changes and charts draw
+  themselves in.
+
 ## [0.6.0] - 2026-12-26
 
 This is a pre-release. Check on a real phone and watch before relying on it, and back up from

@@ -1,6 +1,8 @@
 package com.repforge.app
 
+import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
@@ -15,6 +17,7 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.repforge.core.data.Repositories
+import com.repforge.core.designsystem.motion.LocalSharedScope
 import com.repforge.core.model.Meal
 import com.repforge.feature.food.AddFoodScreen
 import com.repforge.feature.food.AddFoodViewModel
@@ -115,28 +118,38 @@ internal fun RepForgeNavigation(
         currentOnWorkoutStarted()
     }
     val tab = Tab.entries.find { it.key == backStack.last() }
-    WithTabs(selected = tab, onSelect = { backStack.openTab(it.key) }) { modifier ->
-        NavDisplay(
-            backStack = backStack,
-            modifier = modifier,
-            entryDecorators = listOf(
-                rememberSaveableStateHolderNavEntryDecorator(),
-                rememberViewModelStoreNavEntryDecorator(),
-            ),
-            entryProvider = entryProvider {
-                setupEntries(app, backStack)
-                trainingEntries(app.repositories, backStack)
-                foodEntries(app, backStack)
-                recordEntries(app.repositories, backStack)
-                entry<Session> {
-                    val viewModel = viewModel<SessionViewModel>(
-                        factory = SessionViewModel.factory(app.repositories, app.sessionControl, app.feedback),
-                    )
-                    val state by viewModel.state.collectAsStateWithLifecycle()
-                    SessionScreen(state = state, actions = viewModel, onLeave = { backStack.pop() })
-                }
-            },
-        )
+    val motion = rememberPageMotion()
+    val pageScope = rememberPageScopeDecorator()
+    SharedTransitionLayout {
+        CompositionLocalProvider(LocalSharedScope provides this) {
+            WithTabs(selected = tab, onSelect = { backStack.openTab(it.key) }) { modifier ->
+                NavDisplay(
+                    backStack = backStack,
+                    modifier = modifier,
+                    entryDecorators = listOf(
+                        rememberSaveableStateHolderNavEntryDecorator(),
+                        rememberViewModelStoreNavEntryDecorator(),
+                        pageScope,
+                    ),
+                    transitionSpec = motion.forward,
+                    popTransitionSpec = motion.back,
+                    predictivePopTransitionSpec = motion.predictiveBack,
+                    entryProvider = entryProvider {
+                        setupEntries(app, backStack)
+                        trainingEntries(app.repositories, backStack, motion)
+                        foodEntries(app, backStack, motion)
+                        recordEntries(app.repositories, backStack, motion)
+                        entry<Session>(metadata = motion.workout) {
+                            val viewModel = viewModel<SessionViewModel>(
+                                factory = SessionViewModel.factory(app.repositories, app.sessionControl, app.feedback),
+                            )
+                            val state by viewModel.state.collectAsStateWithLifecycle()
+                            SessionScreen(state = state, actions = viewModel, onLeave = { backStack.pop() })
+                        }
+                    },
+                )
+            }
+        }
     }
 }
 
@@ -174,8 +187,12 @@ private fun EntryProviderScope<NavKey>.setupEntries(app: RepForgeApplication, ba
     }
 }
 
-private fun EntryProviderScope<NavKey>.trainingEntries(repositories: Repositories, backStack: NavBackStack<NavKey>) {
-    entry<Today> {
+private fun EntryProviderScope<NavKey>.trainingEntries(
+    repositories: Repositories,
+    backStack: NavBackStack<NavKey>,
+    motion: PageMotion,
+) {
+    entry<Today>(metadata = motion.tab) {
         val viewModel = viewModel<TodayViewModel>(factory = TodayViewModel.factory(repositories))
         val state by viewModel.state.collectAsStateWithLifecycle()
         TodayScreen(
@@ -187,7 +204,7 @@ private fun EntryProviderScope<NavKey>.trainingEntries(repositories: Repositorie
             onEditPlan = { backStack.openTab(Train) },
         )
     }
-    entry<Train> {
+    entry<Train>(metadata = motion.tab) {
         val viewModel = viewModel<TrainViewModel>(factory = TrainViewModel.factory(repositories))
         val state by viewModel.state.collectAsStateWithLifecycle()
         TrainScreen(
@@ -217,8 +234,12 @@ private fun EntryProviderScope<NavKey>.trainingEntries(repositories: Repositorie
     }
 }
 
-private fun EntryProviderScope<NavKey>.foodEntries(app: RepForgeApplication, backStack: NavBackStack<NavKey>) {
-    entry<FoodDiary> {
+private fun EntryProviderScope<NavKey>.foodEntries(
+    app: RepForgeApplication,
+    backStack: NavBackStack<NavKey>,
+    motion: PageMotion,
+) {
+    entry<FoodDiary>(metadata = motion.tab) {
         val viewModel = viewModel<FoodViewModel>(factory = FoodViewModel.factory(app.repositories))
         val state by viewModel.state.collectAsStateWithLifecycle()
         FoodScreen(
@@ -263,13 +284,17 @@ private fun EntryProviderScope<NavKey>.foodEntries(app: RepForgeApplication, bac
     }
 }
 
-private fun EntryProviderScope<NavKey>.recordEntries(repositories: Repositories, backStack: NavBackStack<NavKey>) {
-    entry<Stats> {
+private fun EntryProviderScope<NavKey>.recordEntries(
+    repositories: Repositories,
+    backStack: NavBackStack<NavKey>,
+    motion: PageMotion,
+) {
+    entry<Stats>(metadata = motion.tab) {
         val viewModel = viewModel<StatsViewModel>(factory = StatsViewModel.factory(repositories))
         val state by viewModel.state.collectAsStateWithLifecycle()
         StatsScreen(state = state, viewModel = viewModel, onOpenHistory = { backStack.open(History) })
     }
-    entry<You> {
+    entry<You>(metadata = motion.tab) {
         val viewModel = viewModel<YouViewModel>(factory = YouViewModel.factory(repositories))
         val state by viewModel.state.collectAsStateWithLifecycle()
         YouScreen(
