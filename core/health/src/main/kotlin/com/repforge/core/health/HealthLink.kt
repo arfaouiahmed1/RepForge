@@ -3,7 +3,7 @@ package com.repforge.core.health
 import com.repforge.core.model.Workout
 
 /** Feature-scoped Health Connect permission sets so adding reads never breaks workout sharing. */
-enum class HealthScope { WriteWorkouts }
+enum class HealthScope { WriteWorkouts, }
 
 /** Shares finished workouts with Health Connect, only after the lifter turned it on. */
 interface HealthLink {
