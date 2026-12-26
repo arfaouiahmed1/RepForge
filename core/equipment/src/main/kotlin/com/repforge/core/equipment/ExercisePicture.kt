@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.unit.dp
+import com.repforge.core.designsystem.motion.carriedOver
 import com.repforge.core.designsystem.theme.RepForgeTheme
 import com.repforge.core.model.EquipmentKind
 import com.repforge.core.model.Gym
@@ -34,7 +35,7 @@ fun ExercisePicture(
 ) {
     val figure = figureFor(exerciseId)
     if (figure != null) {
-        Figure(figure, ground, modifier.fillMaxWidth())
+        Figure(figure, ground, modifier.carriedOver(figureKey(exerciseId)).fillMaxWidth())
     } else {
         EquipmentThumbnail(
             kind = kind,
@@ -60,11 +61,13 @@ fun ExerciseThumbnail(exerciseId: String, kind: EquipmentKind, modifier: Modifie
                 .size(width = 92.dp, height = 60.dp)
                 .background(ground, RoundedCornerShape(16.dp))
                 .padding(horizontal = 4.dp, vertical = 3.dp),
-        ) { Figure(figure, ground, Modifier.fillMaxSize()) }
+        ) { Figure(figure, ground, Modifier.carriedOver(figureKey(exerciseId)).fillMaxSize()) }
     } else {
         EquipmentThumbnail(kind, sampleWeight(kind), SamplePlates, SampleGym, modifier)
     }
 }
+
+private fun figureKey(exerciseId: String) = "figure-$exerciseId"
 
 @Composable
 private fun Figure(@DrawableRes figure: Int, ground: Color, modifier: Modifier = Modifier) {

@@ -23,10 +23,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.repforge.core.designsystem.component.ActionButton
 import com.repforge.core.designsystem.component.ActionRow
-import com.repforge.core.designsystem.component.BigNumber
 import com.repforge.core.designsystem.component.ChoiceRow
 import com.repforge.core.designsystem.component.HelpButton
 import com.repforge.core.designsystem.component.RepBall
+import com.repforge.core.designsystem.component.RollingNumber
 import com.repforge.core.designsystem.component.RoundIconButton
 import com.repforge.core.designsystem.component.ScreenHeader
 import com.repforge.core.designsystem.component.ScreenPadding
@@ -172,8 +172,9 @@ private fun Equipment(state: SessionUiState.Load, actions: SessionActions) {
 private fun WeightAndReps(state: SessionUiState.Load) {
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.Bottom) {
-            BigNumber(
+            RollingNumber(
                 text = state.weight.format(state.unit),
+                value = state.weight.grams.toLong(),
                 maxSize = 104.sp,
                 modifier = Modifier
                     .weight(1f, fill = false)
