@@ -6,6 +6,11 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-26
+
+This is a pre-release. Check on a real phone and watch before relying on it, and back up from
+Settings first.
+
 ### Added
 
 - Warm-up, working, drop and failure sets. Warm-ups stay out of your set count, weight moved,
@@ -26,19 +31,21 @@ All notable changes are listed here. The format follows
   protein only.
 - Your weekly sets per muscle, next to what you usually do and a general guide of 10 to 20 sets.
 - Sets of 11 to 15 reps now give an estimated max, marked as a rough one.
-- Effort-adjusted estimated max and rep-max table helpers, plus a Strong and Hevy CSV import parser.
+- Effort-adjusted estimated max and rep-max table helpers, plus Strong and Hevy CSV import in
+  Settings.
+- Front and back muscle map on the exercise screen showing primary and secondary muscles from data.
 - Split exercise load/measure/pattern model and feature-scoped Health Connect permission sets as
   foundations for a larger catalogue and future activity reads.
 - Undo after removing a weigh-in.
 
 ### Changed
 
+- All ten starter exercises now use editorial vector illustrations, replacing the procedural rig.
 - The body-weight forecast fits raw daily weigh-ins instead of overlapping seven-day averages.
 - Plateau warnings check whether your trend since the last best is flat or falling instead of firing
   after a single high day.
 - Food stats count days with unknown calories explicitly instead of treating them as zero.
 - Training a day off-schedule rotates forward instead of repeating that day immediately.
-
 - The app now remembers where you are in a workout after Android has closed it.
 - A set without an answer for reps left no longer counts as on target. RepForge then says what it does not know
   and keeps the weight.
