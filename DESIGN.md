@@ -80,6 +80,11 @@ new component only when neither has it.
 | Icon action | `RoundIconButton` |
 | Pick one of a few | `ChoiceRow` |
 | Nudge a value, or a few small actions | `ActionRow` |
+| Type text or a number | `ForgeTextField`, `ForgeNumberField`: flat, never an outlined box |
+| A number to nudge or type | `NumberStepper` |
+| From one number to another | `RangeStepper` |
+| A value against a range | `RangeBar`, or the `band` of a `BarChart` |
+| Take back what was just removed | `UndoBar` |
 | A block of colour | `Tile` |
 | Grouped rows | `SegmentedColumn` with `SegmentedRow` |
 | Title of a screen that is not a tab | `ScreenHeader` |
@@ -87,7 +92,7 @@ new component only when neither has it.
 | A key number | `BigNumber` |
 | Icons | `RepForgeIcons`: 24 dp strokes with round ends |
 | Short unknown wait | Material `LoadingIndicator` |
-| Edit without leaving the screen | Material `ModalBottomSheet` |
+| Edit without leaving the screen | `Sheet`, whose `action` stays above the keyboard |
 | Confirm something that deletes data | Material `AlertDialog` |
 | Tabs | Material `ShortNavigationBar`, `WideNavigationRail` from medium width. **Specified** |
 

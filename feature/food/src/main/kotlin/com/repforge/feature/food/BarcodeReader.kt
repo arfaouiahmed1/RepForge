@@ -44,3 +44,21 @@ internal fun decodeBarcode(brightness: ByteArray, rowStride: Int, width: Int, he
     val isShort = result.barcodeFormat == BarcodeFormat.UPC_E
     return if (isShort) UPCEReader.convertUPCEtoUPCA(result.text) else result.text
 }
+
+/** EAN-8 and UPC-E, UPC-A, EAN-13, and the code on a case of them. */
+private val CodeLengths = setOf(8, 12, 13, 14)
+
+/** The product number for what is printed under the bars, or null when a digit must be wrong. */
+internal fun productCode(typed: String): String? {
+    if (typed.length !in CodeLengths) return null
+    val isMaybeShort = typed.length == CodeLengths.min() && typed.first() in "01"
+    val full = if (isMaybeShort) UPCEReader.convertUPCEtoUPCA(typed) else typed
+    return listOf(full, typed).firstOrNull(::hasValidCheckDigit)
+}
+
+/** The last digit follows from the others, which catches every single wrong digit. */
+private fun hasValidCheckDigit(code: String): Boolean {
+    val digits = code.reversed().map { it.digitToInt() }
+    val sum = digits.mapIndexed { index, digit -> if (index % 2 == 0) digit else digit * 3 }.sum()
+    return sum % 10 == 0
+}

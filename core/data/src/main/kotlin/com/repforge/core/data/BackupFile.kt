@@ -4,6 +4,7 @@ import com.repforge.core.database.BodyMeasureRow
 import com.repforge.core.database.ExerciseMuscleRow
 import com.repforge.core.database.ExerciseRow
 import com.repforge.core.database.FoodCustomRow
+import com.repforge.core.database.FoodDayRow
 import com.repforge.core.database.FoodTargetRow
 import com.repforge.core.database.GymDumbbellRow
 import com.repforge.core.database.GymPlateRow
@@ -14,6 +15,7 @@ import com.repforge.core.database.PlanExerciseRow
 import com.repforge.core.database.WorkoutExerciseRow
 import com.repforge.core.database.WorkoutRow
 import com.repforge.core.database.WorkoutSetRow
+import com.repforge.core.model.FoodTarget
 import kotlinx.serialization.Serializable
 
 // The file format is kept apart from the database rows, so a change to a table cannot silently change it.
@@ -40,6 +42,8 @@ internal class BackupData(
     val ownFoods: List<BackupOwnFood>,
     val mealEntries: List<BackupMealEntry>,
     val targets: List<BackupTarget>,
+    /** Absent before version 2. */
+    val foodDays: List<BackupFoodDay> = emptyList(),
     val settings: BackupSettings,
 )
 
@@ -122,7 +126,11 @@ internal class BackupPlanExercise(
     val repMin: Int,
     val repMax: Int,
     val targetRepsLeft: Int,
+    /** Absent before version 3. */
+    val targetRepsLeftMax: Int? = null,
     val restSeconds: Int,
+    /** Absent before version 3. */
+    val restMinSeconds: Int? = null,
     val updatedAt: Long,
     val deletedAt: Long?,
 )
@@ -137,6 +145,8 @@ internal class BackupWorkout(
     val utcOffsetSeconds: Int,
     val note: String,
     val bodyWeightGrams: Int?,
+    /** Absent before version 2. */
+    val condition: String? = null,
     val updatedAt: Long,
     val deletedAt: Long?,
 )
@@ -151,7 +161,11 @@ internal class BackupLift(
     val repMin: Int,
     val repMax: Int,
     val targetRepsLeft: Int,
+    /** Absent before version 3. */
+    val targetRepsLeftMax: Int? = null,
     val restSeconds: Int,
+    /** Absent before version 3. */
+    val restMinSeconds: Int? = null,
     val note: String,
     val swappedFromId: String?,
     val updatedAt: Long,
@@ -167,6 +181,10 @@ internal class BackupSet(
     val grams: Int,
     val reps: Int,
     val repsLeft: Int?,
+    /** This and the next two are absent before version 2. */
+    val suggestedGrams: Int? = null,
+    val suggestedReps: Int? = null,
+    val startedAt: Long? = null,
     val completedAt: Long,
     val updatedAt: Long,
     val deletedAt: Long?,
@@ -222,11 +240,16 @@ internal class BackupTarget(
     val validFrom: String,
     val kcal: Int,
     val protein: Int,
-    val carbs: Int,
-    val fat: Int,
+    val carbs: Int?,
+    val fat: Int?,
+    /** Absent before version 3. */
+    val bandPercent: Int = FoodTarget.DEFAULT_BAND_PERCENT,
     val updatedAt: Long,
     val deletedAt: Long?,
 )
+
+@Serializable
+internal class BackupFoodDay(val date: String, val updatedAt: Long, val deletedAt: Long?)
 
 internal fun ExerciseRow.toBackup() = BackupExercise(
     id = id,
@@ -347,7 +370,9 @@ internal fun PlanExerciseRow.toBackup() = BackupPlanExercise(
     repMin = repMin,
     repMax = repMax,
     targetRepsLeft = targetRepsLeft,
+    targetRepsLeftMax = targetRepsLeftMax,
     restSeconds = restSeconds,
+    restMinSeconds = restMinSeconds,
     updatedAt = updatedAt,
     deletedAt = deletedAt,
 )
@@ -361,7 +386,9 @@ internal fun BackupPlanExercise.toRow() = PlanExerciseRow(
     repMin = repMin,
     repMax = repMax,
     targetRepsLeft = targetRepsLeft,
+    targetRepsLeftMax = targetRepsLeftMax,
     restSeconds = restSeconds,
+    restMinSeconds = restMinSeconds,
     updatedAt = updatedAt,
     deletedAt = deletedAt,
 )
@@ -375,6 +402,7 @@ internal fun WorkoutRow.toBackup() = BackupWorkout(
     utcOffsetSeconds = utcOffsetSeconds,
     note = note,
     bodyWeightGrams = bodyWeightGrams,
+    condition = condition,
     updatedAt = updatedAt,
     deletedAt = deletedAt,
 )
@@ -388,6 +416,7 @@ internal fun BackupWorkout.toRow() = WorkoutRow(
     utcOffsetSeconds = utcOffsetSeconds,
     note = note,
     bodyWeightGrams = bodyWeightGrams,
+    condition = condition,
     updatedAt = updatedAt,
     deletedAt = deletedAt,
 )
@@ -401,7 +430,9 @@ internal fun WorkoutExerciseRow.toBackup() = BackupLift(
     repMin = repMin,
     repMax = repMax,
     targetRepsLeft = targetRepsLeft,
+    targetRepsLeftMax = targetRepsLeftMax,
     restSeconds = restSeconds,
+    restMinSeconds = restMinSeconds,
     note = note,
     swappedFromId = swappedFromId,
     updatedAt = updatedAt,
@@ -417,7 +448,9 @@ internal fun BackupLift.toRow() = WorkoutExerciseRow(
     repMin = repMin,
     repMax = repMax,
     targetRepsLeft = targetRepsLeft,
+    targetRepsLeftMax = targetRepsLeftMax,
     restSeconds = restSeconds,
+    restMinSeconds = restMinSeconds,
     note = note,
     swappedFromId = swappedFromId,
     updatedAt = updatedAt,
@@ -432,6 +465,9 @@ internal fun WorkoutSetRow.toBackup() = BackupSet(
     grams = grams,
     reps = reps,
     repsLeft = repsLeft,
+    suggestedGrams = suggestedGrams,
+    suggestedReps = suggestedReps,
+    startedAt = startedAt,
     completedAt = completedAt,
     updatedAt = updatedAt,
     deletedAt = deletedAt,
@@ -445,6 +481,9 @@ internal fun BackupSet.toRow() = WorkoutSetRow(
     grams = grams,
     reps = reps,
     repsLeft = repsLeft,
+    suggestedGrams = suggestedGrams,
+    suggestedReps = suggestedReps,
+    startedAt = startedAt,
     completedAt = completedAt,
     updatedAt = updatedAt,
     deletedAt = deletedAt,
@@ -539,6 +578,7 @@ internal fun FoodTargetRow.toBackup() = BackupTarget(
     protein = protein,
     carbs = carbs,
     fat = fat,
+    bandPercent = bandPercent,
     updatedAt = updatedAt,
     deletedAt = deletedAt,
 )
@@ -550,6 +590,11 @@ internal fun BackupTarget.toRow() = FoodTargetRow(
     protein = protein,
     carbs = carbs,
     fat = fat,
+    bandPercent = bandPercent,
     updatedAt = updatedAt,
     deletedAt = deletedAt,
 )
+
+internal fun FoodDayRow.toBackup() = BackupFoodDay(date = date, updatedAt = updatedAt, deletedAt = deletedAt)
+
+internal fun BackupFoodDay.toRow() = FoodDayRow(date = date, updatedAt = updatedAt, deletedAt = deletedAt)

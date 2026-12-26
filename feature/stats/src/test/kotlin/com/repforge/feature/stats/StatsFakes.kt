@@ -21,6 +21,7 @@ import com.repforge.core.model.SetType
 import com.repforge.core.model.Settings
 import com.repforge.core.model.Weight
 import com.repforge.core.model.Workout
+import com.repforge.core.model.WorkoutCondition
 import com.repforge.core.model.WorkoutLift
 import com.repforge.core.model.WorkoutSet
 import java.time.Clock
@@ -45,7 +46,7 @@ internal fun exercise(id: String, name: String, kind: EquipmentKind, muscle: Mus
     Exercise(id, name, kind, muscle, helpers, restSeconds = 90, cues = emptyList())
 
 internal fun planned(exercise: Exercise, id: String = "planned-${exercise.id}") =
-    PlannedExercise(id, exercise, sets = 3, reps = 5..8, restSeconds = exercise.restSeconds, targetRepsLeft = 2)
+    PlannedExercise(id, exercise, sets = 3, reps = 5..8, restSeconds = exercise.restSeconds, targetRepsLeft = 1..2)
 
 internal fun planDay(id: String, name: String, weekday: DayOfWeek?, vararg exercises: PlannedExercise) =
     PlanDay(id, name, weekday, exercises.toList())
@@ -63,7 +64,7 @@ internal fun workoutLift(exercise: Exercise, vararg sets: WorkoutSet) = WorkoutL
     exercise = exercise,
     plannedSets = 3,
     reps = 5..8,
-    targetRepsLeft = 2,
+    targetRepsLeft = 1..2,
     restSeconds = exercise.restSeconds,
     note = "",
     sets = sets.toList(),
@@ -124,15 +125,34 @@ internal class FakeWorkouts(initial: List<Workout> = emptyList()) : WorkoutRepos
 
     override suspend fun start(day: PlanDay): Workout = error("Not used by Stats")
 
-    override suspend fun saveSet(liftId: String, set: WorkoutSet) = error("Not used by Stats")
+    override suspend fun startUnplanned(name: String): Workout = error("Not used by Stats")
 
-    override suspend fun removeSet(setId: String) = error("Not used by Stats")
+    override suspend fun addLift(workoutId: String, lift: PlannedExercise): String = error("Not used by Stats")
+
+    override suspend fun addPlannedSet(liftId: String) = error("Not used by Stats")
+
+    override suspend fun setGoal(liftId: String, reps: IntRange, repsLeft: IntRange) = error("Not used by Stats")
+
+    /** In the order the sets were done, as the database keeps them. */
+    override suspend fun saveSet(liftId: String, set: WorkoutSet) = changeLifts { lift ->
+        if (lift.id != liftId) return@changeLifts lift
+        lift.copy(sets = (lift.sets.filterNot { it.id == set.id } + set).sortedBy { it.completedAt })
+    }
+
+    override suspend fun removeSet(setId: String) = changeLifts { lift ->
+        lift.copy(sets = lift.sets.filterNot { it.id == setId })
+    }
+
+    private fun changeLifts(change: (WorkoutLift) -> WorkoutLift) {
+        history.update { all -> all.map { it.copy(lifts = it.lifts.map(change)) } }
+    }
 
     override suspend fun setLiftNote(liftId: String, note: String) = error("Not used by Stats")
 
     override suspend fun swapExercise(liftId: String, exercise: Exercise) = error("Not used by Stats")
 
-    override suspend fun finish(workoutId: String, note: String) = error("Not used by Stats")
+    override suspend fun finish(workoutId: String, note: String, condition: WorkoutCondition?) =
+        error("Not used by Stats")
 
     override suspend fun discard(workoutId: String) = error("Not used by Stats")
 
@@ -149,6 +169,8 @@ internal class FakeBodyWeights(initial: List<BodyWeightEntry> = emptyList()) : B
     override suspend fun log(weight: Weight) = error("Not used by Stats")
 
     override suspend fun remove(entryId: String) = error("Not used by Stats")
+
+    override suspend fun restore(entry: BodyWeightEntry) = error("Not used by Stats")
 }
 
 internal class FakeSettings(initial: Settings = Settings()) : SettingsRepository {
@@ -169,6 +191,10 @@ internal class FakeFoodDiary : FoodDiaryRepository {
         logged.map { all -> all.filter { it.date in from..to } }
 
     override fun recent(limit: Int): Flow<List<Food>> = MutableStateFlow(emptyList())
+
+    override val completeDays = MutableStateFlow<Set<LocalDate>>(emptySet())
+
+    override suspend fun setComplete(date: LocalDate, isComplete: Boolean) = error("Not used by Stats")
 
     override suspend fun log(date: LocalDate, meal: Meal, food: Food, grams: Int) = error("Not used by Stats")
 

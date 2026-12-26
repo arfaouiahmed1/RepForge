@@ -122,6 +122,26 @@ class YouViewModelTest {
     }
 
     @Test
+    fun `a removed weigh-in comes back as it was until it is forgotten`() = runTest {
+        val entry = weighIn("2026-03-17T08:00:00Z", 80.0)
+        bodyWeights.entries.value = listOf(entry)
+        val viewModel = open()
+
+        viewModel.removeBodyWeight(entry)
+        assertEquals(entry, viewModel.current().removed)
+        viewModel.undoRemove()
+
+        assertEquals(entry, viewModel.current().lastWeighIn)
+        assertNull(viewModel.current().removed)
+
+        viewModel.removeBodyWeight(entry)
+        viewModel.forgetRemoved(entry)
+        viewModel.undoRemove()
+
+        assertNull(viewModel.current().lastWeighIn)
+    }
+
+    @Test
     fun `training grid ranks tonnage, marks records, and counts workouts in the window`() = runTest {
         workouts.history.value = listOf(
             trained("2026-03-16", lift(BENCH, 102.5, reps = 5)),

@@ -103,6 +103,18 @@ class FoodDiaryRepositoryTest {
     }
 
     @Test
+    fun aDayIsCompleteUntilTheMarkIsTakenBack() = runTest {
+        val yesterday = today.minusDays(1)
+        diary.setComplete(yesterday, true)
+        diary.setComplete(today, true)
+        assertEquals(setOf(yesterday, today), diary.completeDays.first())
+
+        diary.setComplete(today, false)
+
+        assertEquals(setOf(yesterday), diary.completeDays.first())
+    }
+
+    @Test
     fun targetIsTheLatestThatHasStarted() = runTest {
         assertNull(diary.target.first())
         val old = FoodTarget(today.minusDays(30), 2000, 120, 200, 70)

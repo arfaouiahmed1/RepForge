@@ -34,4 +34,19 @@ data class MealEntry(
     val nutrients: Nutrients,
 )
 
-data class FoodTarget(val validFrom: LocalDate, val kcal: Int, val protein: Int, val carbs: Int, val fat: Int)
+/** Grams, except for [kcal]. [protein] and [fat] are the least to reach; null means it is not tracked. */
+data class FoodTarget(
+    val validFrom: LocalDate,
+    val kcal: Int,
+    val protein: Int,
+    val carbs: Int?,
+    val fat: Int?,
+    /** How far a day may be from [kcal] and still be on target. */
+    val bandPercent: Int = DEFAULT_BAND_PERCENT,
+) {
+    val kcalRange: IntRange get() = (kcal * (100 - bandPercent) / 100)..(kcal * (100 + bandPercent) / 100)
+
+    companion object {
+        const val DEFAULT_BAND_PERCENT = 5
+    }
+}

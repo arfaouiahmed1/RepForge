@@ -11,7 +11,7 @@ import java.time.Clock
 import java.time.DayOfWeek
 import java.util.UUID
 
-private const val TARGET_REPS_LEFT = 2
+private val TARGET_REPS_LEFT = 1..2
 
 private class SeedExercise(
     /** Fixed, so that every device knows the same exercise by the same id. */
@@ -262,7 +262,8 @@ private fun MutableList<StarterRow>.addPlan(now: Long) {
                 "sets" to exercise.sets,
                 "rep_min" to exercise.reps.first,
                 "rep_max" to exercise.reps.last,
-                "target_reps_left" to TARGET_REPS_LEFT,
+                "target_reps_left" to TARGET_REPS_LEFT.first,
+                "target_reps_left_max" to TARGET_REPS_LEFT.last,
                 "rest_seconds" to exercise.restSeconds,
                 "updated_at" to now,
             )

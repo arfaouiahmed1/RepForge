@@ -80,6 +80,7 @@ internal class WatchWorkouts(
                         restSeconds = planned.restSeconds,
                         note = "",
                         sets = emptyList(),
+                        minRestSeconds = planned.minRestSeconds,
                     )
                 },
             )

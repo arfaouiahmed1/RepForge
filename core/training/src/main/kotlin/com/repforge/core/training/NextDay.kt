@@ -8,13 +8,26 @@ import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 import java.time.temporal.TemporalAdjusters
 
+private const val REPEAT_COOLDOWN_DAYS = 2L
+
 /**
  * The plan day that comes up first from [today] on; the ones already [done] today wait a week. Days
- * without a weekday come after those with one.
+ * without a weekday come after those with one. When [lastTrained] is supplied, a day trained within the
+ * last two days is pushed back so training off-schedule rotates forward instead of repeating it.
  */
-fun nextDay(days: List<PlanDay>, today: LocalDate, done: Set<String> = emptySet()): PlanDay? = days
+fun nextDay(
+    days: List<PlanDay>,
+    today: LocalDate,
+    done: Set<String> = emptySet(),
+    lastTrained: Map<String, LocalDate> = emptyMap(),
+): PlanDay? = days
     .filter { it.exercises.isNotEmpty() }
-    .minByOrNull { it.daysAway(today, done) ?: (2 * DayOfWeek.entries.size) }
+    .minByOrNull { day ->
+        val base = day.daysAway(today, done) ?: (2 * DayOfWeek.entries.size)
+        val last = lastTrained[day.id]
+        val recentlyTrained = last != null && ChronoUnit.DAYS.between(last, today) in 0..REPEAT_COOLDOWN_DAYS
+        if (recentlyTrained) base + DayOfWeek.entries.size else base
+    }
 
 /** Null for a day without a weekday. */
 fun PlanDay.daysAway(today: LocalDate, done: Set<String>): Int? {

@@ -26,6 +26,8 @@ import com.repforge.core.training.trainingGrid
 import com.repforge.core.training.weeksOnPlan
 import java.time.Clock
 import java.time.LocalDate
+import kotlin.math.roundToInt
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -46,6 +48,8 @@ data class YouUiState(
     val bodyForecast: Forecast?,
     val lastWeighIn: BodyWeightEntry?,
     val unit: WeightUnit,
+    /** Just taken out, and still to be put back. */
+    val removed: BodyWeightEntry?,
 )
 
 data class LiftBest(val exercise: Exercise, val max: Weight)
@@ -57,14 +61,17 @@ class YouViewModel(
     settings: SettingsRepository,
     private val clock: Clock = Clock.systemDefaultZone(),
 ) : ViewModel() {
+    private val removed = MutableStateFlow<BodyWeightEntry?>(null)
+
     /** Null while loading. */
     val state: StateFlow<YouUiState?> = combine(
         plan.days,
         workouts.history,
         bodyWeights.entries,
         settings.settings,
-    ) { days, history, weights, currentSettings ->
-        buildState(days.count { it.exercises.isNotEmpty() }, history, weights, currentSettings.unit)
+        removed,
+    ) { days, history, weights, currentSettings, removedEntry ->
+        buildState(days.count { it.exercises.isNotEmpty() }, history, weights, currentSettings.unit, removedEntry)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), null)
 
     fun logBodyWeight(weight: Weight) {
@@ -72,7 +79,21 @@ class YouViewModel(
     }
 
     fun removeBodyWeight(entry: BodyWeightEntry) {
-        viewModelScope.launch { bodyWeights.remove(entry.id) }
+        viewModelScope.launch {
+            bodyWeights.remove(entry.id)
+            removed.value = entry
+        }
+    }
+
+    fun undoRemove() {
+        val entry = removed.value ?: return
+        removed.value = null
+        viewModelScope.launch { bodyWeights.restore(entry) }
+    }
+
+    /** [entry] stays out. Another one may have been removed since. */
+    fun forgetRemoved(entry: BodyWeightEntry) {
+        removed.compareAndSet(entry, null)
     }
 
     private fun buildState(
@@ -80,12 +101,17 @@ class YouViewModel(
         history: List<Workout>,
         weights: List<BodyWeightEntry>,
         unit: WeightUnit,
+        removed: BodyWeightEntry?,
     ): YouUiState {
         val today = LocalDate.now(clock)
         val grid = trainingGrid(history, clock.zone, today, GRID_WEEKS)
         val start = grid.first().date.atStartOfDay(clock.zone).toInstant()
         val shown = history.filter { it.startedAt >= start }
         val trend = bodyWeightTrend(weights, clock.zone)
+        val rawDaily = weights
+            .groupBy { it.measuredAt.atZone(clock.zone).toLocalDate() }
+            .toSortedMap()
+            .map { (date, day) -> date to Weight(day.map { it.weight.grams.toDouble() }.average().roundToInt()) }
         return YouUiState(
             grid = grid,
             workouts = shown.size,
@@ -93,9 +119,10 @@ class YouViewModel(
             liftedGrams = shown.sumOf { it.tonnage().grams.toLong() },
             bests = bests(history),
             bodyWeight = trend,
-            bodyForecast = forecast(trend.map { it.date to it.average }, today, FORECAST_WEEKS),
+            bodyForecast = forecast(rawDaily, today, FORECAST_WEEKS),
             lastWeighIn = weights.lastOrNull(),
             unit = unit,
+            removed = removed,
         )
     }
 

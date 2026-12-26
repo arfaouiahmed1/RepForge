@@ -15,7 +15,7 @@ class NextDayTest {
     private val thursday = LocalDate.of(2026, 12, 24)
     private val squat =
         Exercise("squat", "Back squat", EquipmentKind.Barbell, Muscle.Quads, emptySet(), 180, emptyList())
-    private val lifts = listOf(PlannedExercise("planned", squat, 3, 4..6, 180, 2))
+    private val lifts = listOf(PlannedExercise("planned", squat, 3, 4..6, 180, 1..2))
 
     @Test
     fun `today's workout comes first`() {
@@ -49,6 +49,15 @@ class NextDayTest {
 
         assertEquals("Pull", nextDay(days, thursday)?.name)
         assertNull(nextDay(listOf(empty), thursday))
+    }
+
+    @Test
+    fun `a day trained off-schedule rotates forward instead of repeating`() {
+        val monday = LocalDate.of(2026, 12, 28)
+        val days = listOf(day("Legs", DayOfWeek.MONDAY), day("Push", DayOfWeek.WEDNESDAY))
+        val trained = mapOf("Legs" to monday.minusDays(2))
+
+        assertEquals("Push", nextDay(days, monday, lastTrained = trained)?.name)
     }
 
     private fun day(name: String, weekday: DayOfWeek?) = PlanDay(name, name, weekday, lifts)

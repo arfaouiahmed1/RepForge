@@ -4,15 +4,27 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 
-/** Runs at the end of a rest. While the app is on screen it plays its own sound, so this stays quiet. */
+/** Implemented by an Application that keeps the running workout on disk. */
+interface WorkoutHost {
+    /** The alarm went off. The process may have been started just for this, and has to live until [done]. */
+    fun onRestAlarm(done: () -> Unit)
+
+    /** The same goes for a tap on the notification. */
+    fun onNoticeAction(action: NoticeAction, done: () -> Unit)
+}
+
+/**
+ * Runs at the end of a rest. The phone app looks up whether that rest is still on, and rings. The watch app has
+ * no [WorkoutHost]: its screen plays its own sound, and off screen the notification says it all.
+ */
 class RestOverReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (AppVisibility.isOnScreen) return
-        val card = intent.setCard()
-        if (card == null) {
+        val host = context.applicationContext as? WorkoutHost
+        if (host != null) {
+            val result = goAsync()
+            host.onRestAlarm { result.finish() }
+        } else if (!AppVisibility.isOnScreen) {
             RestNotifications(context).showOver(intent.getStringExtra(NEXT).orEmpty())
-        } else {
-            SetNotifications(context).showOver(card)
         }
     }
 

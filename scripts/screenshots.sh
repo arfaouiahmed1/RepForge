@@ -71,6 +71,29 @@ scroll() {
   sleep 1
 }
 
+# Stops the process the way Android does to an app in the background. The alarms it has set stay.
+kill_in_background() {
+  adb shell input keyevent KEYCODE_HOME
+  for _ in 1 2 3 4 5 6 7 8 9 10; do
+    sleep 1
+    adb shell am kill "$package"
+    if ! adb shell pidof "$package" >/dev/null; then return; fi
+  done
+  echo "The app is still running" >&2
+  return 1
+}
+
+wait_for_notification() {
+  local posted
+  for _ in $(seq 60); do
+    posted=$(adb shell dumpsys notification --noredact)
+    if grep -q "$1" <<<"$posted"; then return; fi
+    sleep 2
+  done
+  echo "No notification says: $1" >&2
+  return 1
+}
+
 adb shell cmd uimode night "$([[ $theme == dark ]] && echo yes || echo no)"
 adb shell pm clear "$package" >/dev/null
 adb shell pm grant "$package" android.permission.POST_NOTIFICATIONS
@@ -90,16 +113,26 @@ tap "Add 20 kg to each side"
 tap "Add 10 kg to each side"
 tap "Add 1.25 kg to each side"
 shot 06-load
+tap ".* reps, .* left"
+shot 06-goal
+adb shell input keyevent KEYCODE_BACK
 tap "Start set 1"
 shot 07-lift
 tap "Done"
 shot 08-rest
 adb shell cmd statusbar expand-notifications
 shot 09-rest-notification
+tap "\+15 s"
+tap "Skip"
+shot 09-set-notification
 adb shell cmd statusbar collapse
 sleep 1
-tap "Skip rest"
 shot 10-load-second
+tap "Logged sets"
+shot 10-logged-sets
+tap ".* × .*"
+shot 10-edit-set
+tap "Save set"
 tap "Skip or finish"
 shot 11-skip-or-finish
 tap "Finish workout"
@@ -109,6 +142,44 @@ shot 13-today-after
 
 tap "Train" last
 shot 14-train
+
+# A workout without a plan, with a rest that ends after the process has died.
+adb shell appops set "$package" SCHEDULE_EXACT_ALARM allow
+scroll
+tap "Start without a plan"
+shot 14-unplanned
+tap "Add a lift"
+shot 14-unplanned-add-lift
+tap "Bench press"
+tap "Warm-up"
+tap "Start warm-up"
+tap "Done"
+tap "−15"
+# The same button again, without looking for it each time.
+for _ in 1 2 3 4 5 6; do
+  adb shell input tap $(((left + right) / 2)) $(((top + bottom) / 2))
+done
+kill_in_background
+wait_for_notification "Rest is over"
+adb shell cmd statusbar expand-notifications
+shot 14-unplanned-rest-over
+# Logs a set although the process has died.
+tap "Done"
+wait_for_notification "Next: Bench press, .* (set 2 of"
+adb shell cmd statusbar collapse
+adb shell am start -W -n "$package/com.repforge.app.LauncherForest" >/dev/null
+tap "Logged sets"
+tap ".* × .*"
+tap "Remove set"
+shot 14-unplanned-removed
+tap "Skip rest"
+tap "Skip or finish"
+tap "Finish workout"
+tap "Discard workout"
+tap "Discard"
+# A tab that is opened again starts at the top.
+tap "Today" last
+tap "Train" last
 tap "All lifts"
 shot 15-library
 tap "Bench press"
@@ -120,7 +191,6 @@ tap "Food" last
 tap "Set a daily target"
 type_in "Calories" 2600
 type_in "Protein" 160
-type_in "Carbs" 300
 type_in "Fat" 80
 shot 17-target
 tap "Save"
@@ -157,11 +227,18 @@ tap "Log body weight"
 type_in "Body weight" 82.4
 shot 28-weigh-in
 tap "Save"
+sleep 1
 scroll
 shot 29-you-end
 scroll -800
+tap "Log body weight"
+shot 29-weigh-in-again
+adb shell input keyevent KEYCODE_BACK
 tap "Past workouts"
 shot 30-history
+tap "Back squat"
+shot 30-history-sets
+adb shell input keyevent KEYCODE_BACK
 tap "Back"
 tap "Settings"
 shot 31-settings

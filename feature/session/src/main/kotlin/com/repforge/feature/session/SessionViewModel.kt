@@ -1,48 +1,48 @@
 package com.repforge.feature.session
 
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import com.repforge.core.data.ExerciseRepository
-import com.repforge.core.data.GymRepository
+import com.repforge.core.data.LiveSessionRepository
 import com.repforge.core.data.Repositories
 import com.repforge.core.data.SettingsRepository
 import com.repforge.core.data.WorkoutRepository
+import com.repforge.core.model.ChangedSet
 import com.repforge.core.model.EquipmentKind
 import com.repforge.core.model.Exercise
 import com.repforge.core.model.Gym
+import com.repforge.core.model.LiveSession
+import com.repforge.core.model.Rest
+import com.repforge.core.model.SessionPhase
 import com.repforge.core.model.SetType
-import com.repforge.core.model.Settings
 import com.repforge.core.model.Weight
 import com.repforge.core.model.Workout
+import com.repforge.core.model.WorkoutCondition
 import com.repforge.core.model.WorkoutLift
 import com.repforge.core.model.WorkoutSet
+import com.repforge.core.model.toPlanned
 import com.repforge.core.sound.GymFeedback
 import com.repforge.core.sound.GymSound
-import com.repforge.core.sound.SetCard
-import com.repforge.core.sound.SetNotice
 import com.repforge.core.training.currentLift
 import com.repforge.core.training.newestSet
 import com.repforge.core.training.nextLoadable
 import com.repforge.core.training.previousLoadable
+import com.repforge.core.training.setsDone
 import com.repforge.core.training.tonnage
 import java.time.Clock
 import java.time.Duration
-import java.time.Instant
 import java.util.UUID
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.dropWhile
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -51,77 +51,33 @@ import kotlinx.coroutines.sync.withLock
 private const val MOST_REPS = 99
 private const val NEAREST_WEIGHTS = 2
 
-/** Later than this, the sound for the end of a rest would only confuse. */
-private const val LATE_MILLIS = 2_000L
-
-private const val SETTLE_MILLIS = 400L
-
-private const val PHASE = "phase"
-private const val LIFT = "lift"
-private const val GRAMS = "grams"
-private const val REPS = "reps"
-private const val PLATES = "plates"
-private const val REST_END = "restEnd"
-private const val REST_TOTAL = "restTotal"
-
-private enum class Phase { Load, Lifting, NewBest, Resting, Summary }
-
-/** Where the lifter is. The sets themselves are only ever read from the database. */
-private data class Cursor(
-    val phase: Phase?,
-    val liftId: String?,
-    val grams: Int?,
-    val reps: Int?,
-    val plates: List<Int>?,
-    val restEnd: Long?,
-    val restTotal: Long?,
-) {
-    fun withoutDraft() = copy(grams = null, reps = null, plates = null)
-
-    fun resting(since: Instant, seconds: Int) = copy(
-        restEnd = since.plusSeconds(seconds.toLong()).toEpochMilli(),
-        restTotal = Duration.ofSeconds(seconds.toLong()).toMillis(),
-    )
-}
-
-private data class Data(
-    val workout: Workout?,
-    val history: List<Workout>,
-    val gym: Gym,
-    val settings: Settings,
-    val exercises: List<Exercise>,
-)
-
 class SessionViewModel(
-    exercises: ExerciseRepository,
-    gym: GymRepository,
+    private val control: SessionControl,
     private val workouts: WorkoutRepository,
+    private val liveSession: LiveSessionRepository,
     private val settings: SettingsRepository,
     private val feedback: GymFeedback,
-    private val setNotice: SetNotice,
-    private val savedState: SavedStateHandle,
     private val clock: Clock = Clock.systemDefaultZone(),
 ) : ViewModel(),
     SessionActions {
-    private val data = MutableStateFlow<Data?>(null)
-    private val cursor = MutableStateFlow(restoreCursor())
+    private val data = control.data
+    private val changedSet = MutableStateFlow<ChangedSet?>(null)
     private val writes = Mutex()
 
     /** A write is under way that decides what the screen shows next, so input has to wait for it. */
     private var busy = false
 
-    val state: StateFlow<SessionUiState> = combine(data, cursor, ::render)
+    /** The control may still be a step behind when a workout has only just begun. */
+    private val upToDate = flow {
+        val id = workouts.active.first()?.id
+        emitAll(data.filterNotNull().dropWhile { it.workout?.id != id })
+    }
+
+    val state: StateFlow<SessionUiState> = combine(upToDate, liveSession.session, changedSet, ::render)
         .stateIn(viewModelScope, SharingStarted.Eagerly, SessionUiState.Loading)
 
     init {
-        viewModelScope.launch {
-            combine(workouts.active, workouts.history, gym.gym, settings.settings, exercises.exercises, ::Data)
-                .collect {
-                    if (cursor.value.phase == null) it.workout?.let(::resume)
-                    data.value = it
-                }
-        }
-        viewModelScope.launch { showOutside() }
+        control.follow()
     }
 
     override fun addPlate(plate: Weight) = changeLoad { data, _, draft ->
@@ -138,7 +94,7 @@ class SessionViewModel(
     }
 
     override fun setWeight(weight: Weight) = changeLoad { _, lift, _ ->
-        move { copy(grams = weight.grams, plates = null) }
+        move { copy(weight = weight, plates = null) }
         play(soundOf(lift.exercise.kind))
     }
 
@@ -158,7 +114,20 @@ class SessionViewModel(
     }
 
     override fun setReps(reps: Int) {
-        if (isIn(Phase.Load) || isIn(Phase.Lifting)) move { copy(reps = reps.coerceIn(1, MOST_REPS)) }
+        if (isIn(SessionPhase.Load) || isIn(SessionPhase.Lifting)) move { copy(reps = reps.coerceIn(1, MOST_REPS)) }
+    }
+
+    override fun setType(type: SetType) {
+        if (isIn(SessionPhase.Load)) move { withoutDraft().copy(setType = type) }
+    }
+
+    override fun setGoal(reps: IntRange, repsLeft: IntRange) {
+        val lift = currentLift() ?: return
+        if (!isIn(SessionPhase.Load)) return
+        hold {
+            workouts.setGoal(lift.id, reps, repsLeft)
+            liveSession.update { it?.copy(reps = it.reps?.coerceIn(reps)) }
+        }
     }
 
     override fun toggleSound() {
@@ -172,258 +141,255 @@ class SessionViewModel(
 
     override fun swapExercise(exercise: Exercise) {
         val lift = currentLift() ?: return
-        if (!isIn(Phase.Load) || lift.sets.isNotEmpty()) return
+        if (!isIn(SessionPhase.Load) || lift.sets.isNotEmpty()) return
         hold {
             workouts.swapExercise(lift.id, exercise)
-            move { withoutDraft() }
+            liveSession.update { it?.withoutDraft() }
         }
     }
 
     override fun startSet() {
         val lift = currentLift() ?: return
-        if (!isIn(Phase.Load)) return
-        move { copy(phase = Phase.Lifting, liftId = lift.id) }
+        if (!isIn(SessionPhase.Load)) return
+        val now = clock.instant()
+        changedSet.value = null
+        move { copy(phase = SessionPhase.Lifting, liftId = lift.id, setStartedAt = now) }
         play(soundOf(lift.exercise.kind))
     }
 
     override fun changeWeight() {
-        if (isIn(Phase.Lifting)) move { copy(phase = Phase.Load) }
+        if (isIn(SessionPhase.Lifting)) move { copy(phase = SessionPhase.Load, setStartedAt = null) }
     }
 
     override fun completeSet() {
-        val data = data.value ?: return
         val lift = currentLift() ?: return
-        if (!isIn(Phase.Lifting)) return
-        val draft = draft(data, lift, cursor.value)
-        val set = WorkoutSet(
-            id = UUID.randomUUID().toString(),
-            type = SetType.Working,
-            weight = draft.weight,
-            reps = draft.reps,
-            repsLeft = null,
-            completedAt = clock.instant(),
-        )
+        if (!isIn(SessionPhase.Lifting)) return
         play(soundOf(lift.exercise.kind))
-        hold {
-            workouts.saveSet(lift.id, set)
-            afterSet(lift, set, draft)
-        }
+        hold { control.completeSet() }
     }
 
     override fun setRepsLeft(repsLeft: Int) {
         val done = data.value?.workout?.newestSet() ?: return
-        if (!isIn(Phase.Resting)) return
+        if (!isIn(SessionPhase.Resting) && !isIn(SessionPhase.LastSet)) return
         write { workouts.saveSet(done.first.id, done.second.copy(repsLeft = repsLeft)) }
     }
 
     override fun adjustRest(seconds: Int) {
-        val end = cursor.value.restEnd ?: return
-        if (!isIn(Phase.Resting)) return
-        val now = clock.millis()
-        val moved = maxOf(now, end + Duration.ofSeconds(seconds.toLong()).toMillis())
-        move { copy(restEnd = moved, restTotal = maxOf(restTotal ?: 0L, moved - now)) }
+        if (isIn(SessionPhase.Resting)) viewModelScope.launch { control.adjustRest(seconds) }
     }
 
     override fun endRest(byClock: Boolean) {
-        if (!isIn(Phase.Resting)) return
-        val lateBy = clock.millis() - (cursor.value.restEnd ?: 0)
-        move { copy(phase = Phase.Load) }
-        // After a rest that ended while the app was away, the notification has already told.
-        if (byClock && lateBy < LATE_MILLIS) play(GymSound.RestOver)
+        if (!isIn(SessionPhase.Resting)) return
+        val rest = liveSession.session.value?.rest
+        val isOnTime = rest != null && Duration.between(rest.endsAt, clock.instant()).toMillis() < LATE_MILLIS
+        // The rest bell is about to ring for this one, and moves on then.
+        if (byClock && isOnTime && rest?.hasRung == false) return
+        move { withoutRest() }
     }
 
     override fun dismissNewBest() {
-        if (!isIn(Phase.NewBest)) return
-        val left = currentLift() != null
-        move { copy(phase = if (left) Phase.Resting else Phase.Summary) }
+        if (!isIn(SessionPhase.NewBest)) return
+        val hasSetsLeft = currentLift() != null
+        move {
+            copy(
+                phase = when {
+                    !hasSetsLeft -> SessionPhase.LastSet
+                    rest != null -> SessionPhase.Resting
+                    else -> SessionPhase.Load
+                },
+            )
+        }
     }
 
     override fun nextExercise() {
         val workout = data.value?.workout ?: return
         val lift = currentLift() ?: return
-        if (!isIn(Phase.Load)) return
+        if (!isIn(SessionPhase.Load)) return
         val next = workout.liftAfter(lift)
         if (next == null) {
             reviewWorkout()
         } else {
-            move { withoutDraft().copy(liftId = next.id) }
+            move { withoutDraft().copy(liftId = next.id, setType = SetType.Working) }
         }
+    }
+
+    override fun addSet(liftId: String) {
+        val planned = data.value?.workout?.lifts?.find { it.id == liftId }?.plannedSets ?: return
+        if (!busy) {
+            hold {
+                workouts.addPlannedSet(liftId)
+                control.awaitWorkout { workout -> workout.lifts.any { it.id == liftId && it.plannedSets > planned } }
+                goTo(liftId)
+            }
+        }
+    }
+
+    override fun addLift(exercise: Exercise) {
+        val workout = data.value?.workout ?: return
+        if (!busy) {
+            hold {
+                val id = workouts.addLift(workout.id, exercise.toPlanned(id = UUID.randomUUID().toString()))
+                control.awaitWorkout { changed -> changed.lifts.any { it.id == id } }
+                goTo(id)
+            }
+        }
+    }
+
+    override fun correctSet(liftId: String, set: WorkoutSet) {
+        val before = loggedSet(set.id)?.takeIf { it != set } ?: return
+        write {
+            workouts.saveSet(liftId, set)
+            changedSet.value = ChangedSet(liftId, before, isRemoved = false)
+        }
+    }
+
+    override fun removeSet(liftId: String, set: WorkoutSet) {
+        val before = loggedSet(set.id) ?: return
+        write {
+            workouts.removeSet(set.id)
+            changedSet.value = ChangedSet(liftId, before, isRemoved = true)
+        }
+    }
+
+    override fun undoSetChange() {
+        val change = changedSet.value ?: return
+        changedSet.value = null
+        write { workouts.saveSet(change.liftId, change.before) }
+    }
+
+    override fun forgetSetChange(change: ChangedSet) {
+        changedSet.compareAndSet(change, null)
     }
 
     override fun reviewWorkout() {
-        if (!busy && data.value?.workout != null) move { copy(phase = Phase.Summary) }
+        if (!busy && data.value?.workout != null) move { copy(phase = SessionPhase.Summary) }
     }
 
     override fun continueWorkout() {
-        if (isIn(Phase.Summary) && currentLift() != null) move { copy(phase = Phase.Load) }
+        if (isIn(SessionPhase.Summary) && currentLift() != null) move { copy(phase = SessionPhase.Load) }
     }
 
-    override fun saveWorkout(note: String) {
+    override fun saveWorkout(note: String, condition: WorkoutCondition?) = end {
+        workouts.finish(it.id, note, condition)
+    }
+
+    override fun discardWorkout() = end { workouts.discard(it.id) }
+
+    /** A rest that is running goes on, with this lift after it. */
+    private suspend fun goTo(liftId: String) = liveSession.update {
+        val phase = if (it?.rest == null) SessionPhase.Load else it.phase
+        it?.withoutDraft()?.copy(phase = phase, liftId = liftId, setType = SetType.Working)
+    }
+
+    private fun end(how: suspend (Workout) -> Unit) {
         val workout = data.value?.workout ?: return
-        write { workouts.finish(workout.id, note) }
-    }
-
-    override fun discardWorkout() {
-        val workout = data.value?.workout ?: return
-        write { workouts.discard(workout.id) }
-    }
-
-    /** Not cleared when this screen closes, because the workout goes on without it. */
-    private suspend fun showOutside() {
-        var isResting = false
-        combine(data.filterNotNull(), cursor, ::notice).distinctUntilChanged().collectLatest { notice ->
-            when (notice) {
-                null -> setNotice.clear()
-
-                is Notice.Rest -> setNotice.showRest(notice.endsAt, notice.next)
-
-                is Notice.Lift -> {
-                    if (isResting) setNotice.clear()
-                    // Loading a bar takes many quick taps, and only the last one is worth showing.
-                    delay(SETTLE_MILLIS)
-                    setNotice.showSet(notice.set)
-                }
-            }
-            isResting = notice is Notice.Rest
+        write {
+            how(workout)
+            data.first { it?.workout?.id != workout.id }
+            liveSession.update { null }
         }
     }
 
-    private fun notice(data: Data, cursor: Cursor): Notice? {
-        val lift = data.workout?.currentLift(cursor.liftId)
-        if (lift == null || !data.settings.restNotification) return null
-        val draft = draft(data, lift, cursor)
-        val card = SetCard(
-            exercise = lift.exercise.name,
-            weight = draft.weight,
-            unit = data.settings.unit,
-            reps = draft.reps,
-            setsDone = lift.sets.size,
-            sets = lift.plannedSets,
-        )
-        return when (cursor.phase) {
-            Phase.Resting -> cursor.restEnd?.let { Notice.Rest(Instant.ofEpochMilli(it), card) }
-            Phase.Load, Phase.Lifting -> Notice.Lift(card)
-            else -> null
-        }
-    }
-
-    private sealed interface Notice {
-        data class Lift(val set: SetCard) : Notice
-
-        data class Rest(val endsAt: Instant, val next: SetCard) : Notice
-    }
-
-    private suspend fun afterSet(lift: WorkoutLift, set: WorkoutSet, draft: Draft) {
-        // The repository may publish the saved set after saveSet has returned.
-        val saved = data.first { seen ->
-            seen != null && seen.workout?.lifts?.none { one -> one.sets.any { it.id == set.id } } != true
-        } ?: return
-        val workout = saved.workout ?: return
-        val next = workout.currentLift(lift.id)
-        val best = newBest(workout, saved.history)
-        move {
-            val kept = if (next?.id == lift.id) {
-                copy(grams = draft.weight.grams, reps = draft.reps)
-            } else {
-                withoutDraft()
-            }
-            val phase = when {
-                best != null -> Phase.NewBest
-                next != null -> Phase.Resting
-                else -> Phase.Summary
-            }
-            kept.copy(phase = phase, liftId = next?.id).resting(set.completedAt, lift.restSeconds)
-        }
-    }
-
-    /** Picks up after the app was closed with nothing remembered: mid-rest if the rest is still running. */
-    private fun resume(workout: Workout) {
-        val newest = workout.newestSet()
-        val rest = newest?.let { (lift, set) -> set.completedAt.plusSeconds(lift.restSeconds.toLong()) }
-        if (newest != null && rest != null && rest > clock.instant() && workout.currentLift(null) != null) {
-            val (lift, set) = newest
-            move {
-                copy(phase = Phase.Resting, liftId = workout.currentLift(lift.id)?.id)
-                    .resting(set.completedAt, lift.restSeconds)
-            }
-        } else {
-            move { copy(phase = Phase.Load) }
-        }
-    }
-
-    private fun render(data: Data?, cursor: Cursor): SessionUiState {
-        if (data == null) return SessionUiState.Loading
+    private fun render(data: SessionData, session: LiveSession?, undo: ChangedSet?): SessionUiState {
         val workout = data.workout ?: return SessionUiState.Closed
-        val phase = cursor.phase ?: return SessionUiState.Loading
-        if (phase == Phase.NewBest) newBest(workout, data.history)?.let { return celebration(data, it) }
-        val lift = workout.currentLift(cursor.liftId)
-        if (lift == null || phase == Phase.Summary) return summary(data, workout, canContinue = lift != null)
-        val draft = draft(data, lift, cursor)
-        return when (phase) {
-            Phase.Load -> load(data, workout, lift, draft)
+        if (session?.workoutId != workout.id) return SessionUiState.Loading
+        if (workout.lifts.isEmpty()) return SessionUiState.Empty(workout.name, data.exercises)
+        if (session.phase == SessionPhase.NewBest) {
+            newBest(workout, data.history)?.let { return celebration(data, it) }
+        }
+        if (session.phase == SessionPhase.LastSet) workout.newestSet()?.let { return lastSet(data, it) }
+        val lift = workout.currentLift(session.liftId)
+        if (lift == null || session.phase == SessionPhase.Summary) {
+            return summary(data, workout, canContinue = lift != null, undo)
+        }
+        val draft = draft(data, lift, session)
+        return when (session.phase) {
+            SessionPhase.Load -> load(data, workout, lift, session.setType, draft, undo)
 
-            Phase.Lifting -> SessionUiState.Lifting(
+            SessionPhase.Lifting -> SessionUiState.Lifting(
                 exerciseName = lift.exercise.name,
                 kind = lift.exercise.kind,
+                type = session.setType,
                 weight = draft.weight,
                 reps = draft.reps,
-                setNumber = lift.sets.size + 1,
+                setNumber = lift.setsDone + 1,
                 setsPlanned = lift.plannedSets,
                 unit = data.settings.unit,
                 keepScreenOn = data.settings.keepScreenOn,
             )
 
-            else -> resting(data, workout, lift, draft, cursor)
+            else -> resting(data, workout, lift, draft, session.rest, undo)
         }
     }
 
-    private fun load(data: Data, workout: Workout, lift: WorkoutLift, draft: Draft): SessionUiState.Load {
+    private fun load(
+        data: SessionData,
+        workout: Workout,
+        lift: WorkoutLift,
+        type: SetType,
+        draft: Draft,
+        undo: ChangedSet?,
+    ): SessionUiState.Load {
         val kind = lift.exercise.kind
         val stepped = kind == EquipmentKind.Dumbbell || kind == EquipmentKind.BodyWeight
         val lighter = generateSequence(draft.weight) { previousLoadable(it, kind, data.gym) }
         val heavier = generateSequence(draft.weight) { nextLoadable(it, kind, data.gym) }
         return SessionUiState.Load(
-            exercise = lift.exercise,
+            lift = lift,
+            type = type,
             weight = draft.weight,
             reps = draft.reps,
             perSide = draft.perSide,
             lighter = if (stepped) lighter.drop(1).take(NEAREST_WEIGHTS).toList().reversed() else emptyList(),
             heavier = if (stepped) heavier.drop(1).take(NEAREST_WEIGHTS).toList() else emptyList(),
-            setsDone = lift.sets.size,
-            setsPlanned = lift.plannedSets,
             lastTime = lastTime(data.history.sessionsOf(lift.exercise.id)),
             reason = draft.reason,
-            note = lift.note,
             swapOptions = swapOptions(lift, workout, data.exercises),
             nextExercise = workout.liftAfter(lift)?.exercise?.name,
+            exercises = data.exercises,
             gym = data.gym,
             unit = data.settings.unit,
             soundOn = data.settings.metalSounds,
             keepScreenOn = data.settings.keepScreenOn,
+            undo = undo,
         )
     }
 
     private fun resting(
-        data: Data,
+        data: SessionData,
         workout: Workout,
         lift: WorkoutLift,
         draft: Draft,
-        cursor: Cursor,
+        rest: Rest?,
+        undo: ChangedSet?,
     ): SessionUiState.Resting {
         val done = workout.newestSet()
         val name = lift.exercise.name.takeIf { done?.first?.id != lift.id }
         return SessionUiState.Resting(
-            endsAt = Instant.ofEpochMilli(cursor.restEnd ?: clock.millis()),
-            total = Duration.ofMillis(cursor.restTotal ?: 0),
+            endsAt = rest?.endsAt ?: clock.instant(),
+            total = rest?.total ?: Duration.ZERO,
+            readyAt = done?.let { (lift, set) -> readyAfter(set, lift) },
             next = UpNext(name, draft.weight, draft.reps),
+            doneLift = done?.first,
             repsLeft = done?.second?.repsLeft,
             unit = data.settings.unit,
             keepScreenOn = data.settings.keepScreenOn,
             showsNotification = data.settings.restNotification,
+            undo = undo,
         )
     }
 
-    private fun celebration(data: Data, best: Best) = SessionUiState.NewBest(
+    private fun lastSet(data: SessionData, newest: Pair<WorkoutLift, WorkoutSet>): SessionUiState.LastSet {
+        val (lift, set) = newest
+        return SessionUiState.LastSet(
+            exerciseName = lift.exercise.name,
+            set = PastSet(set.weight, set.reps),
+            repsLeft = set.repsLeft,
+            unit = data.settings.unit,
+        )
+    }
+
+    private fun celebration(data: SessionData, best: Best) = SessionUiState.NewBest(
         exerciseName = best.lift.exercise.name,
         estimatedMax = best.max,
         previousMax = best.previous,
@@ -432,49 +398,50 @@ class SessionViewModel(
         unit = data.settings.unit,
     )
 
-    private fun summary(data: Data, workout: Workout, canContinue: Boolean) = SessionUiState.Summary(
-        workoutName = workout.name,
-        duration = Duration.between(workout.startedAt, clock.instant()),
-        tonnage = workout.tonnage(),
-        setCount = workout.lifts.sumOf { lift -> lift.sets.count { it.type != SetType.WarmUp } },
-        lifts = workout.lifts.filter { it.sets.isNotEmpty() }.map { lift ->
-            SummaryLift(lift.id, lift.exercise.name, lift.sets.map { PastSet(it.weight, it.reps) })
-        },
-        canContinue = canContinue,
-        unit = data.settings.unit,
-    )
+    private fun summary(data: SessionData, workout: Workout, canContinue: Boolean, undo: ChangedSet?) =
+        SessionUiState.Summary(
+            workoutName = workout.name,
+            duration = Duration.between(workout.startedAt, clock.instant()),
+            tonnage = workout.tonnage(),
+            setCount = workout.lifts.sumOf { it.setsDone },
+            lifts = workout.lifts.filter { it.sets.isNotEmpty() },
+            canContinue = canContinue,
+            exercises = data.exercises,
+            unit = data.settings.unit,
+            undo = undo,
+        )
 
-    private fun draft(data: Data, lift: WorkoutLift, cursor: Cursor): Draft = draftFor(
-        lift = lift,
-        sessions = data.history.sessionsOf(lift.exercise.id),
-        gym = data.gym,
-        suggest = data.settings.suggestWeights,
-        weight = cursor.grams?.let { Weight(it) },
-        reps = cursor.reps,
-        plates = cursor.plates?.map { Weight(it) },
-    )
+    private fun draft(data: SessionData, lift: WorkoutLift, session: LiveSession): Draft =
+        draftFor(lift, session, data.history, data.gym, data.settings)
 
-    private fun currentLift(): WorkoutLift? = data.value?.workout?.currentLift(cursor.value.liftId)
+    private fun currentLift(): WorkoutLift? = data.value?.workout?.currentLift(liveSession.session.value?.liftId)
 
-    private fun isIn(phase: Phase): Boolean = !busy && data.value?.workout != null && cursor.value.phase == phase
+    private fun loggedSet(id: String): WorkoutSet? =
+        data.value?.workout?.lifts?.firstNotNullOfOrNull { lift -> lift.sets.find { it.id == id } }
 
-    private fun changeLoad(change: (Data, WorkoutLift, Draft) -> Unit) {
+    private fun isIn(phase: SessionPhase): Boolean {
+        val session = liveSession.session.value ?: return false
+        return !busy && session.phase == phase && data.value?.workout?.id == session.workoutId
+    }
+
+    private fun changeLoad(change: (SessionData, WorkoutLift, Draft) -> Unit) {
         val data = data.value ?: return
+        val session = liveSession.session.value ?: return
         val lift = currentLift() ?: return
-        if (isIn(Phase.Load)) change(data, lift, draft(data, lift, cursor.value))
+        if (isIn(SessionPhase.Load)) change(data, lift, draft(data, lift, session))
     }
 
     private fun setPlates(gym: Gym, plates: List<Weight>) {
         val sorted = plates.sortedDescending()
         val total = gym.bar + Weight(sorted.sumOf { it.grams }) * 2
-        move { copy(grams = total.grams, plates = sorted.map { it.grams }) }
+        move { copy(weight = total, plates = sorted) }
     }
 
     private fun hasAddOn(weight: Weight, gym: Gym): Boolean = weight.grams % gym.stackStep.grams != 0
 
     private fun setPin(from: Weight, to: Weight) {
         if (from == to) return
-        move { copy(grams = to.grams) }
+        move { copy(weight = to) }
         play(GymSound.Pin)
     }
 
@@ -506,43 +473,24 @@ class SessionViewModel(
         }
     }
 
-    private fun move(change: Cursor.() -> Cursor) {
-        val next = cursor.value.change()
-        savedState[PHASE] = next.phase?.name
-        savedState[LIFT] = next.liftId
-        savedState[GRAMS] = next.grams
-        savedState[REPS] = next.reps
-        savedState[PLATES] = next.plates?.toIntArray()
-        savedState[REST_END] = next.restEnd
-        savedState[REST_TOTAL] = next.restTotal
-        cursor.value = next
+    /** For input. The main dispatcher runs it at once as far as memory goes, so the next tap sees the change. */
+    private fun move(change: LiveSession.() -> LiveSession) {
+        viewModelScope.launch { liveSession.update { it?.change() } }
     }
-
-    private fun restoreCursor() = Cursor(
-        phase = savedState.get<String>(PHASE)?.let { Phase.valueOf(it) },
-        liftId = savedState[LIFT],
-        grams = savedState[GRAMS],
-        reps = savedState[REPS],
-        plates = savedState.get<IntArray>(PLATES)?.toList(),
-        restEnd = savedState[REST_END],
-        restTotal = savedState[REST_TOTAL],
-    )
 
     companion object {
         fun factory(
             repositories: Repositories,
+            control: SessionControl,
             feedback: GymFeedback,
-            setNotice: SetNotice,
         ): ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 SessionViewModel(
-                    exercises = repositories.exercises,
-                    gym = repositories.gym,
+                    control = control,
                     workouts = repositories.workouts,
+                    liveSession = repositories.liveSession,
                     settings = repositories.settings,
                     feedback = feedback,
-                    setNotice = setNotice,
-                    savedState = createSavedStateHandle(),
                 )
             }
         }

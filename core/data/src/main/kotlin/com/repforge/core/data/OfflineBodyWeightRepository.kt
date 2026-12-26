@@ -18,21 +18,21 @@ internal class OfflineBodyWeightRepository(database: UserDatabase, private val c
         }
     }
 
-    override suspend fun log(weight: Weight) {
-        val now = clock.millis()
-        dao.upsert(
-            BodyMeasureRow(
-                id = UUID.randomUUID().toString(),
-                measuredAt = now,
-                type = BodyMeasureRow.WEIGHT,
-                value = weight.grams,
-                updatedAt = now,
-                deletedAt = null,
-            ),
-        )
-    }
+    override suspend fun log(weight: Weight) =
+        restore(BodyWeightEntry(UUID.randomUUID().toString(), clock.instant(), weight))
 
     override suspend fun remove(entryId: String) {
         dao.delete(entryId, clock.millis())
     }
+
+    override suspend fun restore(entry: BodyWeightEntry) = dao.upsert(
+        BodyMeasureRow(
+            id = entry.id,
+            measuredAt = entry.measuredAt.toEpochMilli(),
+            type = BodyMeasureRow.WEIGHT,
+            value = entry.weight.grams,
+            updatedAt = clock.millis(),
+            deletedAt = null,
+        ),
+    )
 }

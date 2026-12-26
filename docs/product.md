@@ -1,8 +1,10 @@
 # Product plan
 
-What RepForge will do, the data behind it and the order it gets built. The screens are in the
-interactive mockup in `design/mockups/forge/`. **Everything here is specified, not built.** The code
-rules are in [architecture.md](architecture.md); widgets, notifications and the watch are in
+What RepForge does, the data behind it and the order it gets built. The screens started from
+the mockup in `design/mockups/forge/`. Pre-release `v0.5.0-rc.1` covers the phone and watch
+loggers, plans, stats, food diary, widgets and Health Connect writing; see
+[roadmap.md](roadmap.md) for what is still planned. The code rules are in
+[architecture.md](architecture.md); widgets, notifications and the watch are in
 [android-integrations.md](android-integrations.md).
 
 ## The idea
@@ -87,12 +89,14 @@ shared under the same terms. Keeping it apart keeps your log and the USDA data o
 | `gym_bar`, `gym_plate`, `gym_dumbbell`, `gym_stack` | gym, weight, plate pairs or stack steps |
 | `plan`, `plan_day` | plan name, active; day name, weekday, order |
 | `plan_exercise` | day, exercise, order, sets, rep range, target reps left, rest |
-| `workout` | id, plan day, start, end, UTC offset, note, body weight that day |
+| `workout` | id, plan day, start, end, UTC offset, note, body weight that day, condition (deload or illness) |
 | `workout_exercise` | workout, exercise, order, note, swapped from |
-| `workout_set` | workout exercise, order, type (warm-up, working, drop, failure), grams, unit entered, reps, reps left, completed at |
+| `workout_set` | workout exercise, order, type (warm-up, working, drop, failure), grams, unit entered, reps, reps left, started at, completed at, suggested grams and reps |
+| `live_session` | one row: the running workout, its phase, the lift, the chosen weight and reps, when the rest ends |
 | `body_measure` | time, type (weight, waist, arm and so on), value |
 | `food_custom`, `recipe`, `recipe_item` | your own foods and meals |
 | `meal_entry` | local date, meal, food source and id, grams, copied name, kcal, protein, carbs, fat |
+| `food_day` | local date, whether everything eaten that day is logged |
 | `target` | valid from, kcal, protein, carbs, fat |
 
 Rules that are expensive to change later:
@@ -133,10 +137,10 @@ licence split above checked by someone qualified. It is our reading, not legal a
 
 | Stat | How it is worked out |
 |---|---|
-| Estimated max | Epley, `weight × (1 + reps / 30)`; working sets of 1 to 10 reps only, because the formula drifts above that |
+| Estimated max | Epley, `weight × (1 + reps / 30)`; working sets of 1 to 15 reps, marked as rough above 10, because the formula drifts there |
 | New best | Higher estimated max than any earlier set of that exercise; the first session sets the baseline and is not celebrated |
 | Tonnage | Weight × reps over working sets. Dumbbells count both hands; pull-ups count body weight plus the belt |
-| Sets per muscle | A main muscle counts 1, a helper counts 0.5 |
+| Sets per muscle | A main muscle counts 1, a helper counts 0.5. Shown against a general guide of 10 to 20 a week and your usual range, the middle half of your last eight finished weeks |
 | Body weight trend | Seven-day average, so one salty dinner is not a trend |
 | Intake average | Finished days with something logged; empty days are left out and the count is shown |
 | Consistency | Workouts done against days planned, by week. A rest day never breaks it |
@@ -147,10 +151,12 @@ Charts show gaps as gaps. A chart with fewer than three points shows the numbers
 
 **Version 1 is a rule you can read**, and the app shows its reason in one line:
 
-1. Every working set reached the top of the rep range with the planned reps left: go up by the smallest jump
-   you can load.
-2. Reps landed inside the range: same weight, aim for one more rep.
-3. Below the range in two sessions running: drop about 10% to a weight you can load.
+1. Every working set reached the top of the rep range with the planned reps left, or could have: go up by the
+   smallest jump you can load.
+2. Every set reached the top but you did not say how hard the last one was: same weight, and it asks. A set
+   without an answer never counts as on target.
+3. Reps landed inside the range: same weight, aim for one more rep.
+4. Below the range in two sessions running: drop about 10% to a weight you can load.
 
 You can always change it, and the change is what gets logged.
 

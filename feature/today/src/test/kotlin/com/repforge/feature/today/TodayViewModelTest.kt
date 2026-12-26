@@ -61,6 +61,10 @@ class TodayViewModelTest {
         assertEquals(TodayUiState.NoPlan, viewModel.state.value)
         viewModel.start { started = true }
         assertFalse(started)
+
+        viewModel.startUnplanned("Workout") { started = true }
+        assertTrue(started)
+        assertEquals("Workout", viewModel.ready().workoutName)
     }
 
     @Test
@@ -125,8 +129,8 @@ class TodayViewModelTest {
                 "push",
                 "Push",
                 DayOfWeek.WEDNESDAY,
-                planned(BENCH, sets = 3, reps = 5..8, targetRepsLeft = 2),
-                planned(CURL, sets = 3, reps = 8..12, targetRepsLeft = 2),
+                planned(BENCH, sets = 3, reps = 5..8),
+                planned(CURL, sets = 3, reps = 8..12),
             ),
         )
         val viewModel = open()
@@ -179,8 +183,8 @@ class TodayViewModelTest {
                 "push",
                 "Push",
                 DayOfWeek.WEDNESDAY,
-                planned(BENCH, sets = 3, reps = 5..8, targetRepsLeft = 2),
-                planned(CURL, sets = 3, reps = 5..8, targetRepsLeft = 2),
+                planned(BENCH, sets = 3, reps = 5..8),
+                planned(CURL, sets = 3, reps = 5..8),
             ),
         )
         val viewModel = open()

@@ -130,7 +130,7 @@ internal fun RepForgeNavigation(
                 recordEntries(app.repositories, backStack)
                 entry<Session> {
                     val viewModel = viewModel<SessionViewModel>(
-                        factory = SessionViewModel.factory(app.repositories, app.feedback, app.setNotice),
+                        factory = SessionViewModel.factory(app.repositories, app.sessionControl, app.feedback),
                     )
                     val state by viewModel.state.collectAsStateWithLifecycle()
                     SessionScreen(state = state, actions = viewModel, onLeave = { backStack.pop() })
@@ -181,6 +181,7 @@ private fun EntryProviderScope<NavKey>.trainingEntries(repositories: Repositorie
         TodayScreen(
             state = state,
             onStart = { viewModel.start { backStack.open(Session) } },
+            onStartUnplanned = { name -> viewModel.startUnplanned(name) { backStack.open(Session) } },
             onOpenFood = { backStack.openTab(FoodDiary) },
             onOpenExercise = { backStack.open(ExerciseDetails(it)) },
             onEditPlan = { backStack.openTab(Train) },

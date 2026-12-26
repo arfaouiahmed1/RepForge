@@ -28,6 +28,8 @@ import com.repforge.core.designsystem.component.ScreenPadding
 import com.repforge.core.designsystem.component.StepAction
 import com.repforge.core.designsystem.component.StretchyScreen
 import com.repforge.core.designsystem.theme.RepForgeTheme
+import com.repforge.core.equipment.setTypeName
+import com.repforge.core.model.SetType
 import com.repforge.core.model.format
 
 /** Readable from the floor: the weight, and one button big enough to hit with shaking hands. */
@@ -47,7 +49,15 @@ internal fun LiftingContent(state: SessionUiState.Lifting, actions: SessionActio
                 Column(modifier = Modifier.weight(1f)) {
                     Text(state.exerciseName, color = colors.onLift, style = MaterialTheme.typography.headlineMedium)
                     Text(
-                        text = stringResource(R.string.session_set_of, state.setNumber, state.setsPlanned),
+                        text = when (state.type) {
+                            SetType.Working -> stringResource(
+                                R.string.session_set_of,
+                                state.setNumber,
+                                state.setsPlanned,
+                            )
+
+                            else -> setTypeName(state.type)
+                        },
                         color = colors.onLift,
                         style = MaterialTheme.typography.titleLarge,
                     )

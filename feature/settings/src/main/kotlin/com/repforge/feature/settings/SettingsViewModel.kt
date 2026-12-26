@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.repforge.core.data.BackupRepository
+import com.repforge.core.data.ExerciseRepository
 import com.repforge.core.data.GymRepository
 import com.repforge.core.data.Repositories
 import com.repforge.core.data.RestoreResult
@@ -17,6 +18,7 @@ import com.repforge.core.model.Gym
 import com.repforge.core.model.Settings
 import com.repforge.core.sound.GymFeedback
 import com.repforge.core.sound.GymSound
+import com.repforge.core.training.parseWorkoutCsv
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
@@ -25,6 +27,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -48,16 +51,21 @@ sealed interface SettingsMessage {
     data object NotABackup : SettingsMessage
 
     data object BackupTooNew : SettingsMessage
+
+    data class CsvImported(val workouts: Int, val skippedRows: Int) : SettingsMessage
+
+    data object NotACsv : SettingsMessage
 }
 
 class SettingsViewModel(
     private val settings: SettingsRepository,
     gyms: GymRepository,
-    workouts: WorkoutRepository,
+    private val workouts: WorkoutRepository,
     private val backup: BackupRepository,
     private val products: ProductLookup,
     private val feedback: GymFeedback,
     private val health: HealthLink,
+    private val exercises: ExerciseRepository? = null,
 ) : ViewModel() {
     /** Null when this phone has no Health Connect. */
     val healthPermissions: Set<String>? = health.permissions.takeIf { health.isAvailable }
@@ -115,6 +123,25 @@ class SettingsViewModel(
         }
     }
 
+    fun importCsv(open: () -> InputStream?) = whileBusy {
+        val text = withContext(Dispatchers.IO) {
+            try {
+                open()?.use { it.bufferedReader(Charsets.UTF_8).readText() }
+            } catch (_: IOException) {
+                null
+            }
+        }
+        val parsed = text?.let(::parseWorkoutCsv)
+        if (parsed == null) {
+            message.value = SettingsMessage.NotACsv
+            return@whileBusy
+        }
+        val known = exercises?.exercises?.first().orEmpty()
+        val imported = buildImportedWorkouts(parsed, known)
+        imported.forEach { workouts.import(it) }
+        message.value = SettingsMessage.CsvImported(imported.size, parsed.skippedRows.size)
+    }
+
     fun deleteEverything(onDeleted: () -> Unit) = whileBusy {
         products.clear()
         backup.deleteEverything()
@@ -165,6 +192,7 @@ class SettingsViewModel(
                     products,
                     feedback,
                     health,
+                    repositories.exercises,
                 )
             }
         }

@@ -6,6 +6,64 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-26
+
+This is a pre-release. Check on a real phone and watch before relying on it, and back up from
+Settings first.
+
+### Added
+
+- Warm-up, working, drop and failure sets. Warm-ups stay out of your set count, weight moved,
+  statistics and suggestions.
+- Correct or remove a logged set, during the workout and in past workouts, and undo it.
+- One more set than planned, another lift, or a whole workout without a plan.
+- The last set also asks how many reps you had left.
+- Mark a workout as a deload or as done while ill, and a food day as fully logged. For now this is
+  only stored and backed up.
+- The workout widget shows the lift you are on and when your rest ends.
+- Ranges for reps, reps left and rest. Change the goal of a lift while you load it. After the shortest
+  rest, the rest screen says "Ready when you are".
+- Buttons in the workout notification: Done, +15 s and Skip. They also work when Android has closed
+  the app. If you swipe the notification away, it stays away for that workout; the end of a rest
+  still rings.
+- The rest screen tells you when Android does not allow exact alarms, and opens the setting.
+- A calorie target counts as reached within 5%, or a margin you choose. You can also follow calories and
+  protein only.
+- Your weekly sets per muscle, next to what you usually do and a general guide of 10 to 20 sets.
+- Sets of 11 to 15 reps now give an estimated max, marked as a rough one.
+- Effort-adjusted estimated max and rep-max table helpers, plus Strong and Hevy CSV import in
+  Settings.
+- Front and back muscle map on the exercise screen showing primary and secondary muscles from data.
+- Split exercise load/measure/pattern model and feature-scoped Health Connect permission sets as
+  foundations for a larger catalogue and future activity reads.
+- Undo after removing a weigh-in.
+
+### Changed
+
+- All ten starter exercises now use editorial vector illustrations, replacing the procedural rig.
+- The body-weight forecast fits raw daily weigh-ins instead of overlapping seven-day averages.
+- Plateau warnings check whether your trend since the last best is flat or falling instead of firing
+  after a single high day.
+- Food stats count days with unknown calories explicitly instead of treating them as zero.
+- Training a day off-schedule rotates forward instead of repeating that day immediately.
+- The app now remembers where you are in a workout after Android has closed it.
+- A set without an answer for reps left no longer counts as on target. RepForge then says what it does not know
+  and keeps the weight.
+- The daily target starts with calories, then protein and fat in grams. Carbs take what is left unless
+  you set them.
+- A weigh-in starts from your last one and asks again after a large jump.
+- Own foods and typed barcodes are checked for impossible numbers.
+- Forms have one flat style, and Save stays above the keyboard.
+- The notification keeps one layout through sets and rests, orange for a set and blue for a rest.
+- Backups have a new format. This version reads older backups; older versions cannot read new ones.
+
+### Fixed
+
+- The totals on the You screen are no longer cut off, and pages fade out under the tab bar.
+- The strength forecast starts as wide as your last weeks vary, not as a single point.
+- The end of a rest sounds on every screen of the app, not only on the rest screen.
+- The plus button for a portion no longer turns 9,990 g into 1,000 g.
+
 ## [0.5.0] - 2026-12-25
 
 The first version of the app rebuilt from scratch. It does not read data from the 0.4.0 beta.

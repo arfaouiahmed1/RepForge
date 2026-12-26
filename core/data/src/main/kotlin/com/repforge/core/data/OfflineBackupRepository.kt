@@ -24,7 +24,10 @@ import kotlinx.serialization.json.Json
 
 private const val FORMAT = "repforge-backup"
 
-private const val VERSION = 1
+private const val VERSION = 3
+
+/** Files from here on can be read; what a version added since is optional in the format. */
+private const val OLDEST_VERSION = 1
 
 private val HeaderJson = Json { ignoreUnknownKeys = true }
 
@@ -33,6 +36,8 @@ internal const val MAX_BACKUP_BYTES = 64 * 1024 * 1024
 
 /** Every table of the database, children before the rows they point at. */
 private val TABLES = listOf(
+    "live_session",
+    "food_day",
     "meal_entry",
     "food_custom",
     "food_target",
@@ -85,7 +90,7 @@ internal class OfflineBackupRepository(
             val header = HeaderJson.decodeFromString<BackupHeader>(text)
             if (header.format != FORMAT) return RestoreResult.Unreadable
             if (header.version > VERSION) return RestoreResult.TooNew
-            if (header.version != VERSION) return RestoreResult.Unreadable
+            if (header.version < OLDEST_VERSION) return RestoreResult.Unreadable
             Json.decodeFromString<BackupFile>(text).data.also { it.validate() }
         } catch (e: IllegalArgumentException) {
             // Covers damaged JSON as well as content that fails a check.
@@ -132,6 +137,7 @@ internal class OfflineBackupRepository(
         ownFoods = dao.ownFoods().map { it.toBackup() },
         mealEntries = dao.mealEntries().map { it.toBackup() },
         targets = dao.targets().map { it.toBackup() },
+        foodDays = dao.foodDays().map { it.toBackup() },
         settings = current.toBackup(),
     )
 
@@ -150,6 +156,7 @@ internal class OfflineBackupRepository(
         dao.insertOwnFoods(data.ownFoods.map { it.toRow() })
         dao.insertMealEntries(data.mealEntries.map { it.toRow() })
         dao.insertTargets(data.targets.map { it.toRow() })
+        dao.insertFoodDays(data.foodDays.map { it.toRow() })
     }
 
     private suspend fun write(output: OutputStream, text: String) {

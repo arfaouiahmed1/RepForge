@@ -57,6 +57,17 @@
     <string name="settings_restore_hint">Replaces what is on this phone</string>
     <string name="settings_csv">Save sets as a spreadsheet</string>
     <string name="settings_csv_hint">CSV, one row per set</string>
+    <string name="settings_import_csv">Import from Strong or Hevy</string>
+    <string name="settings_import_csv_hint">Adds workouts from a CSV export</string>
+    <plurals name="settings_csv_imported">
+        <item quantity="one">Imported %1$d workout</item>
+        <item quantity="other">Imported %1$d workouts</item>
+    </plurals>
+    <plurals name="settings_csv_imported_skipped">
+        <item quantity="one">Imported %1$d workout (%2$d rows skipped)</item>
+        <item quantity="other">Imported %1$d workouts (%2$d rows skipped)</item>
+    </plurals>
+    <string name="settings_not_a_csv">That file isn\'t a Strong or Hevy CSV export.</string>
     <string name="settings_delete">Delete everything</string>
     <string name="settings_delete_title">Delete everything?</string>
     <plurals name="settings_delete_text">

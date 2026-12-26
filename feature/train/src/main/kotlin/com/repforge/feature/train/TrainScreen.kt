@@ -13,16 +13,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -42,7 +36,9 @@ import com.repforge.core.designsystem.component.SegmentedColumn
 import com.repforge.core.designsystem.component.SegmentedRow
 import com.repforge.core.designsystem.component.StepAction
 import com.repforge.core.designsystem.component.TabTitle
+import com.repforge.core.designsystem.component.TextAction
 import com.repforge.core.designsystem.component.Tile
+import com.repforge.core.designsystem.component.UndoBar
 import com.repforge.core.designsystem.component.clearOfTabs
 import com.repforge.core.designsystem.icon.RepForgeIcons
 import com.repforge.core.designsystem.theme.RepForgeTheme
@@ -70,8 +66,6 @@ fun TrainScreen(
     }
     var editedDay by rememberSaveable { mutableStateOf<String?>(null) }
     var editedLift by rememberSaveable { mutableStateOf<String?>(null) }
-    val snackbar = remember { SnackbarHostState() }
-    OfferUndo(state.removed, snackbar, viewModel)
 
     Box(modifier.fillMaxSize()) {
         Column(
@@ -100,9 +94,20 @@ fun TrainScreen(
                 Lifts(day, viewModel, onEdit = { editedLift = it.id })
             }
             PlanActions(state, onAddLift = onAddLift, onAddDay = { editedDay = NEW_DAY })
+            if (!state.isWorkoutRunning) {
+                val name = stringResource(R.string.train_unplanned_name)
+                TextAction(
+                    text = stringResource(R.string.train_start_unplanned),
+                    onClick = { viewModel.startUnplanned(name, onStarted) },
+                )
+            }
         }
-        SnackbarHost(
-            hostState = snackbar,
+        UndoBar(
+            change = state.removed,
+            message = stringResource(R.string.train_removed, state.removed?.lift?.exercise?.name.orEmpty()),
+            undoLabel = stringResource(R.string.train_undo),
+            onUndo = viewModel::undoRemove,
+            onForget = viewModel::forgetRemoved,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .clearOfTabs(),
@@ -133,17 +138,6 @@ fun TrainScreen(
 @Composable
 private fun Loading(modifier: Modifier) {
     Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LoadingIndicator() }
-}
-
-@Composable
-private fun OfferUndo(removed: RemovedLift?, snackbar: SnackbarHostState, viewModel: TrainViewModel) {
-    val message = removed?.let { stringResource(R.string.train_removed, it.lift.exercise.name) }
-    val undo = stringResource(R.string.train_undo)
-    LaunchedEffect(removed) {
-        if (removed == null || message == null) return@LaunchedEffect
-        val result = snackbar.showSnackbar(message, actionLabel = undo, duration = SnackbarDuration.Long)
-        if (result == SnackbarResult.ActionPerformed) viewModel.undoRemove() else viewModel.forgetRemoved(removed)
-    }
 }
 
 @Composable

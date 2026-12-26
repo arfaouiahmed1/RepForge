@@ -1,20 +1,15 @@
 package com.repforge.core.designsystem.component
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -50,7 +45,8 @@ private val BottomPadding = 14.dp
 
 /**
  * A line through [points] with the [selected] one marked and labelled. Tapping picks the nearest, and a screen
- * reader steps through them like a slider. [ahead] continues it as a dashed line inside a widening band.
+ * reader steps through them like a slider. [ahead] continues it as a dashed line inside a widening band, from its
+ * first range on.
  */
 @Composable
 fun LineChart(
@@ -106,9 +102,10 @@ fun LineChart(
         val places = points.map { place(it.position, it.value) }
         if (ahead.isNotEmpty()) {
             val band = Path().apply {
-                moveTo(places.last().x, places.last().y)
-                ahead.map { place(it.position, it.high) }.forEach { lineTo(it.x, it.y) }
-                ahead.asReversed().map { place(it.position, it.low) }.forEach { lineTo(it.x, it.y) }
+                val edge = ahead.map { place(it.position, it.high) } +
+                    ahead.asReversed().map { place(it.position, it.low) }
+                moveTo(edge.first().x, edge.first().y)
+                edge.drop(1).forEach { lineTo(it.x, it.y) }
                 close()
             }
             val expected = Path().apply {
@@ -149,7 +146,7 @@ fun LineChart(
 /** One column. A null [value] is a period without data and shows as a low stub. */
 data class ChartBar(val label: String, val value: Float?, val isMarked: Boolean = false)
 
-/** Columns with their labels underneath and an optional dashed [target] line. */
+/** Columns with their labels underneath, an optional dashed [target] line and a [band] around it. */
 @Composable
 fun BarChart(
     bars: List<ChartBar>,
@@ -158,6 +155,7 @@ fun BarChart(
     markedColor: Color,
     modifier: Modifier = Modifier,
     target: Float? = null,
+    band: ClosedFloatingPointRange<Float>? = null,
 ) {
     val measurer = rememberTextMeasurer()
     val ink = LocalContentColor.current
@@ -165,7 +163,7 @@ fun BarChart(
     val style = MaterialTheme.typography.labelMedium
     Canvas(modifier.describedAs(contentDescription)) {
         if (bars.isEmpty()) return@Canvas
-        val top = maxOf(bars.maxOf { it.value ?: 0f }, target ?: 0f).takeIf { it > 0f } ?: 1f
+        val top = maxOf(bars.maxOf { it.value ?: 0f }, target ?: 0f, band?.endInclusive ?: 0f).takeIf { it > 0f } ?: 1f
         val labels = bars.map { measurer.measure(it.label, style, maxLines = 1) }
         val floor = size.height - labels.maxOf { it.size.height } - 6.dp.toPx()
         val widest = labels.maxOf { it.size.width }
@@ -194,6 +192,14 @@ fun BarChart(
                 drawText(labels[index], ink, Offset(left, floor + 6.dp.toPx()))
             }
         }
+        if (band != null) {
+            val y = floor - band.endInclusive / top * floor
+            drawRect(
+                color = ink.copy(alpha = 0.16f),
+                topLeft = Offset(0f, y),
+                size = Size(size.width, (band.endInclusive - band.start) / top * floor),
+            )
+        }
         if (target != null) {
             val y = floor - target / top * floor
             drawLine(
@@ -208,21 +214,47 @@ fun BarChart(
     }
 }
 
-/** How full something is. The text next to it says the number. */
+/**
+ * [value] on a bar that ends at [end]. The shaded [guide] is where most people should be, and the outline is the
+ * reader's [usual] range. The text next to it says the numbers.
+ */
 @Composable
-fun FillBar(fraction: Float, color: Color, modifier: Modifier = Modifier) {
-    Box(
-        modifier = modifier
+fun RangeBar(
+    value: Float,
+    end: Float,
+    guide: ClosedFloatingPointRange<Float>,
+    usual: ClosedFloatingPointRange<Float>?,
+    color: Color,
+    modifier: Modifier = Modifier,
+) {
+    val track = MaterialTheme.colorScheme.surfaceContainerHigh
+    val ink = LocalContentColor.current
+    Canvas(
+        modifier
             .fillMaxWidth()
-            .height(12.dp)
-            .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+            .height(20.dp),
     ) {
-        Box(
-            Modifier
-                .fillMaxHeight()
-                .fillMaxWidth(fraction.coerceIn(0f, 1f))
-                .background(color, CircleShape),
+        fun x(at: Float) = (at / end).coerceIn(0f, 1f) * size.width
+        val inset = 4.dp.toPx()
+        val bar = size.height - 2 * inset
+        val round = CornerRadius(bar / 2)
+        drawRoundRect(track, Offset(0f, inset), Size(size.width, bar), round)
+        drawRect(
+            color = ink.copy(alpha = 0.14f),
+            topLeft = Offset(x(guide.start), inset),
+            size = Size(x(guide.endInclusive) - x(guide.start), bar),
         )
+        if (value > 0f) drawRoundRect(color, Offset(0f, inset), Size(maxOf(x(value), bar), bar), round)
+        if (usual != null) {
+            val stroke = 2.dp.toPx()
+            val left = x(usual.start).coerceAtMost(size.width - size.height)
+            drawRoundRect(
+                color = ink,
+                topLeft = Offset(left + stroke / 2, stroke / 2),
+                size = Size(maxOf(x(usual.endInclusive) - left, size.height) - stroke, size.height - stroke),
+                cornerRadius = CornerRadius(size.height / 2),
+                style = Stroke(stroke),
+            )
+        }
     }
 }

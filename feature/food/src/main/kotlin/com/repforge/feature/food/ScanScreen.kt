@@ -15,13 +15,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -36,16 +33,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.repforge.core.designsystem.component.ActionButton
+import com.repforge.core.designsystem.component.ForgeNumberField
 import com.repforge.core.designsystem.component.ScreenHeader
 import com.repforge.core.designsystem.component.ScreenPadding
 import com.repforge.core.designsystem.theme.RepForgeTheme
 
-private const val MAX_BARCODE = 14
 private const val MIN_BARCODE = 8
 private val FrameShape = RoundedCornerShape(44.dp)
 
@@ -171,20 +167,29 @@ private fun CameraFrame(onBarcode: (String) -> Unit, modifier: Modifier = Modifi
 @Composable
 private fun TypedBarcode(onBarcode: (String) -> Unit) {
     var text by rememberSaveable { mutableStateOf("") }
-    val isReady = text.length >= MIN_BARCODE
-    OutlinedTextField(
-        value = text,
-        onValueChange = { typed -> text = typed.filter { it in '0'..'9' }.take(MAX_BARCODE) },
-        modifier = Modifier.fillMaxWidth(),
-        label = { Text(stringResource(R.string.food_type_barcode)) },
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Search),
-        keyboardActions = KeyboardActions(onSearch = { if (isReady) onBarcode(text) }),
-        singleLine = true,
+    var isMistyped by rememberSaveable { mutableStateOf(false) }
+    val lookUp = {
+        val code = productCode(text)
+        isMistyped = code == null
+        if (code != null) onBarcode(code)
+    }
+    ForgeNumberField(
+        text = text,
+        onTextChange = {
+            text = it
+            isMistyped = false
+        },
+        label = stringResource(R.string.food_barcode),
+        supporting = stringResource(R.string.food_type_barcode),
+        problem = stringResource(R.string.food_barcode_wrong).takeIf { isMistyped },
+        hasDecimals = false,
+        imeAction = ImeAction.Search,
+        onSearch = lookUp,
     )
     ActionButton(
         text = stringResource(R.string.food_look_up),
-        onClick = { onBarcode(text) },
+        onClick = lookUp,
         height = 64.dp,
-        enabled = isReady,
+        enabled = text.length >= MIN_BARCODE,
     )
 }

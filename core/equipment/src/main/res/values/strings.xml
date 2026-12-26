@@ -26,4 +26,33 @@
     <string name="kind_dumbbell">Dumbbell</string>
     <string name="kind_stack">Cable</string>
     <string name="kind_body_weight">Body</string>
+    <string name="set_type_warm_up">Warm-up</string>
+    <string name="set_type_working">Working</string>
+    <string name="set_type_drop">Drop</string>
+    <string name="set_type_failure">Failure</string>
+    <string name="set_weight_by_reps">%1$s %2$s × %3$d</string>
+    <string name="set_details">%1$s, %2$s</string>
+    <string name="set_reps">Reps</string>
+    <string name="set_reps_left">Reps you had left</string>
+    <string name="set_reps_left_more">%1$d+</string>
+    <string name="goal_text">%1$s reps, %2$s left</string>
+    <string name="goal_range">%1$d–%2$d</string>
+    <string name="goal_fewest_reps">Fewest reps</string>
+    <string name="goal_most_reps">Most reps</string>
+    <string name="goal_reps_left">Reps left</string>
+    <string name="goal_reps_left_hint">How many you should still have in you after each set</string>
+    <string name="goal_fewest_reps_left">Fewest reps left</string>
+    <string name="goal_most_reps_left">Most reps left</string>
+    <string name="set_none">No sets yet.</string>
+    <string name="set_fewer_reps">One rep less</string>
+    <string name="set_more_reps">One rep more</string>
+    <string name="set_save">Save set</string>
+    <string name="set_remove">Remove set</string>
+    <string name="set_removed">Set removed</string>
+    <string name="set_changed">Set changed</string>
+    <string name="set_undo">Undo</string>
+    <plurals name="set_had_left">
+        <item quantity="one">%1$s rep left</item>
+        <item quantity="other">%1$s reps left</item>
+    </plurals>
 </resources>

@@ -12,12 +12,16 @@ import com.repforge.core.food.createFoodServices
 import com.repforge.core.health.ConnectHealthLink
 import com.repforge.core.health.HealthLink
 import com.repforge.core.model.Workout
+import com.repforge.core.sound.AppVisibility
 import com.repforge.core.sound.DeviceGymFeedback
 import com.repforge.core.sound.DeviceSetNotice
 import com.repforge.core.sound.GymFeedback
-import com.repforge.core.sound.SetNotice
+import com.repforge.core.sound.NoticeAction
+import com.repforge.core.sound.WorkoutHost
 import com.repforge.core.watchlink.DataLayerWatchPublisher
 import com.repforge.core.watchlink.WatchInbox
+import com.repforge.feature.session.RestBell
+import com.repforge.feature.session.SessionControl
 import com.repforge.feature.widget.TodayWidget
 import com.repforge.feature.widget.WidgetHost
 import kotlinx.coroutines.CoroutineScope
@@ -30,20 +34,22 @@ import kotlinx.coroutines.launch
 class RepForgeApplication :
     Application(),
     WidgetHost,
-    WatchInbox {
+    WatchInbox,
+    WorkoutHost {
     override lateinit var repositories: Repositories
         private set
     lateinit var food: FoodServices
         private set
     lateinit var feedback: GymFeedback
         private set
-    lateinit var setNotice: SetNotice
+    lateinit var sessionControl: SessionControl
         private set
     lateinit var health: HealthLink
         private set
     lateinit var version: String
         private set
 
+    private lateinit var restBell: RestBell
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     override fun onCreate() {
@@ -52,10 +58,36 @@ class RepForgeApplication :
         repositories = createRepositories(this)
         food = createFoodServices(this, version)
         feedback = DeviceGymFeedback(this)
-        setNotice = DeviceSetNotice(this)
+        val setNotice = DeviceSetNotice(this, openAction = TodayWidget.ACTION_START_WORKOUT)
+        sessionControl = SessionControl(repositories, setNotice, scope)
         health = ConnectHealthLink(this)
         OutsideSync(this, repositories, DataLayerWatchPublisher(this), health).start(scope)
+        restBell = RestBell(
+            liveSession = repositories.liveSession,
+            workouts = repositories.workouts,
+            gym = repositories.gym,
+            settings = repositories.settings,
+            feedback = feedback,
+            setNotice = setNotice,
+            isOnScreen = { AppVisibility.isOnScreen },
+        )
+        scope.launch { restBell.run() }
         scope.launch { addStartShortcut() }
+    }
+
+    override fun onRestAlarm(done: () -> Unit) = launchUntil(done) { restBell.onAlarm() }
+
+    override fun onNoticeAction(action: NoticeAction, done: () -> Unit) =
+        launchUntil(done) { sessionControl.onNoticeAction(action) }
+
+    private fun launchUntil(done: () -> Unit, block: suspend () -> Unit) {
+        scope.launch {
+            try {
+                block()
+            } finally {
+                done()
+            }
+        }
     }
 
     override suspend fun save(workout: Workout) = repositories.workouts.import(workout)

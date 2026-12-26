@@ -33,9 +33,21 @@ body {
 }
 
 main {
-  width: min(40rem, 100% - 3rem);
+  width: min(56rem, 100% - 3rem);
   margin: 0 auto;
-  padding: 18vh 0 4rem;
+  padding: 10vh 0 4rem;
+}
+
+.media {
+  margin: 2rem 0 0;
+}
+
+.media img,
+.media video {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 16px;
 }
 
 .mark {

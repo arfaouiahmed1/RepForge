@@ -33,7 +33,7 @@ class WireFormatTest {
 
     private val plan = WatchPlan(
         days = listOf(
-            PlanDay("push", "Push", DayOfWeek.FRIDAY, listOf(PlannedExercise("p1", exercise, 4, 4..6, 150, 2))),
+            PlanDay("push", "Push", DayOfWeek.FRIDAY, listOf(PlannedExercise("p1", exercise, 4, 4..6, 150, 1..2, 90))),
             PlanDay("free", "Free", null, emptyList()),
         ),
         trained = mapOf("push" to LocalDate.of(2026, 1, 5)),
@@ -63,13 +63,14 @@ class WireFormatTest {
                 exercise = exercise,
                 plannedSets = 4,
                 reps = 4..6,
-                targetRepsLeft = 2,
+                targetRepsLeft = 1..2,
                 restSeconds = 150,
                 note = "",
                 sets = listOf(
                     WorkoutSet("s1", SetType.WarmUp, Weight.kg(40.0), 8, null, Instant.parse("2026-01-05T17:05:00Z")),
                     WorkoutSet("s2", SetType.Working, Weight.kg(60.0), 5, 2, Instant.parse("2026-01-05T17:10:00Z")),
                 ),
+                minRestSeconds = 90,
             ),
         ),
     )
@@ -108,9 +109,21 @@ class WireFormatTest {
 
     @Test
     fun newerVersionIsIgnoredEvenWithUnknownContent() {
-        assertNull(decodeWorkout("""{"version":2,"something":[]}""".encodeToByteArray()))
-        assertNull(decodeWorkout(changed("\"version\":1", "\"version\":2")))
-        assertNull(decodePlan("""{"version":2}""".encodeToByteArray()))
+        assertNull(decodeWorkout("""{"version":3,"something":[]}""".encodeToByteArray()))
+        assertNull(decodeWorkout(changed("\"version\":2", "\"version\":3")))
+        assertNull(decodePlan("""{"version":3}""".encodeToByteArray()))
+    }
+
+    /** A watch keeps the sets it could not send yet, also when it is updated in between. */
+    @Test
+    fun olderVersionIsStillRead() {
+        val old = changed("\"version\":2", "\"version\":1").decodeToString()
+            .replace(",\"targetRepsLeftMax\":2", "")
+            .replace(",\"minRestSeconds\":90", "")
+        check("targetRepsLeftMax" !in old && "minRestSeconds" !in old) { "Version 1 had no such fields" }
+
+        val lift = workout.lifts.single().copy(targetRepsLeft = 1..1, minRestSeconds = null)
+        assertEquals(workout.copy(lifts = listOf(lift)), decodeWorkout(old.encodeToByteArray()))
     }
 
     @Test

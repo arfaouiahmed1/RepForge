@@ -1,6 +1,7 @@
 package com.repforge.core.training
 
 import com.repforge.core.model.BodyWeightEntry
+import com.repforge.core.model.Muscle
 import com.repforge.core.model.Weight
 import com.repforge.core.model.Workout
 import com.repforge.core.model.WorkoutSet
@@ -36,7 +37,7 @@ class StatsTest {
                 session("2026-03-12T10:00:00Z", set(100.0, 6)),
                 session("2026-03-10T08:00:00Z", set(100.0, 5)),
                 session("2026-03-10T18:00:00Z", set(105.0, 3)),
-                session("2026-03-11T10:00:00Z", set(100.0, 15)),
+                session("2026-03-11T10:00:00Z", set(100.0, 16)),
                 session("2026-03-13T10:00:00Z", set(200.0, 1), finished = false),
             )
 
@@ -139,5 +140,27 @@ class StatsTest {
         assertEquals(listOf(sunday), workoutsInWeek(workouts, paris, date("2026-03-23")))
         assertEquals(listOf(monday), workoutsInWeek(workouts, paris, date("2026-04-05")))
         assertEquals(listOf(sunday, monday), workoutsInWeek(workouts, ZoneOffset.UTC, date("2026-03-29")))
+    }
+
+    @Test
+    fun usualSetsAreTheMiddleOfFinishedWeeks() {
+        val today = date("2026-03-25")
+        fun week(monday: String, count: Int) =
+            session("${monday}T10:00:00Z", *List(count) { set(100.0, 5) }.toTypedArray())
+        // Nothing in the week of 16 February, and the present week is not over.
+        val workouts = listOf(
+            week("2026-02-09", 12),
+            week("2026-02-23", 9),
+            week("2026-03-02", 10),
+            week("2026-03-09", 11),
+            week("2026-03-16", 10),
+            week("2026-03-23", 2),
+        )
+
+        val usual = usualSets(workouts, ZoneOffset.UTC, today)
+
+        assertEquals(9.0..11.0, usual[Muscle.Chest])
+        assertEquals(4.5..5.5, usual[Muscle.Triceps])
+        assertEquals("Two finished weeks", emptyMap<Any, Any>(), usualSets(workouts.takeLast(3), ZoneOffset.UTC, today))
     }
 }

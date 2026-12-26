@@ -10,7 +10,7 @@ import com.repforge.core.data.PlanRepository
 import com.repforge.core.data.Repositories
 import com.repforge.core.model.EquipmentKind
 import com.repforge.core.model.Exercise
-import com.repforge.core.model.PlannedExercise
+import com.repforge.core.model.toPlanned
 import java.util.UUID
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
@@ -45,17 +45,7 @@ class LibraryViewModel(
     fun addToDay(exercise: Exercise, onAdded: () -> Unit) {
         val day = dayId ?: return
         viewModelScope.launch {
-            plan.save(
-                day,
-                PlannedExercise(
-                    id = UUID.randomUUID().toString(),
-                    exercise = exercise,
-                    sets = DEFAULT_SETS,
-                    reps = DEFAULT_REPS,
-                    restSeconds = exercise.restSeconds,
-                    targetRepsLeft = DEFAULT_REPS_LEFT,
-                ),
-            )
+            plan.save(day, exercise.toPlanned(id = UUID.randomUUID().toString()))
             onAdded()
         }
     }
@@ -66,9 +56,6 @@ class LibraryViewModel(
 
     companion object {
         private const val STOP_TIMEOUT_MILLIS = 5_000L
-        private const val DEFAULT_SETS = 3
-        private const val DEFAULT_REPS_LEFT = 2
-        private val DEFAULT_REPS = 8..12
 
         fun factory(repositories: Repositories, dayId: String?): ViewModelProvider.Factory = viewModelFactory {
             initializer { LibraryViewModel(repositories.exercises, repositories.plan, dayId) }

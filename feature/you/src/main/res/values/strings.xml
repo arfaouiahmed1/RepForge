@@ -13,7 +13,13 @@
     <string name="you_no_weight">Not logged yet</string>
     <string name="you_log_weight">Log body weight</string>
     <string name="you_remove_last">Remove the last entry</string>
+    <string name="you_weight_removed">Weigh-in removed</string>
+    <string name="you_undo">Undo</string>
+    <string name="you_last_weight">Last: %1$s %2$s on %3$s</string>
+    <string name="you_weight_wrong">Type a weight above zero</string>
+    <string name="you_big_jump">That is far from your last weigh-in. Is every digit right?</string>
     <string name="you_save">Save</string>
+    <string name="you_save_anyway">Yes, save it</string>
     <string name="you_bests">Best lifts</string>
     <string name="you_bests_help">Your highest estimated max for the lifts you train most.</string>
     <string name="you_past_workouts">Past workouts</string>

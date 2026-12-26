@@ -63,7 +63,7 @@ internal fun lift(vararg sets: WorkoutSet, kind: EquipmentKind = EquipmentKind.B
         ),
     plannedSets = 3,
     reps = 5..8,
-    targetRepsLeft = 2,
+    targetRepsLeft = 1..2,
     restSeconds = 120,
     note = "",
     sets = sets.toList(),

@@ -2,6 +2,7 @@ package com.repforge.core.data
 
 import androidx.room3.withWriteTransaction
 import com.repforge.core.database.FoodCustomRow
+import com.repforge.core.database.FoodDayRow
 import com.repforge.core.database.FoodTargetRow
 import com.repforge.core.database.MealEntryRow
 import com.repforge.core.database.UserDatabase
@@ -36,6 +37,10 @@ internal class OfflineFoodDiaryRepository(private val database: UserDatabase, pr
             all.lastOrNull { !it.validFrom.isAfter(today) }
         }
         .distinctUntilChanged()
+
+    override val completeDays: Flow<Set<LocalDate>> = database.observe("food_day") {
+        dao.completeDays().map { LocalDate.parse(it) }.toSet()
+    }
 
     override fun entries(from: LocalDate, to: LocalDate): Flow<List<MealEntry>> = database.observe("meal_entry") {
         dao.entries(from.toString(), to.toString()).map { it.toEntry() }
@@ -119,7 +124,8 @@ internal class OfflineFoodDiaryRepository(private val database: UserDatabase, pr
     }
 
     override suspend fun setTarget(target: FoodTarget) {
-        require(listOf(target.kcal, target.protein, target.carbs, target.fat).all { it >= 0 }) {
+        val numbers = listOfNotNull(target.kcal, target.protein, target.carbs, target.fat, target.bandPercent)
+        require(numbers.all { it >= 0 }) {
             "A target cannot be negative"
         }
         database.withWriteTransaction {
@@ -132,11 +138,17 @@ internal class OfflineFoodDiaryRepository(private val database: UserDatabase, pr
                     protein = target.protein,
                     carbs = target.carbs,
                     fat = target.fat,
+                    bandPercent = target.bandPercent,
                     updatedAt = clock.millis(),
                     deletedAt = null,
                 ),
             )
         }
+    }
+
+    override suspend fun setComplete(date: LocalDate, isComplete: Boolean) {
+        val now = clock.millis()
+        dao.upsertDay(FoodDayRow(date.toString(), updatedAt = now, deletedAt = if (isComplete) null else now))
     }
 
     // A value the backup check would refuse must never get into the diary.
@@ -183,5 +195,5 @@ internal class OfflineFoodDiaryRepository(private val database: UserDatabase, pr
         )
     }
 
-    private fun FoodTargetRow.toModel() = FoodTarget(LocalDate.parse(validFrom), kcal, protein, carbs, fat)
+    private fun FoodTargetRow.toModel() = FoodTarget(LocalDate.parse(validFrom), kcal, protein, carbs, fat, bandPercent)
 }

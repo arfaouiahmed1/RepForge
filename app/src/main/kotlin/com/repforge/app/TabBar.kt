@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -33,6 +34,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
@@ -63,6 +65,9 @@ private val MediumWidth = 600.dp
 private val BarHeight = 64.dp
 private val BarMargin = 12.dp
 
+/** How far above the bar the page starts to fade. */
+private val FadeAbove = 24.dp
+
 /** Floats the tabs over the content, or puts them beside it in a wide window. Hidden while [selected] is null. */
 @Composable
 internal fun WithTabs(selected: Tab?, onSelect: (Tab) -> Unit, content: @Composable (Modifier) -> Unit) {
@@ -75,13 +80,22 @@ internal fun WithTabs(selected: Tab?, onSelect: (Tab) -> Unit, content: @Composa
             }
             AnimatedVisibility(
                 visible = isVisible,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .navigationBarsPadding(),
+                modifier = Modifier.align(Alignment.BottomCenter),
                 enter = slideInVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) { it } + fadeIn(),
                 exit = slideOutVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) { it } + fadeOut(),
             ) {
-                FloatingTabs(selected, onSelect, Modifier.padding(BarMargin))
+                // Cards that scroll under the bar would otherwise be cut by it and by the system's buttons.
+                val page = MaterialTheme.colorScheme.surface
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(Brush.verticalGradient(0f to page.copy(alpha = 0f), 0.6f to page))
+                        .padding(top = FadeAbove)
+                        .navigationBarsPadding(),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    FloatingTabs(selected, onSelect, Modifier.padding(BarMargin))
+                }
             }
         }
     } else {

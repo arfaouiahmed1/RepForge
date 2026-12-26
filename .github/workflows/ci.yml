@@ -55,7 +55,8 @@ jobs:
           - name: unit tests
             tasks: >-
               :core:model:test :core:training:test :core:designsystem:testDebugUnitTest
-              :core:sound:testDebugUnitTest :core:data:testDebugUnitTest :core:food:testDebugUnitTest
+              :core:sound:testDebugUnitTest :core:database:testDebugUnitTest :core:data:testDebugUnitTest
+              :core:food:testDebugUnitTest
               :feature:food:testDebugUnitTest :feature:library:testDebugUnitTest :feature:session:testDebugUnitTest
               :feature:setup:testDebugUnitTest :feature:stats:testDebugUnitTest :core:health:testDebugUnitTest
               :core:watchlink:testDebugUnitTest :feature:today:testDebugUnitTest :feature:train:testDebugUnitTest

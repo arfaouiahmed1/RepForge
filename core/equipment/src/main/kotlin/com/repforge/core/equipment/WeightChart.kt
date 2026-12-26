@@ -35,7 +35,7 @@ fun WeightChart(
     val name = unitName(unit)
     val (date, weight) = history[selected.coerceIn(history.indices)]
     val start = history.first().first
-    val ahead = forecast?.points.orEmpty()
+    val ahead = forecast?.let { listOf(it.start) + it.points }.orEmpty()
     val span = ChronoUnit.DAYS.between(start, ahead.lastOrNull()?.date ?: history.last().first).coerceAtLeast(1)
     fun position(day: LocalDate) = ChronoUnit.DAYS.between(start, day).toFloat() / span
     LineChart(

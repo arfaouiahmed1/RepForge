@@ -28,10 +28,16 @@ private const val NORMAL_QUANTILE = 1.2816
 private const val PLATEAU_WEEKS = 4L
 private const val PLATEAU_SESSIONS = 4
 
+/** Less than 0.2% of the best per week counts as flat. */
+private const val PLATEAU_MAX_WEEKLY_GAIN = 0.002
+
 data class ForecastPoint(val date: LocalDate, val expected: Weight, val low: Weight, val high: Weight)
 
-/** Weekly [points] ahead. [perWeek] is the present pace in grams a week, negative when going down. */
-data class Forecast(val perWeek: Int, val points: List<ForecastPoint>)
+/**
+ * Weekly [points] ahead. [perWeek] is the present pace in grams a week, negative when going down. [start] is the last
+ * measured day, where single results already scatter.
+ */
+data class Forecast(val perWeek: Int, val points: List<ForecastPoint>, val start: ForecastPoint)
 
 /** The best is [weeks] weeks old, and [sessions] sessions since then have not beaten it. */
 data class Plateau(val weeks: Int, val sessions: Int)
@@ -63,18 +69,30 @@ fun forecast(history: List<Pair<LocalDate, Weight>>, today: LocalDate, weeks: In
             grams(expected + margin),
         )
     }
-    return Forecast((line.slope * DAYS_PER_WEEK).roundToInt(), points)
+    val lastDay = ChronoUnit.DAYS.between(today, last).toDouble()
+    val margin = line.margin(lastDay)
+    val measured = recent.last().second
+    val start = ForecastPoint(last, measured, grams(measured.grams - margin), grams(measured.grams + margin))
+    return Forecast((line.slope * DAYS_PER_WEEK).roundToInt(), points, start)
 }
 
-/** Null while the best is recent, or while too few sessions have tried to beat it. */
+/**
+ * Null while the best is recent, while too few sessions have tried to beat it, or while the recent trend
+ * since that best is clearly rising (avoiding false alarms after one unusually good session).
+ */
 fun plateau(history: List<StrengthPoint>, today: LocalDate): Plateau? {
     val best = history.maxByOrNull { it.max } ?: return null
     val sessions = history.count { it.date > best.date }
     val weeks = ChronoUnit.WEEKS.between(best.date, today)
     val isTraining = history.last().date >= today.minusDays(STALE_DAYS)
-    return Plateau(weeks.toInt(), sessions).takeIf {
-        weeks >= PLATEAU_WEEKS && sessions >= PLATEAU_SESSIONS && isTraining
-    }
+    if (weeks < PLATEAU_WEEKS || sessions < PLATEAU_SESSIONS || !isTraining) return null
+    val afterBest = history.filter { it.date > best.date }
+    if (afterBest.first().date == afterBest.last().date) return Plateau(weeks.toInt(), sessions)
+    val trend = fitLine(
+        afterBest.map { ChronoUnit.DAYS.between(today, it.date).toDouble() to it.max.grams.toDouble() },
+    )
+    val isRising = trend.slope * DAYS_PER_WEEK > best.max.grams * PLATEAU_MAX_WEEKLY_GAIN
+    return if (isRising) null else Plateau(weeks.toInt(), sessions)
 }
 
 private fun grams(value: Double) = Weight(max(0, value.roundToInt()))

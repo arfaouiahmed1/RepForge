@@ -2,18 +2,22 @@ package com.repforge.feature.session
 
 import com.repforge.core.data.ExerciseRepository
 import com.repforge.core.data.GymRepository
+import com.repforge.core.data.LiveSessionRepository
 import com.repforge.core.data.SettingsRepository
 import com.repforge.core.data.WorkoutRepository
 import com.repforge.core.model.EquipmentKind
 import com.repforge.core.model.Exercise
 import com.repforge.core.model.Gym
+import com.repforge.core.model.LiveSession
 import com.repforge.core.model.Muscle
 import com.repforge.core.model.PlanDay
+import com.repforge.core.model.PlannedExercise
 import com.repforge.core.model.PlatePair
 import com.repforge.core.model.SetType
 import com.repforge.core.model.Settings
 import com.repforge.core.model.Weight
 import com.repforge.core.model.Workout
+import com.repforge.core.model.WorkoutCondition
 import com.repforge.core.model.WorkoutLift
 import com.repforge.core.model.WorkoutSet
 import com.repforge.core.sound.GymFeedback
@@ -49,7 +53,7 @@ internal fun exercise(id: String, kind: EquipmentKind, muscle: Muscle, helpers: 
     Exercise(id, id, kind, muscle, helpers, restSeconds = 90, cues = emptyList())
 
 internal fun lift(exercise: Exercise, plannedSets: Int = 3, sets: List<WorkoutSet> = emptyList()) =
-    WorkoutLift("lift-${exercise.id}", exercise, plannedSets, 4..6, 2, restSeconds = 90, note = "", sets = sets)
+    WorkoutLift("lift-${exercise.id}", exercise, plannedSets, 4..6, 1..2, restSeconds = 90, note = "", sets = sets)
 
 internal fun set(id: String, kilograms: Double, reps: Int, at: Instant = START, type: SetType = SetType.Working) =
     WorkoutSet(id, type, Weight.kg(kilograms), reps, repsLeft = null, completedAt = at)
@@ -79,6 +83,19 @@ internal class FakeWorkouts : WorkoutRepository {
 
     override suspend fun start(day: PlanDay): Workout = checkNotNull(active.value)
 
+    override suspend fun startUnplanned(name: String): Workout = workout().copy(name = name).also { active.value = it }
+
+    override suspend fun addLift(workoutId: String, lift: PlannedExercise): String {
+        active.update { it?.copy(lifts = it.lifts + lift(lift.exercise, plannedSets = lift.sets)) }
+        return "lift-${lift.exercise.id}"
+    }
+
+    override suspend fun addPlannedSet(liftId: String) =
+        updateLift(liftId) { it.copy(plannedSets = it.plannedSets + 1) }
+
+    override suspend fun setGoal(liftId: String, reps: IntRange, repsLeft: IntRange) =
+        updateLift(liftId) { it.copy(reps = reps, targetRepsLeft = repsLeft) }
+
     override suspend fun saveSet(liftId: String, set: WorkoutSet) {
         gate?.await()
         savedSets++
@@ -101,8 +118,8 @@ internal class FakeWorkouts : WorkoutRepository {
         it.copy(exercise = exercise)
     }
 
-    override suspend fun finish(workoutId: String, note: String) {
-        val finished = checkNotNull(active.value).copy(note = note, endedAt = START)
+    override suspend fun finish(workoutId: String, note: String, condition: WorkoutCondition?) {
+        val finished = checkNotNull(active.value).copy(note = note, condition = condition, endedAt = START)
         history.value = listOf(finished) + history.value
         active.value = null
     }
@@ -120,6 +137,22 @@ internal class FakeWorkouts : WorkoutRepository {
     override suspend fun import(workout: Workout) = error("Not used by a session")
 
     override suspend fun delete(workoutId: String) = error("Not used by a session")
+}
+
+/** What is in memory is lost with the process; what is in [stored] is not. */
+internal class FakeLiveSession(private var stored: LiveSession? = null) : LiveSessionRepository {
+    override val session = MutableStateFlow<LiveSession?>(null)
+
+    override suspend fun load() {
+        session.value = stored
+    }
+
+    override suspend fun update(change: (LiveSession?) -> LiveSession?) {
+        session.update(change)
+        stored = session.value
+    }
+
+    fun afterProcessDeath() = FakeLiveSession(stored)
 }
 
 internal class FakeExercises : ExerciseRepository {
@@ -154,19 +187,36 @@ internal class FakeSetNotice : SetNotice {
     /** The rest being shown and what follows it, or null. */
     var rest: Pair<Instant, SetCard>? = null
 
+    /** The end of a rest that is not shown, or null. */
+    var alarm: Instant? = null
+
+    /** What follows each rest that was announced as over. */
+    val over = mutableListOf<SetCard>()
+
     override fun showSet(set: SetCard) {
+        clear()
         this.set = set
-        rest = null
+    }
+
+    override fun showOver(next: SetCard) {
+        clear()
+        over += next
     }
 
     override fun showRest(endsAt: Instant, next: SetCard) {
-        set = null
+        clear()
         rest = endsAt to next
+    }
+
+    override fun setAlarm(endsAt: Instant, next: SetCard) {
+        clear()
+        alarm = endsAt
     }
 
     override fun clear() {
         set = null
         rest = null
+        alarm = null
     }
 }
 

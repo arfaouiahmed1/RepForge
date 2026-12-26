@@ -25,6 +25,7 @@ import com.repforge.core.training.LoadResult
 import com.repforge.core.training.SuggestionReason
 import com.repforge.core.training.daysAway
 import com.repforge.core.training.daysDoneOn
+import com.repforge.core.training.lastTrained
 import com.repforge.core.training.loadBar
 import com.repforge.core.training.nextDay
 import com.repforge.core.training.suggestNext
@@ -115,6 +116,14 @@ class TodayViewModel(
         viewModelScope.launch { if (startNextWorkout(plan, workouts, clock)) onStarted() }
     }
 
+    /** A workout without a plan day; lifts are picked on the way. */
+    fun startUnplanned(name: String, onStarted: () -> Unit) {
+        viewModelScope.launch {
+            workouts.startUnplanned(name)
+            onStarted()
+        }
+    }
+
     private fun buildState(
         days: List<PlanDay>,
         active: Workout?,
@@ -125,7 +134,7 @@ class TodayViewModel(
     ): TodayUiState {
         val today = LocalDate.now(clock)
         val done = history.daysDoneOn(today, clock.zone)
-        val day = nextDay(days, today, done)
+        val day = nextDay(days, today, done, history.lastTrained(clock.zone))
         val lifts = active?.lifts ?: day?.exercises?.map { it.asLift() } ?: return TodayUiState.NoPlan
         return TodayUiState.Ready(
             workoutName = active?.name ?: day?.name.orEmpty(),
@@ -141,7 +150,7 @@ class TodayViewModel(
     }
 
     private fun PlannedExercise.asLift() =
-        WorkoutLift(id, exercise, sets, reps, targetRepsLeft, restSeconds, note = "", sets = emptyList())
+        WorkoutLift(id, exercise, sets, reps, targetRepsLeft, restSeconds, "", emptyList(), minRestSeconds)
 
     private fun toLift(lift: WorkoutLift, history: List<Workout>, gym: Gym, suggest: Boolean): TodayLift {
         val exercise = lift.exercise
@@ -209,8 +218,9 @@ suspend fun startNextWorkout(
 ): Boolean {
     if (workouts.active.first() != null) return true
     val today = LocalDate.now(clock)
-    val done = workouts.history.first().daysDoneOn(today, clock.zone)
-    val day = nextDay(plan.days.first(), today, done) ?: return false
+    val history = workouts.history.first()
+    val done = history.daysDoneOn(today, clock.zone)
+    val day = nextDay(plan.days.first(), today, done, history.lastTrained(clock.zone)) ?: return false
     workouts.start(day)
     return true
 }

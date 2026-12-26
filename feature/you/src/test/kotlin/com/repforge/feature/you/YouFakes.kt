@@ -14,6 +14,7 @@ import com.repforge.core.model.SetType
 import com.repforge.core.model.Settings
 import com.repforge.core.model.Weight
 import com.repforge.core.model.Workout
+import com.repforge.core.model.WorkoutCondition
 import com.repforge.core.model.WorkoutLift
 import com.repforge.core.model.WorkoutSet
 import java.time.Clock
@@ -42,7 +43,7 @@ internal fun planDay(id: String, vararg exercises: Exercise) = PlanDay(
     id = id,
     name = id,
     weekday = null,
-    exercises = exercises.map { PlannedExercise("planned-$id-${it.id}", it, 3, 5..8, 90, 2) },
+    exercises = exercises.map { PlannedExercise("planned-$id-${it.id}", it, 3, 5..8, 90, 1..2) },
 )
 
 internal fun lift(exercise: Exercise, kilograms: Double, reps: Int = 1, at: Instant = TODAY_TIME) = WorkoutLift(
@@ -50,7 +51,7 @@ internal fun lift(exercise: Exercise, kilograms: Double, reps: Int = 1, at: Inst
     exercise = exercise,
     plannedSets = 3,
     reps = 5..8,
-    targetRepsLeft = 2,
+    targetRepsLeft = 1..2,
     restSeconds = 90,
     note = "",
     sets = listOf(WorkoutSet("set-${exercise.id}", SetType.Working, Weight.kg(kilograms), reps, null, at)),
@@ -103,6 +104,14 @@ internal class FakeWorkouts : WorkoutRepository {
 
     override suspend fun start(day: PlanDay): Workout = error("Not used by You")
 
+    override suspend fun startUnplanned(name: String): Workout = error("Not used by You")
+
+    override suspend fun addLift(workoutId: String, lift: PlannedExercise): String = error("Not used by You")
+
+    override suspend fun addPlannedSet(liftId: String) = error("Not used by You")
+
+    override suspend fun setGoal(liftId: String, reps: IntRange, repsLeft: IntRange) = error("Not used by You")
+
     override suspend fun saveSet(liftId: String, set: WorkoutSet) = error("Not used by You")
 
     override suspend fun removeSet(setId: String) = error("Not used by You")
@@ -111,7 +120,8 @@ internal class FakeWorkouts : WorkoutRepository {
 
     override suspend fun swapExercise(liftId: String, exercise: Exercise) = error("Not used by You")
 
-    override suspend fun finish(workoutId: String, note: String) = error("Not used by You")
+    override suspend fun finish(workoutId: String, note: String, condition: WorkoutCondition?) =
+        error("Not used by You")
 
     override suspend fun discard(workoutId: String) = error("Not used by You")
 
@@ -131,6 +141,10 @@ internal class FakeBodyWeight(private val clock: Clock) : BodyWeightRepository {
 
     override suspend fun remove(entryId: String) {
         entries.update { list -> list.filterNot { it.id == entryId } }
+    }
+
+    override suspend fun restore(entry: BodyWeightEntry) {
+        entries.update { (it + entry).sortedBy { item -> item.measuredAt } }
     }
 }
 

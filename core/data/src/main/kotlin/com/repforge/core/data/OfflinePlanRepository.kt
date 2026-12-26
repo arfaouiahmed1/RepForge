@@ -31,8 +31,10 @@ internal class OfflinePlanRepository(private val database: UserDatabase, private
                     sets = exercise.sets,
                     repMin = exercise.reps.first,
                     repMax = exercise.reps.last,
-                    targetRepsLeft = exercise.targetRepsLeft,
+                    targetRepsLeft = exercise.targetRepsLeft.first,
+                    targetRepsLeftMax = exercise.targetRepsLeft.last,
                     restSeconds = exercise.restSeconds,
+                    restMinSeconds = exercise.minRestSeconds,
                     updatedAt = clock.millis(),
                     deletedAt = null,
                 ),
@@ -98,7 +100,8 @@ internal class OfflinePlanRepository(private val database: UserDatabase, private
                         sets = row.sets,
                         reps = row.repMin..row.repMax,
                         restSeconds = row.restSeconds,
-                        targetRepsLeft = row.targetRepsLeft,
+                        targetRepsLeft = row.targetRepsLeft..(row.targetRepsLeftMax ?: row.targetRepsLeft),
+                        minRestSeconds = row.restMinSeconds,
                     )
                 },
             )
