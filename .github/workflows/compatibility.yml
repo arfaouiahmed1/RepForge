@@ -1,0 +1,122 @@
+name: Compatibility
+
+# Builds the R8-minified release APK (signed with a throwaway runner key) and smoke-tests it
+# across multiple Android API levels so release-only and version-specific crashes surface early.
+on:
+  pull_request:
+    paths:
+      - 'app/**'
+      - 'core/**'
+      - 'feature/**'
+      - 'gradle/**'
+      - 'scripts/release-smoke.sh'
+      - '.github/workflows/compatibility.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: compat-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-release:
+    name: Build R8 release APK (throwaway key)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          cache-read-only: true
+      - name: Generate ephemeral signing key for smoke testing
+        run: |
+          pass="$(openssl rand -hex 16)"
+          keytool -genkeypair \
+            -storetype PKCS12 \
+            -keystore "$RUNNER_TEMP/smoke.p12" \
+            -storepass "$pass" \
+            -keypass "$pass" \
+            -alias smoke \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 1 \
+            -dname "CN=RepForge Smoke"
+          echo "::add-mask::$pass"
+          echo "SMOKE_PASS=$pass" >> "$GITHUB_ENV"
+      - name: Build release APK with R8 and resource shrinking
+        env:
+          RELEASE_KEYSTORE_PATH: ${{ runner.temp }}/smoke.p12
+          RELEASE_KEYSTORE_PASSWORD: ${{ env.SMOKE_PASS }}
+          RELEASE_KEY_ALIAS: smoke
+          RELEASE_KEY_PASSWORD: ${{ env.SMOKE_PASS }}
+        run: ./gradlew :app:assembleRelease
+      - name: Remove ephemeral signing key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/smoke.p12"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-smoke-apk
+          path: |
+            app/build/outputs/apk/release/app-release.apk
+            app/build/outputs/mapping/release/mapping.txt
+          if-no-files-found: error
+          retention-days: 7
+
+  smoke:
+    name: Release smoke (API ${{ matrix.api }})
+    needs: build-release
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - api: 28
+            arch: x86_64
+            target: google_apis
+          - api: 31
+            arch: x86_64
+            target: google_apis
+          - api: 34
+            arch: x86_64
+            target: google_apis
+          - api: 36
+            arch: x86_64
+            target: google_apis
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-smoke-apk
+          path: smoke-apk
+      - name: Allow hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' |
+            sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Boot emulator and smoke-test release APK
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: ${{ matrix.api }}
+          arch: ${{ matrix.arch }}
+          target: ${{ matrix.target }}
+          profile: pixel_7
+          disable-animations: false
+          script: |
+            apk=$(find smoke-apk -name '*.apk' | head -n 1)
+            bash scripts/release-smoke.sh "${{ matrix.api }}" "$apk"
+      - name: Upload logs and screenshots
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: compat-api-${{ matrix.api }}
+          path: compat/api-${{ matrix.api }}
+          if-no-files-found: warn
+          retention-days: 7
