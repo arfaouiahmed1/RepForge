@@ -11,6 +11,15 @@ on:
       - 'gradle/**'
       - 'scripts/release-smoke.sh'
       - '.github/workflows/compatibility.yml'
+  push:
+    branches: [main, rebuild]
+    paths:
+      - 'app/**'
+      - 'core/**'
+      - 'feature/**'
+      - 'gradle/**'
+      - 'scripts/release-smoke.sh'
+      - '.github/workflows/compatibility.yml'
   workflow_dispatch:
 
 permissions:
@@ -33,7 +42,7 @@ jobs:
           java-version: 21
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
-          cache-read-only: true
+          cache-read-only: ${{ github.event_name == 'pull_request' }}
       - name: Generate ephemeral signing key for smoke testing
         run: |
           pass="$(openssl rand -hex 16)"
