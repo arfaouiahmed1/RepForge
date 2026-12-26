@@ -1,6 +1,8 @@
 package com.repforge.core.training
 
 import com.repforge.core.model.EquipmentKind
+import com.repforge.core.model.Exercise
+import com.repforge.core.model.LoadType
 import com.repforge.core.model.Muscle
 import com.repforge.core.model.SetType
 import com.repforge.core.model.Weight
@@ -62,6 +64,20 @@ fun WorkoutSet.estimatedMax(kind: EquipmentKind, bodyWeight: Weight?): Weight? {
             weight
         }
     return if (load > Weight.Zero) estimatedMax(load, reps) else null
+}
+
+/** Weight moved in the set using [exercise]'s [LoadType] (avoids doubling single-dumbbell lifts). */
+fun WorkoutSet.tonnage(exercise: Exercise, bodyWeight: Weight?): Weight {
+    if (type == SetType.WarmUp) return Weight.Zero
+    val load =
+        when (exercise.loadType) {
+            LoadType.Pair -> Math.multiplyExact(weight.grams, 2)
+            LoadType.Added -> Math.addExact(weight.grams, bodyWeight?.grams ?: 0)
+            LoadType.Assisted -> (bodyWeight?.grams ?: 0).minus(weight.grams).coerceAtLeast(0)
+            LoadType.Band, LoadType.None -> 0
+            LoadType.PerSide, LoadType.Single, LoadType.Stack -> weight.grams
+        }
+    return Weight(Math.multiplyExact(load, reps))
 }
 
 /** Weight moved in the set. An unknown body weight leaves only the added weight. */

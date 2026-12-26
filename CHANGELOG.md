@@ -27,6 +27,8 @@ All notable changes are listed here. The format follows
 - Your weekly sets per muscle, next to what you usually do and a general guide of 10 to 20 sets.
 - Sets of 11 to 15 reps now give an estimated max, marked as a rough one.
 - Effort-adjusted estimated max and rep-max table helpers, plus a Strong and Hevy CSV import parser.
+- Split exercise load/measure/pattern model and feature-scoped Health Connect permission sets as
+  foundations for a larger catalogue and future activity reads.
 - Undo after removing a weigh-in.
 
 ### Changed
