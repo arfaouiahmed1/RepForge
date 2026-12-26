@@ -32,28 +32,31 @@ internal fun FoodStatsContent(viewModel: StatsViewModel) {
         return
     }
     Average(stats)
-    CardTile {
-        val locale = LocalLocale.current.platformLocale
-        val bars = stats.days.mapIndexed { index, day ->
-            ChartBar(
-                label = day.date.dayOfWeek.getDisplayName(TextStyle.SHORT, locale),
-                value = day.kcal?.toFloat(),
-                isMarked = index == stats.days.lastIndex,
+    // Until a day is finished there is nothing to compare, and one bar looks like a broken chart.
+    if (stats.averageKcal != null) {
+        CardTile {
+            val locale = LocalLocale.current.platformLocale
+            val bars = stats.days.mapIndexed { index, day ->
+                ChartBar(
+                    label = day.date.dayOfWeek.getDisplayName(TextStyle.SHORT, locale),
+                    value = day.kcal?.toFloat(),
+                    isMarked = index == stats.days.lastIndex,
+                )
+            }
+            val spoken = bars.mapNotNull { bar -> bar.value?.let { "${bar.label} ${it.roundToInt()}" } }.joinToString()
+            BarChart(
+                bars = bars,
+                contentDescription = stringResource(R.string.stats_food_chart_values, spoken),
+                color = MaterialTheme.colorScheme.primary,
+                markedColor = RepForgeTheme.colors.second,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(200.dp),
+                target = stats.target?.kcal?.toFloat(),
+                band = stats.target?.kcalRange?.let { it.first.toFloat()..it.last.toFloat() },
             )
+            Text(text = stringResource(R.string.stats_food_chart), style = MaterialTheme.typography.bodySmall)
         }
-        val spoken = bars.mapNotNull { bar -> bar.value?.let { "${bar.label} ${it.roundToInt()}" } }.joinToString()
-        BarChart(
-            bars = bars,
-            contentDescription = stringResource(R.string.stats_food_chart_values, spoken),
-            color = MaterialTheme.colorScheme.primary,
-            markedColor = RepForgeTheme.colors.second,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(200.dp),
-            target = stats.target?.kcal?.toFloat(),
-            band = stats.target?.kcalRange?.let { it.first.toFloat()..it.last.toFloat() },
-        )
-        Text(text = stringResource(R.string.stats_food_chart), style = MaterialTheme.typography.bodySmall)
     }
     OnTarget(stats)
 }
