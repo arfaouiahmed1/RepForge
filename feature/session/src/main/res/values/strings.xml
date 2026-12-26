@@ -58,6 +58,7 @@
     <string name="session_rest">Rest</string>
     <string name="session_rest_ready">Ready when you are</string>
     <string name="session_rest_of">of %1$s</string>
+    <string name="session_exact">With the screen off, the end of a rest can come late. Tap to allow exact alarms.</string>
     <string name="session_start_now">Start now</string>
     <string name="session_load_for_reps">%1$s %2$s, %3$s</string>
     <string name="session_next_set">Next: %1$s</string>

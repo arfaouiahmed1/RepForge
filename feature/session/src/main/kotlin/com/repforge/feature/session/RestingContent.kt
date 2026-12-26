@@ -14,9 +14,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -33,12 +36,14 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.repforge.core.designsystem.component.ActionButton
@@ -53,13 +58,14 @@ import com.repforge.core.equipment.RepsLeftOptions
 import com.repforge.core.equipment.repsLeftText
 import com.repforge.core.equipment.unitName
 import com.repforge.core.model.format
+import com.repforge.core.sound.DeviceRestAlert
+import com.repforge.core.sound.REST_STEP_SECONDS
 import java.time.Duration
 import java.time.Instant
 import kotlin.math.PI
 import kotlin.math.sin
 import kotlinx.coroutines.delay
 
-private const val REST_STEP_SECONDS = 15
 private const val TICK_MILLIS = 200L
 private const val WAVE_MILLIS = 4000
 
@@ -111,6 +117,7 @@ internal fun RestingContent(state: SessionUiState.Resting, actions: SessionActio
                 ),
                 color = colors.onRest,
             )
+            if (state.showsNotification) ExactAlarmHint()
         },
         bottom = {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -136,6 +143,36 @@ internal fun RestingContent(state: SessionUiState.Resting, actions: SessionActio
     )
     if (showsSets && state.doneLift != null) {
         LoggedSetsSheet(state.doneLift, state.unit, actions, onDismiss = { showsSets = false })
+    }
+}
+
+/** Android refuses exact alarms to new apps, and then the end of a rest can come minutes late with the screen off. */
+@Composable
+private fun ExactAlarmHint() {
+    val colors = RepForgeTheme.colors
+    val context = LocalContext.current
+    // Changes in the system settings, so it is read again on the way back.
+    var isExact by remember { mutableStateOf(true) }
+    LifecycleResumeEffect(Unit) {
+        isExact = DeviceRestAlert.canBeExact(context)
+        onPauseOrDispose {}
+    }
+    if (isExact) return
+    Surface(
+        onClick = { DeviceRestAlert.askForExact(context) },
+        modifier = Modifier.padding(top = 8.dp),
+        shape = MaterialTheme.shapes.large,
+        color = colors.restControl,
+        contentColor = colors.onRest,
+    ) {
+        Text(
+            text = stringResource(R.string.session_exact),
+            modifier = Modifier
+                .heightIn(min = 48.dp)
+                .wrapContentHeight()
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            style = MaterialTheme.typography.bodyMedium,
+        )
     }
 }
 

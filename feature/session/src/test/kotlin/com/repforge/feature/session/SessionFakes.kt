@@ -187,28 +187,36 @@ internal class FakeSetNotice : SetNotice {
     /** The rest being shown and what follows it, or null. */
     var rest: Pair<Instant, SetCard>? = null
 
+    /** The end of a rest that is not shown, or null. */
+    var alarm: Instant? = null
+
     /** What follows each rest that was announced as over. */
     val over = mutableListOf<SetCard>()
 
     override fun showSet(set: SetCard) {
+        clear()
         this.set = set
-        rest = null
     }
 
     override fun showOver(next: SetCard) {
+        clear()
         over += next
-        set = null
-        rest = null
     }
 
     override fun showRest(endsAt: Instant, next: SetCard) {
-        set = null
+        clear()
         rest = endsAt to next
+    }
+
+    override fun setAlarm(endsAt: Instant, next: SetCard) {
+        clear()
+        alarm = endsAt
     }
 
     override fun clear() {
         set = null
         rest = null
+        alarm = null
     }
 }
 

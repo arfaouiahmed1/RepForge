@@ -182,3 +182,11 @@ internal fun swapOptions(lift: WorkoutLift, workout: Workout, exercises: List<Ex
     val (sameMuscle, others) = exercises.filter { it.id !in used }.partition { it.muscle == lift.exercise.muscle }
     return sameMuscle + others.filter { other -> other.helpers.any { it in lift.exercise.helpers } }
 }
+
+/** Whether the lifter may be doing a set. The notification does not know about the button that starts one. */
+internal val LiveSession.isSetUp: Boolean
+    get() = when (phase) {
+        SessionPhase.Load, SessionPhase.Lifting -> true
+        SessionPhase.Resting, SessionPhase.NewBest -> rest?.hasRung == true
+        SessionPhase.LastSet, SessionPhase.Summary -> false
+    }

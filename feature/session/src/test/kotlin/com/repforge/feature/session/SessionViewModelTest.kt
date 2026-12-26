@@ -13,6 +13,7 @@ import com.repforge.core.training.SuggestionReason
 import com.repforge.core.training.setsDone
 import java.time.Duration
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -43,8 +44,12 @@ class SessionViewModelTest {
     @After
     fun resetMainDispatcher() = Dispatchers.resetMain()
 
-    private fun viewModel(liveSession: LiveSessionRepository = this.liveSession) =
-        SessionViewModel(FakeExercises(), FakeGym(), workouts, liveSession, settings, feedback, setNotice, clock)
+    private fun viewModel(liveSession: LiveSessionRepository = this.liveSession): SessionViewModel {
+        val scope = CoroutineScope(Dispatchers.Main)
+        val control =
+            SessionControl(FakeExercises(), FakeGym(), workouts, liveSession, settings, setNotice, scope, clock)
+        return SessionViewModel(control, workouts, liveSession, settings, feedback, clock)
+    }
 
     private fun SessionViewModel.loading() = state.value as SessionUiState.Load
 

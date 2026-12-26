@@ -71,7 +71,7 @@ class RestBell(
             if (lateBy < LATE_MILLIS) {
                 feedback.play(GymSound.RestOver, audible = settings.metalSounds, vibrate = settings.vibration)
             }
-            next?.let(setNotice::showSet)
+            if (!session.isNoticeDismissed) next?.let(setNotice::showSet)
         } else if (byAlarm || lateBy < LATE_MILLIS) {
             // The rest stays, so that the session keeps the notification until the lifter is back.
             liveSession.update { it?.copy(rest = it.rest?.copy(hasRung = true)) }

@@ -22,8 +22,6 @@ private const val NOTIFICATION_ID = 1
 internal class NotificationPost(private val context: Context) {
     private val manager = NotificationManagerCompat.from(context)
 
-    fun canPromote(): Boolean = manager.canPostPromotedNotifications()
-
     fun builder(channel: String) = NotificationCompat.Builder(context, channel)
         .setSmallIcon(BrandR.drawable.ic_repforge_small)
         .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
@@ -38,9 +36,12 @@ internal class NotificationPost(private val context: Context) {
 
     fun clear() = manager.cancel(NOTIFICATION_ID)
 
-    private fun openApp(): PendingIntent? = context.packageManager.getLaunchIntentForPackage(context.packageName)?.let {
-        PendingIntent.getActivity(context, 0, it, PendingIntent.FLAG_IMMUTABLE)
-    }
+    /** With an [action] the app can tell that it has to open more than its first screen. */
+    fun openApp(action: String? = null): PendingIntent? =
+        context.packageManager.getLaunchIntentForPackage(context.packageName)?.let { launch ->
+            if (action != null) launch.action = action
+            PendingIntent.getActivity(context, 0, launch, PendingIntent.FLAG_IMMUTABLE)
+        }
 
     private fun createChannels() {
         val sound = Uri.parse("android.resource://${context.packageName}/${R.raw.rest_over_1}")

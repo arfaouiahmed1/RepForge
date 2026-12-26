@@ -144,6 +144,16 @@ class RestBellTest {
     }
 
     @Test
+    fun `a notification that was swiped away stays away while the app is on screen`() = runTest {
+        start(bell(FakeLiveSession(resting.copy(isNoticeDismissed = true))))
+
+        pass(REST_SECONDS)
+
+        assertEquals(1, rings.size)
+        assertNull(setNotice.set)
+    }
+
+    @Test
     fun `a finished workout stays silent`() = runTest {
         val bell = bell(FakeLiveSession(resting))
         workouts.active.value = null

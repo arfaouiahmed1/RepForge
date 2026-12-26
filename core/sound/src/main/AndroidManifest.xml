@@ -9,6 +9,9 @@
 
     <application>
         <receiver
+            android:name=".NoticeReceiver"
+            android:exported="false" />
+        <receiver
             android:name=".RestOverReceiver"
             android:exported="false" />
     </application>
