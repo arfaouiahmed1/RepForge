@@ -1,21 +1,21 @@
 package com.repforge.feature.food
 
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.repforge.core.designsystem.component.ActionButton
+import com.repforge.core.designsystem.component.ForgeNumberField
+import com.repforge.core.designsystem.component.ForgeTextField
+import com.repforge.core.designsystem.component.SegmentedColumn
 import com.repforge.core.designsystem.component.Sheet
+import com.repforge.core.designsystem.component.parseAmount
 import com.repforge.core.model.Food
 import com.repforge.core.model.FoodSource
 import com.repforge.core.model.FoodTarget
@@ -39,10 +39,12 @@ internal fun TargetSheet(
     val numbers = listOf(kcal, protein, carbs, fat).map { parseAmount(it)?.roundToInt() }
     Sheet(title = stringResource(R.string.food_target), onDismiss = onDismiss) { close ->
         Text(stringResource(R.string.food_target_hint))
-        AmountField(kcal, { kcal = it }, stringResource(R.string.food_calories), R.string.food_kcal_unit)
-        AmountField(protein, { protein = it }, stringResource(R.string.food_protein))
-        AmountField(carbs, { carbs = it }, stringResource(R.string.food_carbs))
-        AmountField(fat, { fat = it }, stringResource(R.string.food_fat), isLast = true)
+        SegmentedColumn {
+            GramsPer100g(0, stringResource(R.string.food_calories), kcal) { kcal = it }
+            GramsPer100g(1, stringResource(R.string.food_protein), protein) { protein = it }
+            GramsPer100g(2, stringResource(R.string.food_carbs), carbs) { carbs = it }
+            GramsPer100g(3, stringResource(R.string.food_fat), fat) { fat = it }
+        }
         ActionButton(
             text = stringResource(R.string.food_save),
             onClick = {
@@ -68,56 +70,75 @@ internal fun OwnFoodSheet(start: Food?, id: String, onSave: (Food) -> Unit, onDi
     var carbs by rememberSaveable { mutableStateOf(start?.per100g?.carbs.typed()) }
     var fat by rememberSaveable { mutableStateOf(start?.per100g?.fat.typed()) }
     var serving by rememberSaveable { mutableStateOf(start?.servingGrams?.toString().orEmpty()) }
-    val fields = listOf(kcal, protein, carbs, fat, serving)
-    Sheet(title = stringResource(R.string.food_own), onDismiss = onDismiss) { close ->
-        OutlinedTextField(
+    val per100g = Nutrients(parseAmount(kcal), parseAmount(protein), parseAmount(carbs), parseAmount(fat))
+    val isPossible = per100g.isPossiblePer100g()
+    Sheet(
+        title = stringResource(R.string.food_own),
+        onDismiss = onDismiss,
+        action = { close ->
+            ActionButton(
+                text = stringResource(R.string.food_save),
+                onClick = {
+                    val servingGrams = parseAmount(serving)?.roundToInt()?.takeIf { it > 0 }
+                    onSave(Food(id, FoodSource.Custom, name.trim(), start?.brand, per100g, servingGrams))
+                    close()
+                },
+                height = 64.dp,
+                enabled = name.isNotBlank() && per100g.kcal != null && isPossible,
+            )
+        },
+    ) {
+        ForgeTextField(
             value = name,
             onValueChange = { name = it.take(MAX_NAME) },
-            modifier = Modifier.fillMaxWidth(),
-            label = { Text(stringResource(R.string.food_name)) },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+            label = stringResource(R.string.food_name),
+            imeAction = ImeAction.Next,
         )
         Text(stringResource(R.string.food_per_100))
-        AmountField(kcal, { kcal = it }, stringResource(R.string.food_calories), R.string.food_kcal_unit)
-        AmountField(protein, { protein = it }, stringResource(R.string.food_protein))
-        AmountField(carbs, { carbs = it }, stringResource(R.string.food_carbs))
-        AmountField(fat, { fat = it }, stringResource(R.string.food_fat))
-        AmountField(serving, { serving = it }, stringResource(R.string.food_serving), isLast = true)
-        ActionButton(
-            text = stringResource(R.string.food_save),
-            onClick = {
-                val nutrients = Nutrients(parseAmount(kcal), parseAmount(protein), parseAmount(carbs), parseAmount(fat))
-                val servingGrams = parseAmount(serving)?.roundToInt()?.takeIf { it > 0 }
-                onSave(Food(id, FoodSource.Custom, name.trim(), start?.brand, nutrients, servingGrams))
-                close()
-            },
-            height = 64.dp,
-            enabled = name.isNotBlank() && kcal.isNotBlank() && fields.all { it.isBlank() || parseAmount(it) != null },
+        SegmentedColumn {
+            ForgeNumberField(
+                text = kcal,
+                onTextChange = { kcal = it },
+                label = stringResource(R.string.food_calories),
+                unit = stringResource(R.string.food_kcal_unit),
+                index = 0,
+                count = 4,
+                problem = stringResource(R.string.food_too_much_energy, MAX_KCAL_PER_100G)
+                    .takeIf { (per100g.kcal ?: 0.0) > MAX_KCAL_PER_100G },
+                imeAction = ImeAction.Next,
+            )
+            GramsPer100g(1, stringResource(R.string.food_protein), protein) { protein = it }
+            GramsPer100g(2, stringResource(R.string.food_carbs), carbs) { carbs = it }
+            GramsPer100g(3, stringResource(R.string.food_fat), fat) { fat = it }
+        }
+        if (per100g.macroGrams() > MAX_MACROS_PER_100G) {
+            Text(
+                text = stringResource(R.string.food_macros_over_100),
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
+        ForgeNumberField(
+            text = serving,
+            onTextChange = { serving = it },
+            label = stringResource(R.string.food_serving),
+            unit = stringResource(R.string.food_gram_unit),
+            supporting = stringResource(R.string.food_serving_hint),
         )
     }
 }
 
 @Composable
-private fun AmountField(
-    text: String,
-    onChange: (String) -> Unit,
-    label: String,
-    unit: Int = R.string.food_gram_unit,
-    isLast: Boolean = false,
-) {
-    OutlinedTextField(
-        value = text,
-        onValueChange = onChange,
-        modifier = Modifier.fillMaxWidth(),
-        label = { Text(label) },
-        suffix = { Text(stringResource(unit)) },
-        isError = text.isNotBlank() && parseAmount(text) == null,
-        keyboardOptions = KeyboardOptions(
-            keyboardType = KeyboardType.Decimal,
-            imeAction = if (isLast) ImeAction.Done else ImeAction.Next,
-        ),
-        singleLine = true,
+private fun GramsPer100g(index: Int, label: String, text: String, onChange: (String) -> Unit) {
+    ForgeNumberField(
+        text = text,
+        onTextChange = onChange,
+        label = label,
+        unit = stringResource(R.string.food_gram_unit),
+        index = index,
+        count = 4,
+        problem = stringResource(R.string.food_too_many_grams).takeIf { (parseAmount(text) ?: 0.0) > GRAMS_PER_100G },
+        imeAction = ImeAction.Next,
     )
 }
 

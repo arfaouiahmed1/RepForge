@@ -39,4 +39,17 @@ class BarcodeReaderTest {
         const val HEIGHT = 200
         const val WHITE: Byte = -1
     }
+
+    @Test
+    fun `a typed code has to end in its check digit`() {
+        assertEquals("4006381333931", productCode("4006381333931"))
+        assertEquals("96385074", productCode("96385074"))
+        assertNull("One digit wrong", productCode("4006381333921"))
+        assertNull("One digit missing", productCode("400638133393"))
+    }
+
+    @Test
+    fun `the short american code is typed as printed and looked up in full`() {
+        assertEquals("042100005264", productCode("04252614"))
+    }
 }
