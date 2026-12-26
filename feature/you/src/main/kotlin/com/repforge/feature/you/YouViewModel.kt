@@ -109,7 +109,7 @@ class YouViewModel(
         val shown = history.filter { it.startedAt >= start }
         val trend = bodyWeightTrend(weights, clock.zone)
         val rawDaily = weights
-            .groupBy { it.at.atZone(clock.zone).toLocalDate() }
+            .groupBy { it.measuredAt.atZone(clock.zone).toLocalDate() }
             .toSortedMap()
             .map { (date, day) -> date to Weight(day.map { it.weight.grams.toDouble() }.average().roundToInt()) }
         return YouUiState(
