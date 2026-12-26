@@ -45,6 +45,7 @@ internal class OutsideSync(
             repositories.plan.days,
             repositories.workouts.active,
             repositories.workouts.history,
+            repositories.liveSession.session.map { it?.liftId to it?.rest }.distinctUntilChanged(),
             repositories.settings.settings.map { it.look to it.theme }.distinctUntilChanged(),
         ).debounce(SETTLE_MILLIS).collect {
             TodayWidget().updateAll(context)

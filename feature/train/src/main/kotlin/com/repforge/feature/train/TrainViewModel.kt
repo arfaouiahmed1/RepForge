@@ -104,6 +104,14 @@ class TrainViewModel(private val plan: PlanRepository, private val workouts: Wor
         }
     }
 
+    /** A workout without a plan day; lifts are picked on the way. */
+    fun startUnplanned(name: String, onStarted: () -> Unit) {
+        viewModelScope.launch {
+            workouts.startUnplanned(name)
+            onStarted()
+        }
+    }
+
     companion object {
         private const val STOP_TIMEOUT_MILLIS = 5_000L
 

@@ -13,3 +13,13 @@ data class PlannedExercise(
     /** Reps still possible at the end of each set. */
     val targetRepsLeft: Int,
 )
+
+/** Where a lift starts that nobody has planned yet. */
+fun Exercise.toPlanned(id: String) = PlannedExercise(
+    id = id,
+    exercise = this,
+    sets = 3,
+    reps = 8..12,
+    restSeconds = restSeconds,
+    targetRepsLeft = 2,
+)

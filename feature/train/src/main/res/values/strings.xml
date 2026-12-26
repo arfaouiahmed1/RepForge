@@ -14,6 +14,8 @@
     <string name="train_add_lift">Add a lift</string>
     <string name="train_add_day">Add a day</string>
     <string name="train_start">Start</string>
+    <string name="train_start_unplanned">Start without a plan</string>
+    <string name="train_unplanned_name">Workout</string>
     <string name="train_resume">Resume workout</string>
     <string name="train_new_day">New day</string>
     <string name="train_change_day">Change the day</string>

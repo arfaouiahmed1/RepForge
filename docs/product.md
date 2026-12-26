@@ -87,12 +87,14 @@ shared under the same terms. Keeping it apart keeps your log and the USDA data o
 | `gym_bar`, `gym_plate`, `gym_dumbbell`, `gym_stack` | gym, weight, plate pairs or stack steps |
 | `plan`, `plan_day` | plan name, active; day name, weekday, order |
 | `plan_exercise` | day, exercise, order, sets, rep range, target reps left, rest |
-| `workout` | id, plan day, start, end, UTC offset, note, body weight that day |
+| `workout` | id, plan day, start, end, UTC offset, note, body weight that day, condition (deload or illness) |
 | `workout_exercise` | workout, exercise, order, note, swapped from |
-| `workout_set` | workout exercise, order, type (warm-up, working, drop, failure), grams, unit entered, reps, reps left, completed at |
+| `workout_set` | workout exercise, order, type (warm-up, working, drop, failure), grams, unit entered, reps, reps left, started at, completed at, suggested grams and reps |
+| `live_session` | one row: the running workout, its phase, the lift, the chosen weight and reps, when the rest ends |
 | `body_measure` | time, type (weight, waist, arm and so on), value |
 | `food_custom`, `recipe`, `recipe_item` | your own foods and meals |
 | `meal_entry` | local date, meal, food source and id, grams, copied name, kcal, protein, carbs, fat |
+| `food_day` | local date, whether everything eaten that day is logged |
 | `target` | valid from, kcal, protein, carbs, fat |
 
 Rules that are expensive to change later:

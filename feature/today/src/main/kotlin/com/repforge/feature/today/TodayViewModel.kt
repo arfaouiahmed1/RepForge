@@ -115,6 +115,14 @@ class TodayViewModel(
         viewModelScope.launch { if (startNextWorkout(plan, workouts, clock)) onStarted() }
     }
 
+    /** A workout without a plan day; lifts are picked on the way. */
+    fun startUnplanned(name: String, onStarted: () -> Unit) {
+        viewModelScope.launch {
+            workouts.startUnplanned(name)
+            onStarted()
+        }
+    }
+
     private fun buildState(
         days: List<PlanDay>,
         active: Workout?,

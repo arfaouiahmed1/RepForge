@@ -216,6 +216,18 @@ class TrainViewModelTest {
     }
 
     @Test
+    fun `a workout starts without a plan`() = runTest {
+        val viewModel = open()
+        var started = false
+
+        viewModel.startUnplanned("Workout") { started = true }
+
+        assertTrue(started)
+        assertEquals("Workout", workouts.active.value?.name)
+        assertTrue(viewModel.current().isWorkoutRunning)
+    }
+
+    @Test
     fun `start begins the selected day and resumes an already running workout`() = runTest {
         plan.days.value = listOf(
             planDay("push", "Push", DayOfWeek.MONDAY, planned(BENCH)),

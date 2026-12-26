@@ -53,6 +53,8 @@ import com.repforge.core.designsystem.component.SegmentedRow
 import com.repforge.core.designsystem.component.TextAction
 import com.repforge.core.designsystem.icon.RepForgeIcons
 import com.repforge.core.designsystem.theme.RepForgeTheme
+import com.repforge.core.equipment.SetsSheet
+import com.repforge.core.equipment.UndoSetChange
 import com.repforge.core.equipment.mediumText
 import com.repforge.core.equipment.unitName
 import com.repforge.core.model.Workout
@@ -87,39 +89,69 @@ fun HistoryScreen(
     var monthsBack by rememberSaveable { mutableLongStateOf(state.monthsBackTo(day)) }
     val month = YearMonth.from(state.today).minusMonths(monthsBack)
     var deleting by rememberSaveable { mutableStateOf<String?>(null) }
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .safeDrawingPadding()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = ScreenPadding, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        ScreenHeader(
-            title = stringResource(R.string.stats_history),
-            backLabel = stringResource(R.string.stats_back),
-            onBack = onBack,
+    var openLiftId by rememberSaveable { mutableStateOf<String?>(null) }
+    Box(modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .safeDrawingPadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = ScreenPadding, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            ScreenHeader(
+                title = stringResource(R.string.stats_history),
+                backLabel = stringResource(R.string.stats_back),
+                onBack = onBack,
+            )
+            CardTile {
+                MonthHeader(
+                    month = month,
+                    canGoBack = month > state.months.start,
+                    canGoOn = month < state.months.endInclusive,
+                    onMove = { monthsBack -= it },
+                )
+                MonthGrid(month, state, chosen = day, onChoose = { chosenDay = it.toEpochDay() })
+            }
+            val workouts = state.byDay[day].orEmpty()
+            if (workouts.isEmpty()) {
+                Text(
+                    text = stringResource(
+                        if (state.byDay.isEmpty()) R.string.stats_no_history else R.string.stats_rest_day,
+                    ),
+                    modifier = Modifier.padding(4.dp),
+                )
+            }
+            workouts.forEach { workout ->
+                WorkoutDetails(workout, state, onOpenLift = { openLiftId = it }, onDelete = { deleting = workout.id })
+            }
+        }
+        UndoSetChange(
+            change = state.undo,
+            onUndo = viewModel::undoSetChange,
+            onForget = viewModel::forgetSetChange,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .safeDrawingPadding(),
         )
-        CardTile {
-            MonthHeader(
-                month = month,
-                canGoBack = month > state.months.start,
-                canGoOn = month < state.months.endInclusive,
-                onMove = { monthsBack -= it },
+    }
+    state.byDay.values.flatten().flatMap { it.lifts }.find { it.id == openLiftId }?.let { lift ->
+        SetsSheet(
+            lift = lift,
+            unit = state.unit,
+            onSave = { after ->
+                lift.sets.find { it.id == after.id }?.let { viewModel.correctSet(lift.id, before = it, after = after) }
+            },
+            onRemove = { viewModel.removeSet(lift.id, it) },
+            onDismiss = { openLiftId = null },
+        ) {
+            TextAction(
+                text = stringResource(R.string.stats_about_lift),
+                onClick = {
+                    openLiftId = null
+                    onOpenExercise(lift.exercise.id)
+                },
             )
-            MonthGrid(month, state, chosen = day, onChoose = { chosenDay = it.toEpochDay() })
-        }
-        val workouts = state.byDay[day].orEmpty()
-        if (workouts.isEmpty()) {
-            Text(
-                text = stringResource(
-                    if (state.byDay.isEmpty()) R.string.stats_no_history else R.string.stats_rest_day,
-                ),
-                modifier = Modifier.padding(4.dp),
-            )
-        }
-        workouts.forEach { workout ->
-            WorkoutDetails(workout, state, onOpenExercise, onDelete = { deleting = workout.id })
         }
     }
     state.byDay.values.flatten().find { it.id == deleting }?.let { workout ->
@@ -252,7 +284,7 @@ private fun blockColor(index: Int): Color {
 private fun WorkoutDetails(
     workout: Workout,
     state: HistoryUiState,
-    onOpenExercise: (String) -> Unit,
+    onOpenLift: (id: String) -> Unit,
     onDelete: () -> Unit,
 ) {
     val unit = unitName(state.unit)
@@ -278,7 +310,7 @@ private fun WorkoutDetails(
                     count = lifts.size,
                     title = lift.exercise.name,
                     supporting = listOf(sets.joinToString(), lift.note).filter { it.isNotBlank() }.joinToString("\n"),
-                    onClick = { onOpenExercise(lift.exercise.id) },
+                    onClick = { onOpenLift(lift.id) },
                 )
             }
         }

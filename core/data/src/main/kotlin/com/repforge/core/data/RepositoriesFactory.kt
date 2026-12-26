@@ -22,6 +22,7 @@ fun createRepositories(context: Context): Repositories {
         gym = OfflineGymRepository(database, clock),
         plan = OfflinePlanRepository(database, clock),
         workouts = OfflineWorkoutRepository(database, clock),
+        liveSession = OfflineLiveSessionRepository(database),
         bodyWeight = OfflineBodyWeightRepository(database, clock),
         settings = settingsRepository,
         foodDiary = OfflineFoodDiaryRepository(database, clock),

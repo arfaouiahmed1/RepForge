@@ -22,6 +22,7 @@ import com.repforge.core.model.SetType
 import com.repforge.core.model.Settings
 import com.repforge.core.model.Weight
 import com.repforge.core.model.Workout
+import com.repforge.core.model.WorkoutCondition
 import com.repforge.core.model.WorkoutLift
 import com.repforge.core.model.WorkoutSet
 import java.time.Clock
@@ -158,6 +159,13 @@ internal class FakeWorkouts : WorkoutRepository {
         return started
     }
 
+    override suspend fun startUnplanned(name: String): Workout =
+        start(PlanDay(id = "unplanned", name = name, weekday = null, exercises = emptyList()))
+
+    override suspend fun addLift(workoutId: String, lift: PlannedExercise): String = error("Not used by Today")
+
+    override suspend fun addPlannedSet(liftId: String) = error("Not used by Today")
+
     override suspend fun saveSet(liftId: String, set: WorkoutSet) = error("Not used by Today")
 
     override suspend fun removeSet(setId: String) = error("Not used by Today")
@@ -166,7 +174,8 @@ internal class FakeWorkouts : WorkoutRepository {
 
     override suspend fun swapExercise(liftId: String, exercise: Exercise) = error("Not used by Today")
 
-    override suspend fun finish(workoutId: String, note: String) = error("Not used by Today")
+    override suspend fun finish(workoutId: String, note: String, condition: WorkoutCondition?) =
+        error("Not used by Today")
 
     override suspend fun discard(workoutId: String) = error("Not used by Today")
 
@@ -201,6 +210,10 @@ internal class FakeFoodDiary : FoodDiaryRepository {
         logged.map { all -> all.filter { it.date in from..to } }
 
     override fun recent(limit: Int): Flow<List<Food>> = MutableStateFlow(emptyList())
+
+    override val completeDays = MutableStateFlow<Set<LocalDate>>(emptySet())
+
+    override suspend fun setComplete(date: LocalDate, isComplete: Boolean) = error("Not used by Today")
 
     override suspend fun log(date: LocalDate, meal: Meal, food: Food, grams: Int) = error("Not used by Today")
 

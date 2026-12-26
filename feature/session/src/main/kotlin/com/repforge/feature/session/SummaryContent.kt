@@ -31,18 +31,25 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.repforge.core.designsystem.component.ActionButton
 import com.repforge.core.designsystem.component.BigNumber
+import com.repforge.core.designsystem.component.ChoiceRow
 import com.repforge.core.designsystem.component.ScreenPadding
 import com.repforge.core.designsystem.component.SectionTitle
 import com.repforge.core.designsystem.component.SegmentedColumn
 import com.repforge.core.designsystem.component.SegmentedRow
+import com.repforge.core.designsystem.component.TextAction
 import com.repforge.core.designsystem.theme.RepForgeTheme
 import com.repforge.core.equipment.unitName
+import com.repforge.core.model.WorkoutCondition
 import com.repforge.core.model.format
+import com.repforge.core.training.setsDone
 
 @Composable
 internal fun SummaryContent(state: SessionUiState.Summary, actions: SessionActions) {
     var note by rememberSaveable { mutableStateOf("") }
+    var condition by rememberSaveable { mutableStateOf<WorkoutCondition?>(null) }
     var asksToDiscard by rememberSaveable { mutableStateOf(false) }
+    var isAddingLift by rememberSaveable { mutableStateOf(false) }
+    var openLiftId by rememberSaveable { mutableStateOf<String?>(null) }
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -61,18 +68,35 @@ internal fun SummaryContent(state: SessionUiState.Summary, actions: SessionActio
                         SegmentedRow(
                             index = index,
                             count = state.lifts.size,
-                            title = lift.name,
-                            supporting = lift.sets.distinct().map { it.text(state.unit) }.joinToString(),
+                            title = lift.exercise.name,
+                            supporting = lift.sets
+                                .map { PastSet(it.weight, it.reps) }
+                                .distinct()
+                                .map { it.text(state.unit) }
+                                .joinToString(),
+                            onClick = { openLiftId = lift.id },
                             trailing = {
+                                val done = lift.setsDone
                                 Text(
-                                    text = pluralStringResource(R.plurals.session_sets, lift.sets.size, lift.sets.size),
+                                    text = pluralStringResource(R.plurals.session_sets, done, done),
                                     style = MaterialTheme.typography.titleSmall,
                                 )
                             },
                         )
                     }
                 }
-                SectionTitle(stringResource(R.string.session_how_did_it_go))
+                TextAction(stringResource(R.string.session_add_lift), onClick = { isAddingLift = true })
+                SectionTitle(
+                    text = stringResource(R.string.session_how_did_it_go),
+                    help = stringResource(R.string.session_condition_help),
+                )
+                ChoiceRow(
+                    options = listOf(null) + WorkoutCondition.entries,
+                    selected = condition,
+                    onSelect = { condition = it },
+                    label = { conditionName(it) },
+                    modifier = Modifier.padding(bottom = 10.dp),
+                )
                 OutlinedTextField(
                     value = note,
                     onValueChange = { note = it },
@@ -94,15 +118,32 @@ internal fun SummaryContent(state: SessionUiState.Summary, actions: SessionActio
         }
         ActionButton(
             text = stringResource(R.string.session_save_workout),
-            onClick = { actions.saveWorkout(note.trim()) },
+            onClick = { actions.saveWorkout(note.trim(), condition) },
             modifier = Modifier.padding(horizontal = ScreenPadding, vertical = 8.dp),
             enabled = state.setCount > 0,
         )
     }
     if (asksToDiscard) {
-        DiscardDialog(setCount = state.setCount, onDiscard = actions::discardWorkout) { asksToDiscard = false }
+        DiscardDialog(
+            setCount = state.lifts.sumOf { it.sets.size },
+            onDiscard = actions::discardWorkout,
+            onDismiss = { asksToDiscard = false },
+        )
+    }
+    if (isAddingLift) AddLiftSheet(state.exercises, actions::addLift, onDismiss = { isAddingLift = false })
+    state.lifts.find { it.id == openLiftId }?.let { lift ->
+        LoggedSetsSheet(lift, state.unit, actions, onDismiss = { openLiftId = null })
     }
 }
+
+@Composable
+private fun conditionName(condition: WorkoutCondition?): String = stringResource(
+    when (condition) {
+        null -> R.string.session_condition_normal
+        WorkoutCondition.Deload -> R.string.session_condition_deload
+        WorkoutCondition.Illness -> R.string.session_condition_illness
+    },
+)
 
 @Composable
 private fun Totals(state: SessionUiState.Summary) {

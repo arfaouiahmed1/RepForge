@@ -12,9 +12,8 @@ import java.time.Instant
 internal class RestAlarm(private val context: Context) {
     private val alarms = checkNotNull(context.getSystemService<AlarmManager>())
 
-    fun set(at: Instant, next: String, card: SetCard? = null) {
+    fun set(at: Instant, next: String) {
         val intent = Intent(context, RestOverReceiver::class.java).putExtra(RestOverReceiver.NEXT, next)
-        card?.let(intent::putCard)
         val time = at.toEpochMilli()
         // Without the permission Android may ring late, which is still better than never.
         if (canBeExact(alarms)) {

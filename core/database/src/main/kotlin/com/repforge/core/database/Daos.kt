@@ -174,6 +174,17 @@ interface WorkoutDao {
     @Query("SELECT MAX(position) FROM workout_set WHERE workout_exercise_id = :liftId")
     suspend fun lastSetPosition(liftId: String): Int?
 
+    @Query("SELECT MAX(position) FROM workout_exercise WHERE workout_id = :workoutId")
+    suspend fun lastLiftPosition(workoutId: String): Int?
+
+    @Query(
+        """
+        SELECT COUNT(*) FROM workout_set
+        WHERE workout_exercise_id = :liftId AND type != :type AND deleted_at IS NULL
+        """,
+    )
+    suspend fun setCountWithout(liftId: String, type: String): Int
+
     @Query(
         """
         SELECT EXISTS(SELECT 1 FROM workout WHERE id = :workoutId)
@@ -203,11 +214,11 @@ interface WorkoutDao {
 
     @Query(
         """
-        UPDATE workout SET ended_at = :now, note = :note, updated_at = :now
+        UPDATE workout SET ended_at = :now, note = :note, condition = :condition, updated_at = :now
         WHERE id = :id AND ended_at IS NULL AND deleted_at IS NULL
         """,
     )
-    suspend fun finish(id: String, note: String, now: Long)
+    suspend fun finish(id: String, note: String, condition: String?, now: Long)
 
     @Query(
         """
@@ -268,6 +279,18 @@ interface WorkoutDao {
         """,
     )
     suspend fun deleteFinishedWorkout(workoutId: String, now: Long)
+}
+
+@Dao
+interface LiveSessionDao {
+    @Query("SELECT * FROM live_session")
+    suspend fun session(): LiveSessionRow?
+
+    @Upsert
+    suspend fun upsert(session: LiveSessionRow)
+
+    @Query("DELETE FROM live_session")
+    suspend fun clear()
 }
 
 @Dao
@@ -342,4 +365,10 @@ interface FoodDao {
 
     @Upsert
     suspend fun upsertTarget(target: FoodTargetRow)
+
+    @Query("SELECT date FROM food_day WHERE deleted_at IS NULL")
+    suspend fun completeDays(): List<String>
+
+    @Upsert
+    suspend fun upsertDay(day: FoodDayRow)
 }

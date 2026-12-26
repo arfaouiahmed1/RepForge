@@ -49,6 +49,7 @@ import com.repforge.core.model.Nutrients
 private const val DEFAULT_GRAMS = 100
 private const val GRAMS_STEP = 10
 private const val MAX_DIGITS = 4
+private const val MAX_GRAMS = 9_999
 
 /** The food about to be logged, with its numbers for the chosen weight. */
 @Composable
@@ -141,7 +142,8 @@ private fun GramsField(text: String, onChange: (String) -> Unit, modifier: Modif
         RoundIconButton(
             icon = RepForgeIcons.Plus,
             contentDescription = stringResource(R.string.food_more),
-            onClick = { onChange((grams + GRAMS_STEP).toString().take(MAX_DIGITS)) },
+            onClick = { onChange(oneStepMore(grams).toString()) },
+            enabled = grams < MAX_GRAMS,
         )
     }
 }
@@ -171,6 +173,8 @@ internal fun EntrySheet(entry: MealEntry, onSave: (Int) -> Unit, onRemove: () ->
         ) { Text(stringResource(R.string.food_remove)) }
     }
 }
+
+internal fun oneStepMore(grams: Int): Int = (grams + GRAMS_STEP).coerceAtMost(MAX_GRAMS)
 
 private fun Nutrients.rescaled(from: Int, to: Int): Nutrients {
     fun scaled(value: Double?) = value?.let { it * to / from }

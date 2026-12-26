@@ -2,18 +2,22 @@ package com.repforge.feature.session
 
 import com.repforge.core.data.ExerciseRepository
 import com.repforge.core.data.GymRepository
+import com.repforge.core.data.LiveSessionRepository
 import com.repforge.core.data.SettingsRepository
 import com.repforge.core.data.WorkoutRepository
 import com.repforge.core.model.EquipmentKind
 import com.repforge.core.model.Exercise
 import com.repforge.core.model.Gym
+import com.repforge.core.model.LiveSession
 import com.repforge.core.model.Muscle
 import com.repforge.core.model.PlanDay
+import com.repforge.core.model.PlannedExercise
 import com.repforge.core.model.PlatePair
 import com.repforge.core.model.SetType
 import com.repforge.core.model.Settings
 import com.repforge.core.model.Weight
 import com.repforge.core.model.Workout
+import com.repforge.core.model.WorkoutCondition
 import com.repforge.core.model.WorkoutLift
 import com.repforge.core.model.WorkoutSet
 import com.repforge.core.sound.GymFeedback
@@ -79,6 +83,16 @@ internal class FakeWorkouts : WorkoutRepository {
 
     override suspend fun start(day: PlanDay): Workout = checkNotNull(active.value)
 
+    override suspend fun startUnplanned(name: String): Workout = workout().copy(name = name).also { active.value = it }
+
+    override suspend fun addLift(workoutId: String, lift: PlannedExercise): String {
+        active.update { it?.copy(lifts = it.lifts + lift(lift.exercise, plannedSets = lift.sets)) }
+        return "lift-${lift.exercise.id}"
+    }
+
+    override suspend fun addPlannedSet(liftId: String) =
+        updateLift(liftId) { it.copy(plannedSets = it.plannedSets + 1) }
+
     override suspend fun saveSet(liftId: String, set: WorkoutSet) {
         gate?.await()
         savedSets++
@@ -101,8 +115,8 @@ internal class FakeWorkouts : WorkoutRepository {
         it.copy(exercise = exercise)
     }
 
-    override suspend fun finish(workoutId: String, note: String) {
-        val finished = checkNotNull(active.value).copy(note = note, endedAt = START)
+    override suspend fun finish(workoutId: String, note: String, condition: WorkoutCondition?) {
+        val finished = checkNotNull(active.value).copy(note = note, condition = condition, endedAt = START)
         history.value = listOf(finished) + history.value
         active.value = null
     }
@@ -120,6 +134,22 @@ internal class FakeWorkouts : WorkoutRepository {
     override suspend fun import(workout: Workout) = error("Not used by a session")
 
     override suspend fun delete(workoutId: String) = error("Not used by a session")
+}
+
+/** What is in memory is lost with the process; what is in [stored] is not. */
+internal class FakeLiveSession(private var stored: LiveSession? = null) : LiveSessionRepository {
+    override val session = MutableStateFlow<LiveSession?>(null)
+
+    override suspend fun load() {
+        session.value = stored
+    }
+
+    override suspend fun update(change: (LiveSession?) -> LiveSession?) {
+        session.update(change)
+        stored = session.value
+    }
+
+    fun afterProcessDeath() = FakeLiveSession(stored)
 }
 
 internal class FakeExercises : ExerciseRepository {
@@ -154,8 +184,17 @@ internal class FakeSetNotice : SetNotice {
     /** The rest being shown and what follows it, or null. */
     var rest: Pair<Instant, SetCard>? = null
 
+    /** What follows each rest that was announced as over. */
+    val over = mutableListOf<SetCard>()
+
     override fun showSet(set: SetCard) {
         this.set = set
+        rest = null
+    }
+
+    override fun showOver(next: SetCard) {
+        over += next
+        set = null
         rest = null
     }
 

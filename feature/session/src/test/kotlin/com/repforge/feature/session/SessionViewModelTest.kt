@@ -1,10 +1,16 @@
 package com.repforge.feature.session
 
-import androidx.lifecycle.SavedStateHandle
+import com.repforge.core.data.LiveSessionRepository
+import com.repforge.core.model.ChangedSet
+import com.repforge.core.model.LiveSession
+import com.repforge.core.model.SessionPhase
 import com.repforge.core.model.SetType
+import com.repforge.core.model.SuggestedSet
 import com.repforge.core.model.Weight
+import com.repforge.core.model.WorkoutCondition
 import com.repforge.core.sound.GymSound
 import com.repforge.core.training.SuggestionReason
+import com.repforge.core.training.setsDone
 import java.time.Duration
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -25,6 +31,7 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class SessionViewModelTest {
     private val workouts = FakeWorkouts()
+    private val liveSession = FakeLiveSession()
     private val settings = FakeSettings()
     private val feedback = FakeFeedback()
     private val setNotice = FakeSetNotice()
@@ -36,8 +43,8 @@ class SessionViewModelTest {
     @After
     fun resetMainDispatcher() = Dispatchers.resetMain()
 
-    private fun viewModel(savedState: SavedStateHandle = SavedStateHandle()) =
-        SessionViewModel(FakeExercises(), FakeGym(), workouts, settings, feedback, setNotice, savedState, clock)
+    private fun viewModel(liveSession: LiveSessionRepository = this.liveSession) =
+        SessionViewModel(FakeExercises(), FakeGym(), workouts, liveSession, settings, feedback, setNotice, clock)
 
     private fun SessionViewModel.loading() = state.value as SessionUiState.Load
 
@@ -175,19 +182,61 @@ class SessionViewModelTest {
     }
 
     @Test
-    fun `rest survives recreation, with and without saved state`() = runTest {
+    fun `rest survives recreation, also when nothing was stored`() = runTest {
         workouts.active.value = workout(lift(BENCH))
-        val saved = SavedStateHandle()
-        val viewModel = viewModel(saved)
+        val viewModel = viewModel()
         viewModel.doSet()
         val endsAt = viewModel.resting().endsAt
 
         clock.advance(30)
 
-        assertEquals(endsAt, viewModel(saved).resting().endsAt)
-        assertEquals(endsAt, viewModel(SavedStateHandle()).resting().endsAt)
+        assertEquals(endsAt, viewModel(liveSession.afterProcessDeath()).resting().endsAt)
+        assertEquals(endsAt, viewModel(FakeLiveSession()).resting().endsAt)
         clock.advance(120)
-        assertTrue(viewModel(SavedStateHandle()).state.value is SessionUiState.Load)
+        assertTrue(viewModel(FakeLiveSession()).state.value is SessionUiState.Load)
+    }
+
+    @Test
+    fun `a session with a warm-up, a corrected set, an extra set and a rest survives process death`() = runTest {
+        workouts.active.value = workout(lift(BENCH, plannedSets = 1))
+        val viewModel = viewModel()
+        viewModel.setType(SetType.WarmUp)
+        viewModel.doSet()
+        viewModel.endRest(byClock = false)
+        viewModel.addSet("lift-bench")
+        viewModel.addPlate(Weight.kg(20.0))
+        viewModel.doSet()
+        viewModel.adjustRest(15)
+        val logged = workouts.active.value!!.lifts.single().sets.last()
+        viewModel.correctSet("lift-bench", logged.copy(reps = 3))
+
+        val resting = viewModel(liveSession.afterProcessDeath()).resting()
+
+        assertEquals(clock.now.plusSeconds(105), resting.endsAt)
+        assertEquals(Weight.kg(60.0), resting.next.weight)
+        val lift = checkNotNull(resting.doneLift)
+        assertEquals(listOf(SetType.WarmUp, SetType.Working), lift.sets.map { it.type })
+        assertEquals(3, lift.sets.last().reps)
+        assertEquals(2, lift.plannedSets)
+    }
+
+    @Test
+    fun `a set that was saved right before the app died is not done again`() = runTest {
+        workouts.active.value = workout(lift(BENCH))
+        val viewModel = viewModel()
+        viewModel.startSet()
+        val lifting = liveSession.session.value
+        viewModel.completeSet()
+
+        assertTrue(viewModel(FakeLiveSession(lifting)).state.value is SessionUiState.Resting)
+    }
+
+    @Test
+    fun `a stored session of another workout is left behind`() = runTest {
+        workouts.active.value = workout(lift(BENCH))
+        val other = LiveSession("other", phase = SessionPhase.Summary)
+
+        assertTrue(viewModel(FakeLiveSession(other)).state.value is SessionUiState.Load)
     }
 
     @Test
@@ -205,19 +254,15 @@ class SessionViewModelTest {
     }
 
     @Test
-    fun `the end of rest sounds once, and silently when sounds are off`() = runTest {
+    fun `a rest that ends on time is left to the bell`() = runTest {
         workouts.active.value = workout(lift(BENCH))
         val viewModel = viewModel()
         viewModel.doSet()
-        viewModel.toggleSound()
+        clock.advance(90)
 
         viewModel.endRest(byClock = true)
-        viewModel.endRest(byClock = true)
 
-        val restOver = feedback.played.filter { it.sound == GymSound.RestOver }
-        assertEquals(1, restOver.size)
-        assertFalse(restOver.single().audible)
-        assertTrue(restOver.single().vibrate)
+        assertTrue(viewModel.state.value is SessionUiState.Resting)
     }
 
     @Test
@@ -229,6 +274,7 @@ class SessionViewModelTest {
 
         viewModel.endRest(byClock = true)
 
+        assertTrue(viewModel.state.value is SessionUiState.Load)
         assertTrue(feedback.played.none { it.sound == GymSound.RestOver })
     }
 
@@ -301,21 +347,121 @@ class SessionViewModelTest {
     }
 
     @Test
-    fun `the last set of the workout leads to the summary, then saving closes`() = runTest {
+    fun `the last set asks for the reps left before the summary, then saving closes`() = runTest {
         val warmUp = set("warm", 20.0, 5, type = SetType.WarmUp)
-        workouts.active.value = workout(lift(BENCH, plannedSets = 2, sets = listOf(warmUp)))
+        workouts.active.value = workout(lift(BENCH, plannedSets = 1, sets = listOf(warmUp)))
         clock.advance(600)
         val viewModel = viewModel()
 
         viewModel.doSet()
+        viewModel.setRepsLeft(2)
+        assertEquals(2, (viewModel.state.value as SessionUiState.LastSet).repsLeft)
+        viewModel.reviewWorkout()
 
         val summary = viewModel.state.value as SessionUiState.Summary
         assertEquals(1, summary.setCount)
         assertFalse(summary.canContinue)
         assertEquals(listOf("lift-bench"), summary.lifts.map { it.id })
-        viewModel.saveWorkout("good")
+        viewModel.saveWorkout("good", WorkoutCondition.Deload)
         assertEquals(SessionUiState.Closed, viewModel.state.value)
         assertEquals("good", workouts.history.value.first().note)
+        assertEquals(WorkoutCondition.Deload, workouts.history.value.first().condition)
+        assertNull(liveSession.session.value)
+    }
+
+    @Test
+    fun `a warm-up starts light, does not count, and gives way to a working set`() = runTest {
+        workouts.history.value = listOf(finished(40.0 to 5))
+        workouts.active.value = workout(lift(BENCH))
+        val viewModel = viewModel()
+
+        viewModel.setType(SetType.WarmUp)
+        assertEquals(Weight.kg(20.0), viewModel.loading().weight)
+        viewModel.doSet()
+        viewModel.endRest(byClock = false)
+
+        val load = viewModel.loading()
+        assertEquals(SetType.Working, load.type)
+        assertEquals(0, load.lift.setsDone)
+        assertEquals(Weight.kg(40.0), load.weight)
+        assertEquals(SuggestionReason.InsideRange, load.reason)
+    }
+
+    @Test
+    fun `a set keeps its type, its start and what was suggested`() = runTest {
+        workouts.history.value = listOf(finished(40.0 to 5))
+        workouts.active.value = workout(lift(BENCH))
+        val viewModel = viewModel()
+        viewModel.setType(SetType.Failure)
+        viewModel.setReps(4)
+
+        viewModel.startSet()
+        val startedAt = clock.now
+        clock.advance(30)
+        viewModel.completeSet()
+
+        val set = workouts.active.value!!.lifts.single().sets.single()
+        assertEquals(SetType.Failure, set.type)
+        assertEquals(startedAt, set.startedAt)
+        assertEquals(4, set.reps)
+        assertEquals(SuggestedSet(Weight.kg(40.0), 6), set.suggested)
+    }
+
+    @Test
+    fun `a corrected and a removed set can be taken back`() = runTest {
+        val sets = listOf(set("a", 40.0, 5), set("b", 40.0, 4))
+        workouts.active.value = workout(lift(BENCH, sets = sets))
+        clock.advance(600)
+        val viewModel = viewModel()
+        fun logged() = viewModel.loading().lift.sets
+
+        viewModel.correctSet("lift-bench", sets[0].copy(reps = 6))
+        assertEquals(6, logged().first().reps)
+        viewModel.undoSetChange()
+        assertEquals(sets, logged())
+        assertNull(viewModel.loading().undo)
+
+        viewModel.removeSet("lift-bench", sets[1])
+        assertEquals(listOf(sets[0]), logged())
+        assertEquals(ChangedSet("lift-bench", sets[1], isRemoved = true), viewModel.loading().undo)
+        viewModel.undoSetChange()
+        assertEquals(sets, logged())
+    }
+
+    @Test
+    fun `one more set reopens a lift that was done`() = runTest {
+        workouts.active.value = workout(lift(BENCH, plannedSets = 1, sets = listOf(set("a", 40.0, 5))))
+        val viewModel = viewModel()
+        assertTrue(viewModel.state.value is SessionUiState.Summary)
+
+        viewModel.addSet("lift-bench")
+
+        assertEquals(2, viewModel.loading().lift.plannedSets)
+        assertEquals(Weight.kg(40.0), viewModel.loading().weight)
+    }
+
+    @Test
+    fun `one more set during a rest does not cut the rest short`() = runTest {
+        workouts.active.value = workout(lift(BENCH, plannedSets = 1), lift(CURL))
+        val viewModel = viewModel()
+        viewModel.doSet()
+        val endsAt = viewModel.resting().endsAt
+
+        viewModel.addSet("lift-bench")
+
+        assertEquals(endsAt, viewModel.resting().endsAt)
+        assertNull(viewModel.resting().next.exerciseName)
+    }
+
+    @Test
+    fun `an unplanned workout starts empty and takes lifts`() = runTest {
+        workouts.startUnplanned("Workout")
+        val viewModel = viewModel()
+        assertEquals("Workout", (viewModel.state.value as SessionUiState.Empty).workoutName)
+
+        viewModel.addLift(CURL)
+
+        assertEquals(CURL, viewModel.loading().exercise)
     }
 
     @Test

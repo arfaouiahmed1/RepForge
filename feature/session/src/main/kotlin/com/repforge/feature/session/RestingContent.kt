@@ -22,8 +22,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,9 +44,13 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.repforge.core.designsystem.component.ActionButton
 import com.repforge.core.designsystem.component.BigNumber
 import com.repforge.core.designsystem.component.ChoiceRow
+import com.repforge.core.designsystem.component.RoundIconButton
 import com.repforge.core.designsystem.component.ScreenPadding
 import com.repforge.core.designsystem.component.StretchyScreen
+import com.repforge.core.designsystem.icon.RepForgeIcons
 import com.repforge.core.designsystem.theme.RepForgeTheme
+import com.repforge.core.equipment.RepsLeftOptions
+import com.repforge.core.equipment.repsLeftText
 import com.repforge.core.equipment.unitName
 import com.repforge.core.model.format
 import java.time.Duration
@@ -54,13 +60,13 @@ import kotlin.math.sin
 import kotlinx.coroutines.delay
 
 private const val REST_STEP_SECONDS = 15
-private const val MOST_REPS_LEFT = 4
 private const val TICK_MILLIS = 200L
 private const val WAVE_MILLIS = 4000
 
 /** The blue drains down the screen as the rest runs out. */
 @Composable
 internal fun RestingContent(state: SessionUiState.Resting, actions: SessionActions) {
+    var showsSets by rememberSaveable { mutableStateOf(false) }
     val colors = RepForgeTheme.colors
     val remaining = remainingMillis(state.endsAt, onOver = { actions.endRest(byClock = true) })
     val level by animateFloatAsState(
@@ -106,26 +112,91 @@ internal fun RestingContent(state: SessionUiState.Resting, actions: SessionActio
             )
         },
         bottom = {
-            Text(text = nextText(state), color = colors.onRest, style = MaterialTheme.typography.headlineSmall)
-            Text(
-                text = stringResource(R.string.session_reps_you_had_left),
-                modifier = Modifier.padding(top = 14.dp, bottom = 8.dp),
-                color = colors.onRest,
-                style = MaterialTheme.typography.titleSmall,
-            )
-            ChoiceRow(
-                options = (0..MOST_REPS_LEFT).toList(),
-                selected = state.repsLeft,
-                onSelect = actions::setRepsLeft,
-                label = {
-                    if (it == MOST_REPS_LEFT) stringResource(R.string.session_reps_or_more, it) else it.toString()
-                },
-                containerColor = colors.restControl,
-                contentColor = colors.onRest,
-                selectedContainerColor = colors.onRest,
-                selectedContentColor = Color.White,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = nextText(state),
+                    modifier = Modifier.weight(1f),
+                    color = colors.onRest,
+                    style = MaterialTheme.typography.headlineSmall,
+                )
+                if (state.doneLift != null) {
+                    RoundIconButton(
+                        icon = RepForgeIcons.Check,
+                        contentDescription = stringResource(R.string.session_logged_sets),
+                        onClick = { showsSets = true },
+                        containerColor = colors.restControl,
+                        contentColor = colors.onRest,
+                    )
+                }
+            }
+            RepsLeft(state.repsLeft, actions)
             RestControls(actions)
+        },
+    )
+    if (showsSets && state.doneLift != null) {
+        LoggedSetsSheet(state.doneLift, state.unit, actions, onDismiss = { showsSets = false })
+    }
+}
+
+/** On the blue of a rest, also after the last set, which no rest follows. */
+@Composable
+private fun RepsLeft(repsLeft: Int?, actions: SessionActions) {
+    val colors = RepForgeTheme.colors
+    Text(
+        text = stringResource(R.string.session_reps_you_had_left),
+        modifier = Modifier.padding(top = 14.dp, bottom = 8.dp),
+        color = colors.onRest,
+        style = MaterialTheme.typography.titleSmall,
+    )
+    ChoiceRow(
+        options = RepsLeftOptions,
+        selected = repsLeft,
+        onSelect = actions::setRepsLeft,
+        label = { repsLeftText(it) },
+        containerColor = colors.restControl,
+        contentColor = colors.onRest,
+        selectedContainerColor = colors.onRest,
+        selectedContentColor = Color.White,
+    )
+}
+
+@Composable
+internal fun LastSetContent(state: SessionUiState.LastSet, actions: SessionActions) {
+    val colors = RepForgeTheme.colors
+    StretchyScreen(
+        middleAtLeast = 140.dp,
+        middle = {
+            Box(contentAlignment = Alignment.Center) {
+                BigNumber(
+                    text = state.set.text(state.unit),
+                    maxSize = 96.sp,
+                    modifier = Modifier.fillMaxWidth(),
+                    color = colors.onRest,
+                    textAlign = TextAlign.Center,
+                )
+            }
+        },
+        modifier = Modifier
+            .fillMaxSize()
+            .background(colors.rest)
+            .safeDrawingPadding()
+            .padding(horizontal = ScreenPadding, vertical = 12.dp),
+        top = {
+            Header(
+                start = stringResource(R.string.session_last_set_done),
+                end = state.exerciseName,
+                color = colors.onRest,
+            )
+        },
+        bottom = {
+            RepsLeft(state.repsLeft, actions)
+            ActionButton(
+                text = stringResource(R.string.session_see_summary),
+                onClick = actions::reviewWorkout,
+                modifier = Modifier.padding(top = 18.dp),
+                containerColor = Color.White,
+                contentColor = colors.onRest,
+            )
         },
     )
 }

@@ -10,9 +10,12 @@ import com.repforge.core.database.WorkoutRow
 import com.repforge.core.database.WorkoutSetRow
 import com.repforge.core.model.Exercise
 import com.repforge.core.model.PlanDay
+import com.repforge.core.model.PlannedExercise
 import com.repforge.core.model.SetType
+import com.repforge.core.model.SuggestedSet
 import com.repforge.core.model.Weight
 import com.repforge.core.model.Workout
+import com.repforge.core.model.WorkoutCondition
 import com.repforge.core.model.WorkoutLift
 import com.repforge.core.model.WorkoutSet
 import java.time.Clock
@@ -35,7 +38,27 @@ internal class OfflineWorkoutRepository(private val database: UserDatabase, priv
 
     override suspend fun start(day: PlanDay): Workout = database.withWriteTransaction {
         // The check and the insert share one write transaction, so two starts cannot both insert.
-        loadActive() ?: insert(day)
+        loadActive() ?: insert(day.name, day.id, day.exercises)
+    }
+
+    override suspend fun startUnplanned(name: String): Workout = database.withWriteTransaction {
+        loadActive() ?: insert(name, planDayId = null, exercises = emptyList())
+    }
+
+    override suspend fun addLift(workoutId: String, lift: PlannedExercise): String = database.withWriteTransaction {
+        check(dao.active()?.id == workoutId) { "Only the workout in progress can get another lift" }
+        val position = dao.lastLiftPosition(workoutId)?.let { it + 1 } ?: 0
+        val row = lift.toRow(workoutId, position, clock.millis())
+        dao.upsertLift(row)
+        row.id
+    }
+
+    override suspend fun addPlannedSet(liftId: String) {
+        database.withWriteTransaction {
+            val lift = checkNotNull(dao.lift(liftId)) { "No such lift" }
+            val done = dao.setCountWithout(liftId, SetType.WarmUp.name)
+            dao.upsertLift(lift.copy(plannedSets = maxOf(lift.plannedSets, done) + 1, updatedAt = clock.millis()))
+        }
     }
 
     override suspend fun saveSet(liftId: String, set: WorkoutSet) {
@@ -70,8 +93,8 @@ internal class OfflineWorkoutRepository(private val database: UserDatabase, priv
         }
     }
 
-    override suspend fun finish(workoutId: String, note: String) {
-        dao.finish(workoutId, note, clock.millis())
+    override suspend fun finish(workoutId: String, note: String, condition: WorkoutCondition?) {
+        dao.finish(workoutId, note, condition?.name, clock.millis())
     }
 
     override suspend fun discard(workoutId: String) {
@@ -104,6 +127,7 @@ internal class OfflineWorkoutRepository(private val database: UserDatabase, priv
                     // The watch does not know it, but body-weight lifts are judged by it.
                     bodyWeightGrams = workout.bodyWeight?.grams
                         ?: database.bodyMeasureDao().latest(BodyMeasureRow.WEIGHT)?.value,
+                    condition = workout.condition?.name,
                     updatedAt = now,
                     deletedAt = null,
                 ),
@@ -173,38 +197,23 @@ internal class OfflineWorkoutRepository(private val database: UserDatabase, priv
         assemble(listOf(it), dao.liftsOf(it.id), dao.setsOf(it.id)).single()
     }
 
-    private suspend fun insert(day: PlanDay): Workout {
+    private suspend fun insert(name: String, planDayId: String?, exercises: List<PlannedExercise>): Workout {
         val now = clock.instant()
         val millis = now.toEpochMilli()
         val workout = WorkoutRow(
             id = UUID.randomUUID().toString(),
-            planDayId = day.id,
-            name = day.name,
+            planDayId = planDayId,
+            name = name,
             startedAt = millis,
             endedAt = null,
             utcOffsetSeconds = clock.zone.rules.getOffset(now).totalSeconds,
             note = "",
             bodyWeightGrams = database.bodyMeasureDao().latest(BodyMeasureRow.WEIGHT)?.value,
+            condition = null,
             updatedAt = millis,
             deletedAt = null,
         )
-        val lifts = day.exercises.mapIndexed { position, planned ->
-            WorkoutExerciseRow(
-                id = UUID.randomUUID().toString(),
-                workoutId = workout.id,
-                exerciseId = planned.exercise.id,
-                position = position,
-                plannedSets = planned.sets,
-                repMin = planned.reps.first,
-                repMax = planned.reps.last,
-                targetRepsLeft = planned.targetRepsLeft,
-                restSeconds = planned.restSeconds,
-                note = "",
-                swappedFromId = null,
-                updatedAt = millis,
-                deletedAt = null,
-            )
-        }
+        val lifts = exercises.mapIndexed { position, planned -> planned.toRow(workout.id, position, millis) }
         dao.upsertWorkout(workout)
         dao.upsertLifts(lifts)
         return assemble(listOf(workout), lifts, emptyList()).single()
@@ -240,10 +249,27 @@ internal class OfflineWorkoutRepository(private val database: UserDatabase, priv
                         sets = setsByLift[lift.id].orEmpty().map { it.toModel() },
                     )
                 },
+                condition = workout.condition?.let { WorkoutCondition.valueOf(it) },
             )
         }
     }
 }
+
+private fun PlannedExercise.toRow(workoutId: String, position: Int, now: Long) = WorkoutExerciseRow(
+    id = UUID.randomUUID().toString(),
+    workoutId = workoutId,
+    exerciseId = exercise.id,
+    position = position,
+    plannedSets = sets,
+    repMin = reps.first,
+    repMax = reps.last,
+    targetRepsLeft = targetRepsLeft,
+    restSeconds = restSeconds,
+    note = "",
+    swappedFromId = null,
+    updatedAt = now,
+    deletedAt = null,
+)
 
 private fun WorkoutSet.toRow(liftId: String, position: Int, now: Long) = WorkoutSetRow(
     id = id,
@@ -253,16 +279,29 @@ private fun WorkoutSet.toRow(liftId: String, position: Int, now: Long) = Workout
     grams = weight.grams,
     reps = reps,
     repsLeft = repsLeft,
+    suggestedGrams = suggested?.weight?.grams,
+    suggestedReps = suggested?.reps,
+    startedAt = startedAt?.toEpochMilli(),
     completedAt = completedAt.toEpochMilli(),
     updatedAt = now,
     deletedAt = null,
 )
 
-private fun WorkoutSetRow.toModel() = WorkoutSet(
-    id = id,
-    type = SetType.valueOf(type),
-    weight = Weight(grams),
-    reps = reps,
-    repsLeft = repsLeft,
-    completedAt = Instant.ofEpochMilli(completedAt),
-)
+private fun WorkoutSetRow.toModel(): WorkoutSet {
+    val proposedGrams = suggestedGrams
+    val proposedReps = suggestedReps
+    return WorkoutSet(
+        id = id,
+        type = SetType.valueOf(type),
+        weight = Weight(grams),
+        reps = reps,
+        repsLeft = repsLeft,
+        completedAt = Instant.ofEpochMilli(completedAt),
+        startedAt = startedAt?.let { Instant.ofEpochMilli(it) },
+        suggested = if (proposedGrams != null && proposedReps != null) {
+            SuggestedSet(Weight(proposedGrams), proposedReps)
+        } else {
+            null
+        },
+    )
+}

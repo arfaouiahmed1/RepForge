@@ -19,6 +19,8 @@
     <string name="today_food_left">kcal left</string>
     <string name="today_food_over">kcal over</string>
     <string name="today_lifts">Lifts</string>
+    <string name="today_start_unplanned">Start without a plan</string>
+    <string name="today_unplanned_name">Workout</string>
     <string name="today_no_plan">Your plan has no lifts yet.</string>
     <string name="today_edit_plan">Edit the plan</string>
     <string name="today_weight">%1$s %2$s</string>

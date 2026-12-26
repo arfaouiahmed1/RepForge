@@ -5,6 +5,7 @@ import com.repforge.core.model.Exercise
 import com.repforge.core.model.Food
 import com.repforge.core.model.FoodTarget
 import com.repforge.core.model.Gym
+import com.repforge.core.model.LiveSession
 import com.repforge.core.model.Meal
 import com.repforge.core.model.MealEntry
 import com.repforge.core.model.PlanDay
@@ -12,12 +13,14 @@ import com.repforge.core.model.PlannedExercise
 import com.repforge.core.model.Settings
 import com.repforge.core.model.Weight
 import com.repforge.core.model.Workout
+import com.repforge.core.model.WorkoutCondition
 import com.repforge.core.model.WorkoutSet
 import java.io.InputStream
 import java.io.OutputStream
 import java.time.DayOfWeek
 import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
 
 interface ExerciseRepository {
     val exercises: Flow<List<Exercise>>
@@ -66,7 +69,16 @@ interface WorkoutRepository {
     /** Starts [day], or returns the workout already in progress. */
     suspend fun start(day: PlanDay): Workout
 
-    /** Adds the set, or replaces the one with the same id. */
+    /** Starts a workout without a plan or lifts, or returns the workout already in progress. */
+    suspend fun startUnplanned(name: String): Workout
+
+    /** Adds a lift at the end of the workout in progress and returns its id. */
+    suspend fun addLift(workoutId: String, lift: PlannedExercise): String
+
+    /** Plans one set more than the lift has room for now. */
+    suspend fun addPlannedSet(liftId: String)
+
+    /** Adds the set, or replaces the one with the same id. A removed set comes back where it was. */
     suspend fun saveSet(liftId: String, set: WorkoutSet)
 
     suspend fun removeSet(setId: String)
@@ -76,7 +88,7 @@ interface WorkoutRepository {
     /** Swaps the exercise of a lift that has no sets yet; otherwise throws [IllegalStateException]. */
     suspend fun swapExercise(liftId: String, exercise: Exercise)
 
-    suspend fun finish(workoutId: String, note: String)
+    suspend fun finish(workoutId: String, note: String, condition: WorkoutCondition?)
 
     /** Deletes the workout in progress and its sets. */
     suspend fun discard(workoutId: String)
@@ -86,6 +98,18 @@ interface WorkoutRepository {
 
     /** Deletes a finished workout and its sets. */
     suspend fun delete(workoutId: String)
+}
+
+/** Where the running workout stands. One instance serves the whole process, so every screen and receiver agrees. */
+interface LiveSessionRepository {
+    /** Null while nothing is remembered, and until [load] has returned. */
+    val session: StateFlow<LiveSession?>
+
+    /** Reads what an earlier process left behind. Only the first call does anything. */
+    suspend fun load()
+
+    /** Shows in [session] before it suspends, and is saved before it returns. */
+    suspend fun update(change: (LiveSession?) -> LiveSession?)
 }
 
 interface BodyWeightRepository {
@@ -116,6 +140,11 @@ interface FoodDiaryRepository {
 
     /** Every target, oldest first, to compare past days with what applied then. */
     val targets: Flow<List<FoodTarget>>
+
+    /** The days the lifter marked as fully logged. */
+    val completeDays: Flow<Set<LocalDate>>
+
+    suspend fun setComplete(date: LocalDate, isComplete: Boolean)
 
     /** Copies the food's numbers for [grams] into a new entry. */
     suspend fun log(date: LocalDate, meal: Meal, food: Food, grams: Int)
@@ -164,6 +193,7 @@ class Repositories(
     val gym: GymRepository,
     val plan: PlanRepository,
     val workouts: WorkoutRepository,
+    val liveSession: LiveSessionRepository,
     val bodyWeight: BodyWeightRepository,
     val settings: SettingsRepository,
     val foodDiary: FoodDiaryRepository,

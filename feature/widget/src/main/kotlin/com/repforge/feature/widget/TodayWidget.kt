@@ -25,11 +25,17 @@ import androidx.glance.layout.size
 import androidx.glance.text.FontWeight
 import com.repforge.core.data.Repositories
 import com.repforge.core.designsystem.theme.RepForgeColors
+import com.repforge.core.model.LiveSession
+import com.repforge.core.model.Workout
+import com.repforge.core.training.currentLift
 import com.repforge.core.training.daysAway
 import com.repforge.core.training.daysDoneOn
 import com.repforge.core.training.nextDay
+import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import java.time.format.TextStyle as DayStyle
 import java.util.Locale
 import kotlinx.coroutines.flow.Flow
@@ -41,7 +47,8 @@ interface WidgetHost {
     val repositories: Repositories
 }
 
-private data class NextWorkout(val name: String, val day: String, val lifts: Int, val isInProgress: Boolean)
+/** [detail] is the number of lifts, or the lift that is up while the workout runs. */
+private data class NextWorkout(val name: String, val day: String, val detail: String, val isInProgress: Boolean)
 
 /** What you train next, and a button that opens the app and starts it. */
 class TodayWidget : GlanceAppWidget() {
@@ -49,6 +56,7 @@ class TodayWidget : GlanceAppWidget() {
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val repositories = (context.applicationContext as WidgetHost).repositories
+        repositories.liveSession.load()
         val states = combine(nextWorkout(context, repositories), repositories.settings.settings, ::Pair)
         val first = states.first()
         provideContent {
@@ -67,11 +75,9 @@ private fun nextWorkout(context: Context, repositories: Repositories): Flow<Next
     repositories.plan.days,
     repositories.workouts.active,
     repositories.workouts.history,
-) { days, active, history ->
-    if (active != null) {
-        val label = context.getString(R.string.widget_in_progress)
-        return@combine NextWorkout(active.name, label, active.lifts.size, isInProgress = true)
-    }
+    repositories.liveSession.session,
+) { days, active, history, session ->
+    if (active != null) return@combine inProgress(context, active, session?.takeIf { it.workoutId == active.id })
     val today = LocalDate.now()
     val done = history.daysDoneOn(today, ZoneId.systemDefault())
     val day = nextDay(days, today, done) ?: return@combine null
@@ -80,8 +86,29 @@ private fun nextWorkout(context: Context, repositories: Repositories): Flow<Next
         0 -> context.getString(R.string.widget_today)
         else -> day.weekday?.getDisplayName(DayStyle.FULL, Locale.getDefault()).orEmpty()
     }
-    NextWorkout(day.name, label, day.exercises.size, isInProgress = false)
+    NextWorkout(day.name, label, liftCount(context, day.exercises.size), isInProgress = false)
 }
+
+/** A widget cannot count down, so a rest shows the time it ends. */
+private fun inProgress(context: Context, workout: Workout, session: LiveSession?): NextWorkout {
+    val restEnd = session?.rest?.endsAt?.takeIf { it > Instant.now() }
+    val label = if (restEnd == null) {
+        context.getString(R.string.widget_in_progress)
+    } else {
+        val time = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).format(restEnd.atZone(ZoneId.systemDefault()))
+        context.getString(R.string.widget_rest_until, time)
+    }
+    val lift = workout.currentLift(session?.liftId)
+    return NextWorkout(
+        name = workout.name,
+        day = label,
+        detail = lift?.exercise?.name ?: liftCount(context, workout.lifts.size),
+        isInProgress = true,
+    )
+}
+
+private fun liftCount(context: Context, lifts: Int): String =
+    context.resources.getQuantityString(R.plurals.widget_lifts, lifts, lifts)
 
 @Composable
 private fun Content(next: NextWorkout?, colors: RepForgeColors) {
@@ -106,10 +133,7 @@ private fun Content(next: NextWorkout?, colors: RepForgeColors) {
                 size = if (size.width < WideEnough || next.name.length > LONG_NAME) 26.sp else 42.sp,
                 weight = FontWeight.Bold,
             )
-            WidgetText(
-                text = context.resources.getQuantityString(R.plurals.widget_lifts, next.lifts, next.lifts),
-                color = colors.onHero,
-            )
+            WidgetText(next.detail, colors.onHero)
         }
         Box(
             modifier = GlanceModifier
