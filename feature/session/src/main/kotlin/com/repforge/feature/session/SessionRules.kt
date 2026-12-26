@@ -19,6 +19,7 @@ import com.repforge.core.training.Loadout
 import com.repforge.core.training.MAX_RELIABLE_REPS
 import com.repforge.core.training.SuggestionReason
 import com.repforge.core.training.currentLift
+import com.repforge.core.training.dropWeight
 import com.repforge.core.training.estimatedMax
 import com.repforge.core.training.hasSetsLeft
 import com.repforge.core.training.isNewBest
@@ -114,6 +115,10 @@ internal fun restAfter(set: WorkoutSet, lift: WorkoutLift) = Rest(
     endsAt = set.completedAt.plusSeconds(lift.restSeconds.toLong()),
     total = Duration.ofSeconds(lift.restSeconds.toLong()),
 )
+
+/** What a drop set after [set] would load. A warm-up has nothing to drop from. */
+internal fun dropFrom(set: WorkoutSet, lift: WorkoutLift, gym: Gym): Weight? =
+    if (set.type == SetType.WarmUp) null else dropWeight(set.weight, lift.exercise.kind, gym)
 
 /** When the least rest after [set] has passed, or null for a lift that has only one length of rest. */
 internal fun readyAfter(set: WorkoutSet, lift: WorkoutLift): Instant? =

@@ -3,6 +3,7 @@ package com.repforge.core.training
 import com.repforge.core.model.EquipmentKind
 import com.repforge.core.model.Gym
 import com.repforge.core.model.Weight
+import kotlin.math.abs
 
 /** The smallest loadable weight strictly heavier than [from], or null at the top of the equipment. */
 fun nextLoadable(from: Weight, kind: EquipmentKind, gym: Gym): Weight? =
@@ -54,3 +55,14 @@ private fun stackWeights(gym: Gym): List<Weight> {
     val addOn = gym.stackAddOn ?: return pinned
     return pinned + pinned.map { it + addOn }
 }
+
+/** A drop set takes about a fifth off. Null when nothing lighter than [from] can be loaded. */
+fun dropWeight(from: Weight, kind: EquipmentKind, gym: Gym): Weight? {
+    val wanted = from.grams * DROP_KEEPS_OF_FIVE / FIFTHS
+    return listOfNotNull(heaviestLoadable(wanted, kind, gym), lightestLoadable(wanted, kind, gym))
+        .filter { it < from }
+        .minByOrNull { abs(it.grams - wanted) }
+}
+
+private const val FIFTHS = 5
+private const val DROP_KEEPS_OF_FIVE = 4

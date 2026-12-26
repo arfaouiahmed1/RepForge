@@ -224,6 +224,24 @@ class SessionViewModel(
         }
     }
 
+    override fun dropSet() {
+        val data = data.value ?: return
+        if (!isIn(SessionPhase.Resting)) return
+        val (lift, done) = data.workout?.newestSet() ?: return
+        val lighter = dropFrom(done, lift, data.gym) ?: return
+        hold {
+            workouts.addPlannedSet(lift.id)
+            control.awaitWorkout { workout ->
+                workout.lifts.any { it.id == lift.id && it.plannedSets > lift.plannedSets }
+            }
+            liveSession.update {
+                it?.withoutRest()
+                    ?.withoutDraft()
+                    ?.copy(liftId = lift.id, setType = SetType.Drop, weight = lighter, reps = done.reps)
+            }
+        }
+    }
+
     override fun addLift(exercise: Exercise) {
         val workout = data.value?.workout ?: return
         if (!busy) {
@@ -376,6 +394,7 @@ class SessionViewModel(
             keepScreenOn = data.settings.keepScreenOn,
             showsNotification = data.settings.restNotification,
             undo = undo,
+            dropTo = done?.let { (lift, set) -> dropFrom(set, lift, data.gym) },
         )
     }
 

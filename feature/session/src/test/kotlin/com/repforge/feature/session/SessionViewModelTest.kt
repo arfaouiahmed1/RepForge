@@ -307,6 +307,23 @@ class SessionViewModelTest {
     }
 
     @Test
+    fun `a drop set follows at once with less on the bar, even after the last set`() = runTest {
+        workouts.active.value = workout(lift(BENCH, plannedSets = 1), lift(BENCH.copy(id = "other")))
+        val viewModel = viewModel()
+        viewModel.addPlate(Weight.kg(20.0))
+        viewModel.doSet()
+
+        viewModel.dropSet()
+
+        val load = viewModel.loading()
+        assertEquals(SetType.Drop, load.type)
+        assertEquals("lift-bench", load.lift.id)
+        assertTrue(load.weight < Weight.kg(60.0))
+        assertEquals(2, load.lift.plannedSets)
+        assertNull(setNotice.rest)
+    }
+
+    @Test
     fun `the notification follows the rest`() = runTest {
         workouts.active.value = workout(lift(BENCH))
         val viewModel = viewModel()
