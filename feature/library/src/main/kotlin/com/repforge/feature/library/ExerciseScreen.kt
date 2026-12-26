@@ -45,6 +45,7 @@ import com.repforge.core.designsystem.component.Tile
 import com.repforge.core.designsystem.icon.RepForgeIcons
 import com.repforge.core.designsystem.theme.RepForgeTheme
 import com.repforge.core.equipment.ExercisePicture
+import com.repforge.core.equipment.MuscleMap
 import com.repforge.core.equipment.WeightChart
 import com.repforge.core.equipment.muscleName
 import com.repforge.core.equipment.unitName
@@ -162,23 +163,42 @@ private fun HeroButton(icon: ImageVector, label: String, onClick: () -> Unit) {
 
 @Composable
 private fun Muscles(exercise: Exercise) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Tile(color = RepForgeTheme.colors.second, modifier = Modifier.weight(1f)) {
-            Text(stringResource(R.string.library_main_muscle), style = MaterialTheme.typography.labelMedium)
-            Text(muscleName(exercise.muscle), style = MaterialTheme.typography.titleLarge)
-        }
-        if (exercise.helpers.isNotEmpty()) {
-            Tile(
-                color = MaterialTheme.colorScheme.surfaceBright,
-                modifier = Modifier.weight(1f),
-                contentColor = MaterialTheme.colorScheme.onSurface,
-            ) {
-                Text(stringResource(R.string.library_also_works), style = MaterialTheme.typography.labelMedium)
-                Text(
-                    text = exercise.helpers.map { muscleName(it) }.joinToString(),
-                    style = MaterialTheme.typography.titleMedium,
-                )
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Tile(color = RepForgeTheme.colors.second, modifier = Modifier.weight(1f)) {
+                Text(stringResource(R.string.library_main_muscle), style = MaterialTheme.typography.labelMedium)
+                Text(muscleName(exercise.muscle), style = MaterialTheme.typography.titleLarge)
             }
+            if (exercise.helpers.isNotEmpty()) {
+                Tile(
+                    color = MaterialTheme.colorScheme.surfaceBright,
+                    modifier = Modifier.weight(1f),
+                    contentColor = MaterialTheme.colorScheme.onSurface,
+                ) {
+                    Text(stringResource(R.string.library_also_works), style = MaterialTheme.typography.labelMedium)
+                    Text(
+                        text = exercise.helpers.map { muscleName(it) }.joinToString(),
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                }
+            }
+        }
+        val mapLabel = listOf(muscleName(exercise.muscle))
+            .plus(exercise.helpers.map { muscleName(it) })
+            .joinToString()
+        Tile(
+            color = MaterialTheme.colorScheme.surfaceBright,
+            modifier = Modifier.fillMaxWidth(),
+            contentColor = MaterialTheme.colorScheme.onSurface,
+        ) {
+            MuscleMap(
+                primary = setOf(exercise.muscle),
+                helpers = exercise.helpers,
+                description = mapLabel,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 4.dp),
+            )
         }
     }
 }
