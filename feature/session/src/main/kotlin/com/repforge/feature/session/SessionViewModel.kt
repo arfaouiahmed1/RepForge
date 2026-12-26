@@ -398,22 +398,18 @@ class SessionViewModel(
         unit = data.settings.unit,
     )
 
-    private fun summary(
-        data: SessionData,
-        workout: Workout,
-        canContinue: Boolean,
-        undo: ChangedSet?,
-    ) = SessionUiState.Summary(
-        workoutName = workout.name,
-        duration = Duration.between(workout.startedAt, clock.instant()),
-        tonnage = workout.tonnage(),
-        setCount = workout.lifts.sumOf { it.setsDone },
-        lifts = workout.lifts.filter { it.sets.isNotEmpty() },
-        canContinue = canContinue,
-        exercises = data.exercises,
-        unit = data.settings.unit,
-        undo = undo,
-    )
+    private fun summary(data: SessionData, workout: Workout, canContinue: Boolean, undo: ChangedSet?) =
+        SessionUiState.Summary(
+            workoutName = workout.name,
+            duration = Duration.between(workout.startedAt, clock.instant()),
+            tonnage = workout.tonnage(),
+            setCount = workout.lifts.sumOf { it.setsDone },
+            lifts = workout.lifts.filter { it.sets.isNotEmpty() },
+            canContinue = canContinue,
+            exercises = data.exercises,
+            unit = data.settings.unit,
+            undo = undo,
+        )
 
     private fun draft(data: SessionData, lift: WorkoutLift, session: LiveSession): Draft =
         draftFor(lift, session, data.history, data.gym, data.settings)
