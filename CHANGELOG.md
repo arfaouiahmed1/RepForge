@@ -26,9 +26,16 @@ All notable changes are listed here. The format follows
   protein only.
 - Your weekly sets per muscle, next to what you usually do and a general guide of 10 to 20 sets.
 - Sets of 11 to 15 reps now give an estimated max, marked as a rough one.
+- Effort-adjusted estimated max and rep-max table helpers, plus a Strong and Hevy CSV import parser.
 - Undo after removing a weigh-in.
 
 ### Changed
+
+- The body-weight forecast fits raw daily weigh-ins instead of overlapping seven-day averages.
+- Plateau warnings check whether your trend since the last best is flat or falling instead of firing
+  after a single high day.
+- Food stats count days with unknown calories explicitly instead of treating them as zero.
+- Training a day off-schedule rotates forward instead of repeating that day immediately.
 
 - The app now remembers where you are in a workout after Android has closed it.
 - A set without an answer for reps left no longer counts as on target. RepForge then says what it does not know

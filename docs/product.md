@@ -1,8 +1,10 @@
 # Product plan
 
-What RepForge will do, the data behind it and the order it gets built. The screens are in the
-interactive mockup in `design/mockups/forge/`. **Everything here is specified, not built.** The code
-rules are in [architecture.md](architecture.md); widgets, notifications and the watch are in
+What RepForge does, the data behind it and the order it gets built. The screens started from
+the mockup in `design/mockups/forge/`. Pre-release `v0.5.0-rc.1` covers the phone and watch
+loggers, plans, stats, food diary, widgets and Health Connect writing; see
+[roadmap.md](roadmap.md) for what is still planned. The code rules are in
+[architecture.md](architecture.md); widgets, notifications and the watch are in
 [android-integrations.md](android-integrations.md).
 
 ## The idea

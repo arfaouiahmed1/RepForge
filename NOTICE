@@ -23,6 +23,10 @@ This repository includes third-party material under its own licence:
     SR Legacy), U.S. Department of Agriculture, Agricultural Research Service,
     https://fdc.nal.usda.gov/. Public domain, CC0 1.0.
 
+  core/equipment/src/main/res/drawable/figure_{bench_press,back_squat,deadlift,overhead_press,incline_press,dumbbell_curl}.xml
+    Editorial illustrations generated with Google Nano Banana and converted to Android
+    VectorDrawable XML with vtracer (design/figures/vectorize.py).
+
 The app also fetches data while it runs; none of it is stored in this repository:
 
   Open Food Facts, https://world.openfoodfacts.org/
