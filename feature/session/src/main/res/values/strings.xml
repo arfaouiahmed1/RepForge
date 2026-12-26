@@ -68,7 +68,7 @@
     <string name="session_how_did_it_go">How did it go?</string>
     <string name="session_condition_normal">As usual</string>
     <string name="session_condition_deload">Deload</string>
-    <string name="session_condition_illness">Ill</string>
+    <string name="session_condition_illness">Sick</string>
     <string name="session_condition_help">Mark a planned light week or a workout while ill. It is saved with the workout.</string>
     <string name="session_workout_note">Note</string>
     <string name="session_save_workout">Save workout</string>

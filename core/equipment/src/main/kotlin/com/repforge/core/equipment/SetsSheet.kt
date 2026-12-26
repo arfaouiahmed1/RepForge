@@ -140,7 +140,7 @@ private fun SetEditor(set: WorkoutSet, unit: WeightUnit, onSave: (WorkoutSet) ->
     )
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(
-            text = pluralStringResource(R.plurals.set_reps, reps, reps),
+            text = stringResource(R.string.set_reps),
             modifier = Modifier.weight(1f),
             style = MaterialTheme.typography.titleMedium,
         )
