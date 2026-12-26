@@ -38,27 +38,38 @@ dismiss_frozen_app() {
 
 dump_ui() {
   adb shell rm -f /sdcard/ui.xml
-  adb shell uiautomator dump --compressed /sdcard/ui.xml >/dev/null 2>&1 ||
-    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
   adb shell cat /sdcard/ui.xml 2>/dev/null || true
 }
 
-# Pause animations while opening the shade so uiautomator settles on notification action buttons.
 open_shade() {
-  local screen
-  adb shell settings put global animator_duration_scale 0 || true
   adb shell cmd statusbar expand-notifications
-  for _ in $(seq 6); do
-    sleep 1
-    screen=$(dump_ui)
-    if grep -qiE "Rest|Skip|Done|Manage" <<<"$screen"; then return; fi
-    adb shell cmd statusbar expand-notifications
-  done
+  sleep 2
 }
 
 close_shade() {
   adb shell cmd statusbar collapse
-  adb shell settings put global animator_duration_scale 1 || true
+  sleep 1
+}
+
+# Tries uiautomator briefly, then falls back to screen-ratio coordinates if a live chronometer blocks idle.
+tap_or_xy() {
+  local label=$1 x_permille=$2 y_permille=$3 bounds screen size w h
+  for _ in 1 2 3; do
+    screen=$(dump_ui)
+    bounds=$(tr '>' '\n' <<<"$screen" | grep -iE "(text|content-desc)=\"$label\"" |
+      sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p' | head -1) || true
+    if [[ -n $bounds ]]; then
+      read -r left top right bottom <<<"$bounds"
+      adb shell input tap $(((left + right) / 2)) $(((top + bottom) / 2))
+      return
+    fi
+    sleep 1
+  done
+  size=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -n 1)
+  w=${size%x*}
+  h=${size#*x}
+  adb shell input tap $((w * x_permille / 1000)) $((h * y_permille / 1000))
 }
 
 # Taps the middle of the element whose text or description matches the pattern: the first one, or the
@@ -145,12 +156,17 @@ tap "Start set 1"
 shot 07-lift
 tap "Done"
 shot 08-rest
+adb shell input keyevent KEYCODE_HOME
+sleep 1
 open_shade
 shot 09-rest-notification
-tap "\+15 s"
-tap "Skip"
+tap_or_xy "\+15 s" 210 466
+sleep 1
+tap_or_xy "Skip" 355 466
+wait_for_notification "Back squat, 82.5 kg"
 shot 09-set-notification
 close_shade
+adb shell am start -W -n "$package/com.repforge.app.LauncherForest" >/dev/null
 sleep 1
 shot 10-load-second
 tap "Logged sets"

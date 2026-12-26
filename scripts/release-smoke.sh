@@ -79,8 +79,7 @@ tap() {
   local bounds screen
   for _ in $(seq 10); do
     adb shell rm -f /sdcard/ui.xml
-    adb shell uiautomator dump --compressed /sdcard/ui.xml >/dev/null 2>&1 ||
-      adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
     screen=$(adb shell cat /sdcard/ui.xml 2>/dev/null || true)
     dismiss_frozen_app "$screen"
     bounds=$(tr '>' '\n' <<<"$screen" | grep -iE "(text|content-desc)=\"$label\"" |
