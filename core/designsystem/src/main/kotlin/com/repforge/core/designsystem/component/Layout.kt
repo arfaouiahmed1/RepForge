@@ -54,6 +54,7 @@ fun SegmentedRow(
     modifier: Modifier = Modifier,
     supporting: String? = null,
     onClick: (() -> Unit)? = null,
+    leading: @Composable (() -> Unit)? = null,
     trailing: @Composable (() -> Unit)? = null,
     below: @Composable (() -> Unit)? = null,
 ) {
@@ -65,6 +66,7 @@ fun SegmentedRow(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
+                leading?.invoke()
                 Column(modifier = Modifier.weight(1f)) {
                     Text(text = title, style = MaterialTheme.typography.titleMedium)
                     if (supporting != null) Text(text = supporting, style = MaterialTheme.typography.bodySmall)

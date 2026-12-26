@@ -195,6 +195,5 @@ internal class OfflineFoodDiaryRepository(private val database: UserDatabase, pr
         )
     }
 
-    private fun FoodTargetRow.toModel() =
-        FoodTarget(LocalDate.parse(validFrom), kcal, protein, carbs, fat, bandPercent)
+    private fun FoodTargetRow.toModel() = FoodTarget(LocalDate.parse(validFrom), kcal, protein, carbs, fat, bandPercent)
 }

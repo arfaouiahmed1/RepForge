@@ -149,7 +149,7 @@ fun LineChart(
 /** One column. A null [value] is a period without data and shows as a low stub. */
 data class ChartBar(val label: String, val value: Float?, val isMarked: Boolean = false)
 
-/** Columns with their labels underneath and an optional dashed [target] line. */
+/** Columns with their labels underneath, an optional dashed [target] line and a [band] around it. */
 @Composable
 fun BarChart(
     bars: List<ChartBar>,
@@ -158,6 +158,7 @@ fun BarChart(
     markedColor: Color,
     modifier: Modifier = Modifier,
     target: Float? = null,
+    band: ClosedFloatingPointRange<Float>? = null,
 ) {
     val measurer = rememberTextMeasurer()
     val ink = LocalContentColor.current
@@ -165,7 +166,7 @@ fun BarChart(
     val style = MaterialTheme.typography.labelMedium
     Canvas(modifier.describedAs(contentDescription)) {
         if (bars.isEmpty()) return@Canvas
-        val top = maxOf(bars.maxOf { it.value ?: 0f }, target ?: 0f).takeIf { it > 0f } ?: 1f
+        val top = maxOf(bars.maxOf { it.value ?: 0f }, target ?: 0f, band?.endInclusive ?: 0f).takeIf { it > 0f } ?: 1f
         val labels = bars.map { measurer.measure(it.label, style, maxLines = 1) }
         val floor = size.height - labels.maxOf { it.size.height } - 6.dp.toPx()
         val widest = labels.maxOf { it.size.width }
@@ -193,6 +194,14 @@ fun BarChart(
                 val left = x + (width - labels[index].size.width) / 2
                 drawText(labels[index], ink, Offset(left, floor + 6.dp.toPx()))
             }
+        }
+        if (band != null) {
+            val y = floor - band.endInclusive / top * floor
+            drawRect(
+                color = ink.copy(alpha = 0.16f),
+                topLeft = Offset(0f, y),
+                size = Size(size.width, (band.endInclusive - band.start) / top * floor),
+            )
         }
         if (target != null) {
             val y = floor - target / top * floor

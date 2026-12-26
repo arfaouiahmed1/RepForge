@@ -18,45 +18,12 @@ import com.repforge.core.designsystem.component.Sheet
 import com.repforge.core.designsystem.component.parseAmount
 import com.repforge.core.model.Food
 import com.repforge.core.model.FoodSource
-import com.repforge.core.model.FoodTarget
 import com.repforge.core.model.Nutrients
 import java.math.BigDecimal
 import java.math.RoundingMode
 import kotlin.math.roundToInt
 
 private const val MAX_NAME = 80
-
-@Composable
-internal fun TargetSheet(
-    target: FoodTarget?,
-    onSave: (kcal: Int, protein: Int, carbs: Int, fat: Int) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    var kcal by rememberSaveable { mutableStateOf(target?.kcal?.toString().orEmpty()) }
-    var protein by rememberSaveable { mutableStateOf(target?.protein?.toString().orEmpty()) }
-    var carbs by rememberSaveable { mutableStateOf(target?.carbs?.toString().orEmpty()) }
-    var fat by rememberSaveable { mutableStateOf(target?.fat?.toString().orEmpty()) }
-    val numbers = listOf(kcal, protein, carbs, fat).map { parseAmount(it)?.roundToInt() }
-    Sheet(title = stringResource(R.string.food_target), onDismiss = onDismiss) { close ->
-        Text(stringResource(R.string.food_target_hint))
-        SegmentedColumn {
-            GramsPer100g(0, stringResource(R.string.food_calories), kcal) { kcal = it }
-            GramsPer100g(1, stringResource(R.string.food_protein), protein) { protein = it }
-            GramsPer100g(2, stringResource(R.string.food_carbs), carbs) { carbs = it }
-            GramsPer100g(3, stringResource(R.string.food_fat), fat) { fat = it }
-        }
-        ActionButton(
-            text = stringResource(R.string.food_save),
-            onClick = {
-                val (energy, proteinGrams, carbGrams, fatGrams) = numbers.map { it ?: 0 }
-                onSave(energy, proteinGrams, carbGrams, fatGrams)
-                close()
-            },
-            height = 64.dp,
-            enabled = numbers.all { it != null } && numbers.first() != 0,
-        )
-    }
-}
 
 /**
  * Makes or completes an own food. [start] fills the fields in; the result is saved under [id], which is
