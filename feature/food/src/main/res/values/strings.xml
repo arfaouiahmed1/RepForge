@@ -5,6 +5,8 @@
     <string name="food_yesterday">Yesterday</string>
     <string name="food_earlier_day">Earlier day</string>
     <string name="food_later_day">Later day</string>
+    <string name="food_fully_logged">Day fully logged</string>
+    <string name="food_fully_logged_detail">Everything you ate is in. A day without this may be missing meals.</string>
     <string name="food_eaten">kcal eaten</string>
     <string name="food_left">kcal left of %1$d</string>
     <string name="food_over">kcal over %1$d</string>

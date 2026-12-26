@@ -31,6 +31,8 @@ data class FoodUiState(
     val copyable: Set<Meal>,
     /** The target that applied on [date], or null before the first one. */
     val target: FoodTarget?,
+    /** The lifter says that nothing is missing on [date]. */
+    val isFullyLogged: Boolean,
 ) {
     val total: Nutrients = entries.map { it.nutrients }.sum()
 
@@ -55,7 +57,11 @@ class FoodViewModel(private val diary: FoodDiaryRepository, private val clock: C
     val state: StateFlow<FoodUiState?> = daysBack.flatMapLatest { back ->
         val today = LocalDate.now(clock)
         val date = today.minusDays(back)
-        combine(diary.entries(date.minusDays(1), date), diary.targets) { entries, targets ->
+        combine(
+            diary.entries(date.minusDays(1), date),
+            diary.targets,
+            diary.completeDays,
+        ) { entries, targets, completeDays ->
             val (current, before) = entries.partition { it.date == date }
             FoodUiState(
                 date = date,
@@ -63,6 +69,7 @@ class FoodViewModel(private val diary: FoodDiaryRepository, private val clock: C
                 entries = current,
                 copyable = before.map { it.meal }.toSet() - current.map { it.meal }.toSet(),
                 target = targets.lastOrNull { !it.validFrom.isAfter(date) },
+                isFullyLogged = date in completeDays,
             )
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), null)
@@ -81,6 +88,10 @@ class FoodViewModel(private val diary: FoodDiaryRepository, private val clock: C
 
     fun copyFromDayBefore(meal: Meal, date: LocalDate) {
         viewModelScope.launch { diary.copyMeal(meal, from = date.minusDays(1), to = date) }
+    }
+
+    fun setFullyLogged(date: LocalDate, isFullyLogged: Boolean) {
+        viewModelScope.launch { diary.setComplete(date, isFullyLogged) }
     }
 
     /** Applies from today on; earlier days keep the target they had. */

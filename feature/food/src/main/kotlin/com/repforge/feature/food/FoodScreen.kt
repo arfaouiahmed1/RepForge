@@ -44,6 +44,7 @@ import com.repforge.core.designsystem.component.ScreenPadding
 import com.repforge.core.designsystem.component.SectionTitle
 import com.repforge.core.designsystem.component.SegmentedColumn
 import com.repforge.core.designsystem.component.SegmentedRow
+import com.repforge.core.designsystem.component.SwitchRow
 import com.repforge.core.designsystem.component.TabTitle
 import com.repforge.core.designsystem.component.TextAction
 import com.repforge.core.designsystem.component.Tile
@@ -102,6 +103,16 @@ fun FoodScreen(
                     onOpen = { openEntry = it.id },
                 )
             }
+        }
+        SegmentedColumn {
+            SwitchRow(
+                index = 0,
+                count = 1,
+                title = stringResource(R.string.food_fully_logged),
+                checked = state.isFullyLogged,
+                onCheckedChange = { viewModel.setFullyLogged(state.date, it) },
+                supporting = stringResource(R.string.food_fully_logged_detail),
+            )
         }
     }
     if (isSettingTarget) {
