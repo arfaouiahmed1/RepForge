@@ -167,6 +167,8 @@ internal class FakeBodyWeights(initial: List<BodyWeightEntry> = emptyList()) : B
     override suspend fun log(weight: Weight) = error("Not used by Stats")
 
     override suspend fun remove(entryId: String) = error("Not used by Stats")
+
+    override suspend fun restore(entry: BodyWeightEntry) = error("Not used by Stats")
 }
 
 internal class FakeSettings(initial: Settings = Settings()) : SettingsRepository {

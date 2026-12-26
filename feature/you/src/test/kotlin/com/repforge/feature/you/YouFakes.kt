@@ -140,6 +140,10 @@ internal class FakeBodyWeight(private val clock: Clock) : BodyWeightRepository {
     override suspend fun remove(entryId: String) {
         entries.update { list -> list.filterNot { it.id == entryId } }
     }
+
+    override suspend fun restore(entry: BodyWeightEntry) {
+        entries.update { (it + entry).sortedBy { item -> item.measuredAt } }
+    }
 }
 
 internal class FakeSettings(initial: Settings = Settings()) : SettingsRepository {

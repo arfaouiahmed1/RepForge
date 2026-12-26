@@ -119,6 +119,9 @@ interface BodyWeightRepository {
     suspend fun log(weight: Weight)
 
     suspend fun remove(entryId: String)
+
+    /** Puts back an entry that [remove] took out. */
+    suspend fun restore(entry: BodyWeightEntry)
 }
 
 interface SettingsRepository {

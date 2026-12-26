@@ -41,6 +41,7 @@ import com.repforge.core.designsystem.component.SegmentedRow
 import com.repforge.core.designsystem.component.TabTitle
 import com.repforge.core.designsystem.component.TextAction
 import com.repforge.core.designsystem.component.Tile
+import com.repforge.core.designsystem.component.UndoBar
 import com.repforge.core.designsystem.component.clearOfTabs
 import com.repforge.core.designsystem.icon.RepForgeIcons
 import com.repforge.core.designsystem.theme.RepForgeTheme
@@ -71,26 +72,51 @@ fun YouScreen(
         return
     }
     var isLogging by rememberSaveable { mutableStateOf(false) }
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .statusBarsPadding()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = ScreenPadding, vertical = 8.dp)
-            .clearOfTabs(),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        TabTitle(stringResource(R.string.you_title)) {
-            RoundIconButton(RepForgeIcons.Calendar, stringResource(R.string.you_past_workouts), onClick = onOpenHistory)
-            RoundIconButton(RepForgeIcons.Tune, stringResource(R.string.you_open_settings), onClick = onOpenSettings)
+    Box(modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = ScreenPadding, vertical = 8.dp)
+                .clearOfTabs(),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            TabTitle(stringResource(R.string.you_title)) {
+                RoundIconButton(
+                    icon = RepForgeIcons.Calendar,
+                    contentDescription = stringResource(R.string.you_past_workouts),
+                    onClick = onOpenHistory,
+                )
+                RoundIconButton(
+                    icon = RepForgeIcons.Tune,
+                    contentDescription = stringResource(R.string.you_open_settings),
+                    onClick = onOpenSettings,
+                )
+            }
+            GridTile(state)
+            Totals(state)
+            BodyWeightTile(state, onLog = { isLogging = true }, onRemoveLast = viewModel::removeBodyWeight)
+            if (state.bests.isNotEmpty()) Bests(state, onOpenExercise)
         }
-        GridTile(state)
-        Totals(state)
-        BodyWeightTile(state, onLog = { isLogging = true }, onRemoveLast = viewModel::removeBodyWeight)
-        if (state.bests.isNotEmpty()) Bests(state, onOpenExercise)
+        UndoBar(
+            change = state.removed,
+            message = stringResource(R.string.you_weight_removed),
+            undoLabel = stringResource(R.string.you_undo),
+            onUndo = viewModel::undoRemove,
+            onForget = viewModel::forgetRemoved,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .clearOfTabs(),
+        )
     }
     if (isLogging) {
-        WeighInSheet(state.unit, onSave = viewModel::logBodyWeight, onDismiss = { isLogging = false })
+        WeighInSheet(
+            unit = state.unit,
+            last = state.lastWeighIn,
+            onSave = viewModel::logBodyWeight,
+            onDismiss = { isLogging = false },
+        )
     }
 }
 
