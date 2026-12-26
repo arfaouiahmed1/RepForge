@@ -4,17 +4,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -33,6 +27,7 @@ import com.repforge.core.designsystem.component.Sheet
 import com.repforge.core.designsystem.component.StepAction
 import com.repforge.core.designsystem.component.Stepper
 import com.repforge.core.designsystem.component.TextAction
+import com.repforge.core.designsystem.component.UndoBar
 import com.repforge.core.model.ChangedSet
 import com.repforge.core.model.SetType
 import com.repforge.core.model.Weight
@@ -177,18 +172,12 @@ fun UndoSetChange(
     onForget: (ChangedSet) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val snackbar = remember { SnackbarHostState() }
-    val removed = stringResource(R.string.set_removed)
-    val changed = stringResource(R.string.set_changed)
-    val undo = stringResource(R.string.set_undo)
-    LaunchedEffect(change) {
-        if (change == null) return@LaunchedEffect
-        val result = snackbar.showSnackbar(
-            message = if (change.isRemoved) removed else changed,
-            actionLabel = undo,
-            duration = SnackbarDuration.Long,
-        )
-        if (result == SnackbarResult.ActionPerformed) onUndo() else onForget(change)
-    }
-    SnackbarHost(hostState = snackbar, modifier = modifier)
+    UndoBar(
+        change = change,
+        message = stringResource(if (change?.isRemoved == true) R.string.set_removed else R.string.set_changed),
+        undoLabel = stringResource(R.string.set_undo),
+        onUndo = onUndo,
+        onForget = onForget,
+        modifier = modifier,
+    )
 }
