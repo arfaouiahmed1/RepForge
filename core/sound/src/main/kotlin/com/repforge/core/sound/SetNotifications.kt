@@ -168,7 +168,9 @@ private object Metrics {
             endsAt,
             NotificationCompat.Metric.TimeDifference.FORMAT_CHRONOMETER,
         )
-        val load = if (next.weight == Weight.Zero) next.reps.toString() else {
+        val load = if (next.weight == Weight.Zero) {
+            next.reps.toString()
+        } else {
             context.getString(R.string.rest_weight_times, next.weight.format(next.unit), next.reps)
         }
         return NotificationCompat.MetricStyle()
