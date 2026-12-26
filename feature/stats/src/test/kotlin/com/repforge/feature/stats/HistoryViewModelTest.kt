@@ -15,6 +15,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -75,6 +76,26 @@ class HistoryViewModelTest {
         assertEquals(listOf(morningPull, eveningPush), state.byDay[LocalDate.of(2026, 3, 24)])
         assertEquals(listOf("Legs", "Push", "Pull"), state.names)
         assertEquals(YearMonth.of(2026, 1)..YearMonth.of(2026, 3), state.months)
+    }
+
+    @Test
+    fun `a set can be corrected or removed and put back`() = runTest {
+        val first = workoutSet("a", 60.0, 8)
+        val second = workoutSet("b", 60.0, 7, at = TODAY_TIME.plusSeconds(120))
+        workouts.history.value = listOf(workout("w1", "Push", TODAY_TIME, workoutLift(BENCH, first, second)))
+        val viewModel = open()
+        fun sets() = viewModel.current().byDay.getValue(TODAY).single().lifts.single().sets
+
+        viewModel.correctSet("lift-bench", before = first, after = first.copy(reps = 6))
+        assertEquals(6, sets().first().reps)
+        viewModel.undoSetChange()
+        assertEquals(listOf(first, second), sets())
+        assertNull(viewModel.current().undo)
+
+        viewModel.removeSet("lift-bench", first)
+        assertEquals(listOf(second), sets())
+        viewModel.undoSetChange()
+        assertEquals(listOf(first, second), sets())
     }
 
     @Test

@@ -29,6 +29,7 @@
     <string name="stats_protein_days_value">%1$d of %2$d</string>
     <string name="stats_protein_per_kg">Average per kg of body weight</string>
     <string name="stats_protein_per_kg_value">%1$s g</string>
+    <string name="stats_about_lift">About this lift</string>
     <string name="stats_no_history">Finished workouts show up here.</string>
     <string name="stats_rest_day">No workout on this day.</string>
     <string name="stats_earlier_month">Earlier month</string>

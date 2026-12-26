@@ -131,9 +131,19 @@ internal class FakeWorkouts(initial: List<Workout> = emptyList()) : WorkoutRepos
 
     override suspend fun addPlannedSet(liftId: String) = error("Not used by Stats")
 
-    override suspend fun saveSet(liftId: String, set: WorkoutSet) = error("Not used by Stats")
+    /** In the order the sets were done, as the database keeps them. */
+    override suspend fun saveSet(liftId: String, set: WorkoutSet) = changeLifts { lift ->
+        if (lift.id != liftId) return@changeLifts lift
+        lift.copy(sets = (lift.sets.filterNot { it.id == set.id } + set).sortedBy { it.completedAt })
+    }
 
-    override suspend fun removeSet(setId: String) = error("Not used by Stats")
+    override suspend fun removeSet(setId: String) = changeLifts { lift ->
+        lift.copy(sets = lift.sets.filterNot { it.id == setId })
+    }
+
+    private fun changeLifts(change: (WorkoutLift) -> WorkoutLift) {
+        history.update { all -> all.map { it.copy(lifts = it.lifts.map(change)) } }
+    }
 
     override suspend fun setLiftNote(liftId: String, note: String) = error("Not used by Stats")
 
