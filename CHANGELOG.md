@@ -8,6 +8,7 @@ All notable changes are listed here. The format follows
 
 ### Added
 
+- Drop set: right after a set, one tap loads about a fifth less and starts again with no rest.
 - Pages slide and tabs fade when you move around, and the back gesture previews where it goes.
 - A lift's figure travels from the list into its page. The weight rolls when it changes and charts draw
   themselves in.
