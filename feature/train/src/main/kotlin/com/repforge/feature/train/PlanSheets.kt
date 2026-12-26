@@ -1,7 +1,5 @@
 package com.repforge.feature.train
 
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -10,12 +8,12 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.repforge.core.designsystem.component.ActionButton
 import com.repforge.core.designsystem.component.ChoiceRow
+import com.repforge.core.designsystem.component.ForgeTextField
 import com.repforge.core.designsystem.component.SegmentedColumn
 import com.repforge.core.designsystem.component.SegmentedRow
 import com.repforge.core.designsystem.component.Sheet
@@ -39,14 +37,27 @@ internal fun DaySheet(day: PlanDay?, viewModel: TrainViewModel, onDismiss: () ->
     var weekday by rememberSaveable { mutableStateOf(day?.weekday) }
     val locale = LocalLocale.current.platformLocale
     val title = stringResource(if (day == null) R.string.train_new_day else R.string.train_change_day)
-    Sheet(title = title, onDismiss = onDismiss) { close ->
-        OutlinedTextField(
-            value = name,
-            onValueChange = { name = it.take(MAX_NAME) },
-            modifier = Modifier.fillMaxWidth(),
-            label = { Text(stringResource(R.string.train_day_name)) },
-            singleLine = true,
-        )
+    Sheet(
+        title = title,
+        onDismiss = onDismiss,
+        action = { close ->
+            ActionButton(
+                text = stringResource(R.string.train_save),
+                onClick = {
+                    val newName = name.trim()
+                    if (day == null) {
+                        viewModel.addDay(newName, weekday)
+                    } else {
+                        viewModel.updateDay(day.id, newName, weekday)
+                    }
+                    close()
+                },
+                height = 64.dp,
+                enabled = name.isNotBlank(),
+            )
+        },
+    ) { close ->
+        ForgeTextField(name, { name = it.take(MAX_NAME) }, label = stringResource(R.string.train_day_name))
         ChoiceRow(
             options = DayOfWeek.entries,
             selected = weekday,
@@ -54,16 +65,6 @@ internal fun DaySheet(day: PlanDay?, viewModel: TrainViewModel, onDismiss: () ->
             label = { it.getDisplayName(TextStyle.SHORT, locale) },
         )
         Text(stringResource(R.string.train_weekday_hint))
-        ActionButton(
-            text = stringResource(R.string.train_save),
-            onClick = {
-                val newName = name.trim()
-                if (day == null) viewModel.addDay(newName, weekday) else viewModel.updateDay(day.id, newName, weekday)
-                close()
-            },
-            height = 64.dp,
-            enabled = name.isNotBlank(),
-        )
         if (day != null) {
             RemoveDay(onRemove = {
                 viewModel.removeDay(day.id)

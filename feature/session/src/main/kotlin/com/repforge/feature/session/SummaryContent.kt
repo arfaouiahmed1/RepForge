@@ -15,7 +15,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -32,6 +31,7 @@ import androidx.compose.ui.unit.sp
 import com.repforge.core.designsystem.component.ActionButton
 import com.repforge.core.designsystem.component.BigNumber
 import com.repforge.core.designsystem.component.ChoiceRow
+import com.repforge.core.designsystem.component.ForgeTextField
 import com.repforge.core.designsystem.component.ScreenPadding
 import com.repforge.core.designsystem.component.SectionTitle
 import com.repforge.core.designsystem.component.SegmentedColumn
@@ -97,11 +97,10 @@ internal fun SummaryContent(state: SessionUiState.Summary, actions: SessionActio
                     label = { conditionName(it) },
                     modifier = Modifier.padding(bottom = 10.dp),
                 )
-                OutlinedTextField(
+                ForgeTextField(
                     value = note,
                     onValueChange = { note = it },
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text(stringResource(R.string.session_workout_note)) },
+                    label = stringResource(R.string.session_workout_note),
                     minLines = 2,
                 )
                 if (state.canContinue) {

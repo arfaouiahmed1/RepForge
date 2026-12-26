@@ -1,17 +1,15 @@
 package com.repforge.feature.session
 
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.repforge.core.designsystem.component.ActionButton
+import com.repforge.core.designsystem.component.ForgeTextField
 import com.repforge.core.designsystem.component.SearchField
 import com.repforge.core.designsystem.component.SegmentedColumn
 import com.repforge.core.designsystem.component.SegmentedRow
@@ -25,22 +23,21 @@ import com.repforge.core.model.WorkoutLift
 @Composable
 internal fun NoteSheet(note: String, onSave: (String) -> Unit, onDismiss: () -> Unit) {
     var text by rememberSaveable { mutableStateOf(note) }
-    Sheet(title = stringResource(R.string.session_note_title), onDismiss = onDismiss) { close ->
-        OutlinedTextField(
-            value = text,
-            onValueChange = { text = it },
-            modifier = Modifier.fillMaxWidth(),
-            label = { Text(stringResource(R.string.session_note_label)) },
-            minLines = 3,
-        )
-        ActionButton(
-            text = stringResource(R.string.session_save_note),
-            onClick = {
-                onSave(text.trim())
-                close()
-            },
-            height = 64.dp,
-        )
+    Sheet(
+        title = stringResource(R.string.session_note_title),
+        onDismiss = onDismiss,
+        action = { close ->
+            ActionButton(
+                text = stringResource(R.string.session_save_note),
+                onClick = {
+                    onSave(text.trim())
+                    close()
+                },
+                height = 64.dp,
+            )
+        },
+    ) {
+        ForgeTextField(text, { text = it }, label = stringResource(R.string.session_note_label), minLines = 3)
     }
 }
 

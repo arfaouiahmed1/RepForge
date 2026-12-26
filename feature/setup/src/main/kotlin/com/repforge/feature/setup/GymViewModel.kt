@@ -9,6 +9,7 @@ import com.repforge.core.data.BodyWeightRepository
 import com.repforge.core.data.GymRepository
 import com.repforge.core.data.Repositories
 import com.repforge.core.data.SettingsRepository
+import com.repforge.core.designsystem.component.parseAmount
 import com.repforge.core.model.Gym
 import com.repforge.core.model.PlatePair
 import com.repforge.core.model.Weight
@@ -24,8 +25,8 @@ import kotlinx.coroutines.launch
 data class GymUiState(val gym: Gym, val unit: WeightUnit, val bodyWeight: String, val isSaving: Boolean = false) {
     /** Null when the field is empty or is not a believable weight. */
     val parsedBodyWeight: Weight?
-        get() = bodyWeight.trim().replace(',', '.').toDoubleOrNull()
-            ?.takeIf { it.isFinite() && it > 0 && it < MAX_BODY_WEIGHT }
+        get() = parseAmount(bodyWeight)
+            ?.takeIf { it > 0 && it < MAX_BODY_WEIGHT }
             ?.let { Weight.of(it, unit) }
 
     val isBodyWeightWrong: Boolean get() = bodyWeight.isNotBlank() && parsedBodyWeight == null
