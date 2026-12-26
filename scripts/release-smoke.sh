@@ -39,8 +39,9 @@ save_logs() {
 trap save_logs EXIT
 
 adb logcat -c
-adb install -r "$apk"
-adb shell pm clear "$package" >/dev/null
+# A fresh install starts with no data. "pm clear" can finish late and kill the app just launched.
+adb uninstall "$package" >/dev/null 2>&1 || true
+adb install "$apk"
 if [[ $api -le 29 ]]; then
   adb shell settings put global window_animation_scale 0 || true
   adb shell settings put global transition_animation_scale 0 || true
