@@ -2,6 +2,7 @@ package com.repforge.core.designsystem.component
 
 import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.imePadding
@@ -24,10 +25,18 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogWindowProvider
 import kotlinx.coroutines.launch
 
-/** A titled bottom sheet. [content] gets a close function that slides it away before removing it. */
+/**
+ * A titled bottom sheet. [content] gets a close function that slides it away before removing it. [action] is the
+ * button the sheet is about: it stays in view above the keyboard while the rest scrolls.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun Sheet(title: String, onDismiss: () -> Unit, content: @Composable ColumnScope.(close: () -> Unit) -> Unit) {
+fun Sheet(
+    title: String,
+    onDismiss: () -> Unit,
+    action: (@Composable (close: () -> Unit) -> Unit)? = null,
+    content: @Composable ColumnScope.(close: () -> Unit) -> Unit,
+) {
     val sheetState = rememberBottomSheetState(
         initialValue = SheetValue.Hidden,
         enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
@@ -44,12 +53,19 @@ fun Sheet(title: String, onDismiss: () -> Unit, content: @Composable ColumnScope
             modifier = Modifier
                 .imePadding()
                 .navigationBarsPadding()
-                .verticalScroll(rememberScrollState())
-                .padding(start = 18.dp, end = 18.dp, bottom = 18.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+                .padding(horizontal = 18.dp),
         ) {
-            Text(text = title, style = MaterialTheme.typography.headlineSmall)
-            content(close)
+            Column(
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .verticalScroll(rememberScrollState())
+                    .padding(bottom = if (action == null) 18.dp else 10.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                Text(text = title, style = MaterialTheme.typography.headlineSmall)
+                content(close)
+            }
+            if (action != null) Box(Modifier.padding(top = 4.dp, bottom = 14.dp)) { action(close) }
         }
     }
 }

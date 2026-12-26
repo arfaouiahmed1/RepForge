@@ -18,6 +18,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -34,7 +35,17 @@ fun SegmentedColumn(modifier: Modifier = Modifier, content: @Composable ColumnSc
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(3.dp), content = content)
 }
 
-/** One row of a [SegmentedColumn]; [index] and [count] decide which corners are large. */
+/** The corners of row [index] out of [count]: large where the block ends. */
+internal fun segmentShape(index: Int, count: Int): Shape {
+    val top = if (index == 0) 26.dp else 6.dp
+    val bottom = if (index == count - 1) 26.dp else 6.dp
+    return RoundedCornerShape(topStart = top, topEnd = top, bottomEnd = bottom, bottomStart = bottom)
+}
+
+/**
+ * One row of a [SegmentedColumn]; [index] and [count] decide which corners are large. [below] is for controls
+ * that need the full width.
+ */
 @Composable
 fun SegmentedRow(
     index: Int,
@@ -44,23 +55,23 @@ fun SegmentedRow(
     supporting: String? = null,
     onClick: (() -> Unit)? = null,
     trailing: @Composable (() -> Unit)? = null,
+    below: @Composable (() -> Unit)? = null,
 ) {
-    val top = if (index == 0) 26.dp else 6.dp
-    val bottom = if (index == count - 1) 26.dp else 6.dp
-    val shape = RoundedCornerShape(topStart = top, topEnd = top, bottomEnd = bottom, bottomStart = bottom)
+    val shape = segmentShape(index, count)
     val row: @Composable () -> Unit = {
-        Row(
-            modifier = Modifier
-                .heightIn(min = 64.dp)
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(text = title, style = MaterialTheme.typography.titleMedium)
-                if (supporting != null) Text(text = supporting, style = MaterialTheme.typography.bodySmall)
+        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+            Row(
+                modifier = Modifier.heightIn(min = 48.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(text = title, style = MaterialTheme.typography.titleMedium)
+                    if (supporting != null) Text(text = supporting, style = MaterialTheme.typography.bodySmall)
+                }
+                trailing?.invoke()
             }
-            trailing?.invoke()
+            below?.invoke()
         }
     }
     val color = MaterialTheme.colorScheme.surfaceBright

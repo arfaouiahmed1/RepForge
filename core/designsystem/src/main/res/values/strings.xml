@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="about_topic">About %1$s</string>
+    <string name="range_less">%1$s: less</string>
+    <string name="range_more">%1$s: more</string>
+    <string name="range_to">–</string>
 </resources>
