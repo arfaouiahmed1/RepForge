@@ -9,7 +9,7 @@ commit. The maintainer aims to reply within a week.
 
 ## Supported versions
 
-RepForge is currently in pre-release (`v0.5.0-rc.1`). Fixes go to the latest release or
+RepForge is currently in pre-release (`v0.6.0-rc.1`). Fixes go to the latest release or
 pre-release only.
 
 ## What the project does to stay safe

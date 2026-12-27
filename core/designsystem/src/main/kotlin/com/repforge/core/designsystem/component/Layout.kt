@@ -1,5 +1,6 @@
 package com.repforge.core.designsystem.component
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -32,7 +33,9 @@ val ScreenPadding = 16.dp
 /** Rows stacked into one block: large outer corners, small inner ones, a hairline gap. */
 @Composable
 fun SegmentedColumn(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(3.dp), content = content)
+    // The page colour behind the gaps, so a patterned backdrop does not show through them as a dashed line.
+    val gaps = modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface, segmentShape(0, 1))
+    Column(modifier = gaps, verticalArrangement = Arrangement.spacedBy(3.dp), content = content)
 }
 
 /** The corners of row [index] out of [count]: large where the block ends. */

@@ -19,9 +19,10 @@ This repository includes third-party material under its own licence:
     frontend-design skill, Copyright Anthropic, PBC. Apache License 2.0, see LICENSE.txt there.
 
   core/food/src/main/assets/foods.db
-    Built by core/food/tools/make_foods.py from USDA FoodData Central (Foundation Foods and
-    SR Legacy), U.S. Department of Agriculture, Agricultural Research Service,
-    https://fdc.nal.usda.gov/. Public domain, CC0 1.0.
+    Built by core/food/tools/make_foods.py from USDA FoodData Central (Foundation Foods, SR
+    Legacy and the FNDDS survey foods), U.S. Department of Agriculture, Agricultural Research
+    Service, https://fdc.nal.usda.gov/. Public domain, CC0 1.0. The Tunisian dishes are worked
+    out from the recipes in core/food/tools/dishes.json and are estimates, not measurements.
 
   core/equipment/src/main/res/drawable/figure_{bench_press,back_squat,deadlift,overhead_press,incline_press,dumbbell_curl,triceps_pushdown,pull_up,leg_curl,lateral_raise}.xml
   core/equipment/src/main/res/drawable/muscle_*.xml

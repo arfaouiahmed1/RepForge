@@ -3,14 +3,14 @@
 ![RepForge hero banner showing Today, plate loading, orange Lift room and blue Rest room](docs/media/hero.png)
 
 [![CI](https://github.com/arfaouiahmed1/RepForge/actions/workflows/ci.yml/badge.svg)](https://github.com/arfaouiahmed1/RepForge/actions/workflows/ci.yml)
-[![Pre-release](https://img.shields.io/github/v/release/arfaouiahmed1/RepForge?include_prereleases&label=pre-release&color=0B4A36)](https://github.com/arfaouiahmed1/RepForge/releases/tag/v0.5.0-rc.1)
+[![Pre-release](https://img.shields.io/github/v/release/arfaouiahmed1/RepForge?include_prereleases&label=pre-release&color=0B4A36)](https://github.com/arfaouiahmed1/RepForge/releases/tag/v0.6.0-rc.1)
 [![Licence: Apache-2.0](https://img.shields.io/badge/licence-Apache--2.0-0B4A36)](LICENSE)
 
 An offline-first strength-training and food log for Android and Wear OS. Load plates straight
 onto the bar, lift in the orange room, rest in the blue room, and keep every record on your
 phone with no account.
 
-**Download:** [v0.5.0-rc.1 pre-release (signed phone & watch APKs)](https://github.com/arfaouiahmed1/RepForge/releases/tag/v0.5.0-rc.1)
+**Download:** [v0.6.0-rc.1 pre-release (signed phone & watch APKs)](https://github.com/arfaouiahmed1/RepForge/releases/tag/v0.6.0-rc.1)
 (Release `0.6.0` is prepared in [`VERSION`](VERSION) and [`CHANGELOG.md`](CHANGELOG.md).)
 
 ## Walkthrough
@@ -81,7 +81,7 @@ Download `RepForge-<version>.apk` (phone, Android 9 / API 28+) or `RepForge-Wear
 
 ```sh
 sha256sum -c --ignore-missing SHA256SUMS
-gh attestation verify RepForge-0.5.0-rc.1.apk --repo arfaouiahmed1/RepForge
+gh attestation verify RepForge-0.6.0-rc.1.apk --repo arfaouiahmed1/RepForge
 ```
 
 Back up your log from Settings before upgrading pre-releases.
