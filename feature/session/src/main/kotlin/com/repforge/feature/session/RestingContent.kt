@@ -94,15 +94,17 @@ internal fun RestingContent(state: SessionUiState.Resting, actions: SessionActio
     StretchyScreen(
         middleAtLeast = 140.dp,
         middle = {
-            Box(contentAlignment = Alignment.Center) {
-                BigNumber(
-                    text = DateUtils.formatElapsedTime(seconds).trimClock(),
-                    maxSize = 230.sp,
-                    modifier = Modifier.fillMaxWidth(),
-                    color = colors.onRest,
-                    textAlign = TextAlign.Center,
-                )
-            }
+            RestClock(
+                time = DateUtils.formatElapsedTime(seconds).trimClock(),
+                secondsLeft = seconds,
+                progress = { 1f - level },
+                ticks = state.vibrates,
+                shapeColor = Color.White,
+                textColor = colors.onRest,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(vertical = 8.dp),
+            )
         },
         modifier = Modifier
             .fillMaxSize()

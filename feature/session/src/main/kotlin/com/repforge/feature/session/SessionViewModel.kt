@@ -396,6 +396,7 @@ class SessionViewModel(
             showsNotification = data.settings.restNotification,
             undo = undo,
             dropTo = done?.let { (lift, set) -> dropFrom(set, lift, data.gym) },
+            vibrates = data.settings.vibration,
         )
     }
 

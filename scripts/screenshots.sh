@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Install the debug app on the running emulator, walk through a first workout and photograph
-# each screen. Usage: scripts/screenshots.sh light|dark. Writes screenshots/<theme>-<step>.png.
+# each screen. Usage: scripts/screenshots.sh light|dark. Writes screenshots/<theme>-<step>.png, and in the light
+# theme short clips of the moving parts, screenshots/<name>.mp4.
 set -euo pipefail
 
 theme=${1:?light or dark}
@@ -110,6 +111,30 @@ type_in() {
   adb shell input keyevent KEYCODE_ESCAPE
 }
 
+# Films the next few seconds, while the walk goes on. A still cannot show how something moves.
+recorder=
+record() {
+  [[ $theme == light ]] || return 0
+  clip=$1
+  adb shell screenrecord --size 540x1200 --time-limit "$2" "/sdcard/$clip.mp4" &
+  recorder=$!
+  sleep 1
+}
+
+# Waits for the clip to reach its length and fetches it. A missing clip does not stop the walk.
+save_clip() {
+  [[ -n $recorder ]] || return 0
+  wait "$recorder" || echo "Recording $clip failed" >&2
+  adb pull "/sdcard/$clip.mp4" "screenshots/$clip.mp4" >/dev/null || true
+  recorder=
+}
+
+# The seconds left on the rest clock, or nothing when there is no clock on screen.
+rest_left() {
+  dump_ui | tr '>' '\n' | sed -n 's/.*text="\([0-9]*\):\([0-9][0-9]\)".*/\1 \2/p' | head -1 |
+    awk '{ print $1 * 60 + $2 }'
+}
+
 # Moves the page up by the given number of pixels, a third of a screen unless told otherwise.
 scroll() {
   adb shell input swipe 500 1700 500 $((1700 - ${1:-800})) 400
@@ -163,7 +188,9 @@ shot 06-goal
 adb shell input keyevent KEYCODE_BACK
 tap "Start set 1"
 shot 07-lift
+record set-done 10
 tap "Done"
+save_clip
 shot 08-rest
 adb shell input keyevent KEYCODE_HOME
 sleep 1
@@ -183,6 +210,17 @@ shot 10-logged-sets
 tap ".* × .*"
 shot 10-edit-set
 tap "Save set"
+# A second set, to film a rest running out: take off all but the last seconds and let it end.
+tap "Start set 2"
+tap "Done"
+shot 10-rest-drop-set
+record rest-end 30
+tap "−15"
+for _ in $(seq 2 $((($(rest_left) - 5) / 15))); do
+  adb shell input tap $(((left + right) / 2)) $(((top + bottom) / 2))
+done
+save_clip
+shot 10-after-rest
 tap "Skip or finish"
 shot 11-skip-or-finish
 tap "Finish workout"

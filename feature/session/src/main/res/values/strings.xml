@@ -70,6 +70,7 @@
     <string name="session_rest_less">−%1$d</string>
     <string name="session_rest_more">+%1$d</string>
     <string name="session_skip_rest">Skip rest</string>
+    <string name="session_go">Go</string>
     <string name="session_new_best">%1$s estimated max,\nyour best yet</string>
     <string name="session_new_best_from">From %1$s. Old best %2$s %3$s.</string>
     <string name="session_keep_going">Keep going</string>
