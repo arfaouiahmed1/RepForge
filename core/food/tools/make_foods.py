@@ -2,7 +2,8 @@
 # requires-python = ">=3.12"
 # dependencies = []
 # ///
-"""Writes src/main/assets/foods.db from two USDA FoodData Central downloads (public domain, CC0).
+"""Writes src/main/assets/foods.db from three USDA FoodData Central downloads (public domain, CC0)
+and the Tunisian recipes in dishes.json.
 
 The JSON downloads are used because the CSV archive of this Foundation Foods release has no food table.
 Changing a release or the schema means raising DATABASE_VERSION here and in UsdaFoodCatalog, or phones
@@ -21,7 +22,7 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
-DATABASE_VERSION = 1
+DATABASE_VERSION = 2
 DOWNLOADS = "https://fdc.nal.usda.gov/fdc-datasets/"
 # (file, SHA-256), most preferred first: of two records for one food, the earlier source wins.
 RELEASES = [
@@ -34,9 +35,18 @@ RELEASES = [
         "0fe8ae486a2c8eb42cb96413f058deb51863a46c8fb8eeb4b1fb45006dd338ef",
     ),
 ]
+# The dietary survey's foods, mostly cooked dishes. They only add foods the releases above lack.
+PREPARED = (
+    "FoodData_Central_survey_food_json_2024-10-31.zip",
+    "dfb06ae7ddc397ccd570b91c14b75438ab2ba39f64f22d321f61d4a52a77f3eb",
+)
+DISHES = Path(__file__).resolve().parent / "dishes.json"
 OUTPUT = Path(__file__).resolve().parents[1] / "src" / "main" / "assets" / "foods.db"
 
 DROPPED_CATEGORIES = {"Baby Foods", "Fast Foods", "Restaurant Foods"}
+# The survey's categories and names that would only crowd the search.
+DROPPED_PREPARED = ("Baby", "Formula", "Human milk")
+DROPPED_VARIANTS = ("NS as to", "from fast food", "from restaurant")
 # USDA writes brand names in capitals. These capital words are not brands.
 PLAIN_CAPITALS = {"BBQ", "DHA", "NFS", "USA", "USDA"}
 # Manufacturers it writes in ordinary case.
@@ -99,9 +109,14 @@ def serving_grams(portions):
     ranked = []
     for portion in portions:
         unit = portion["measureUnit"]["name"]
-        label = " ".join(
-            part for part in (unit if unit != "undetermined" else "", portion.get("modifier")) if part
-        )
+        described = portion.get("portionDescription")
+        if described:
+            # The survey describes a portion in words; its modifier is only a code.
+            label = "" if described == "Quantity not specified" else described.removeprefix("1 ")
+        else:
+            label = " ".join(
+                part for part in (unit if unit != "undetermined" else "", portion.get("modifier")) if part
+            )
         grams = round(portion.get("gramWeight") or 0)
         if grams <= 0 or not label or MASS_OR_VOLUME.match(label):
             continue
@@ -125,6 +140,8 @@ def row(food):
         if entry.get("amount") is not None
     }
     name = re.sub(r"\s*\(Includes foods for USDA's Food Distribution Program\)", "", food["description"])
+    # "Not further specified" is the survey's way of saying the plain one.
+    name = name.removesuffix(", NFS")
     return (
         food["fdcId"],
         " ".join(name.split()),
@@ -177,6 +194,56 @@ def select(sources):
     return [rows[key] for key in sorted(rows)], dropped
 
 
+def same_food(name):
+    """One key for "Bananas, raw" and "Banana, raw", or "Egg, raw, fresh" and "Egg, raw"."""
+    words = re.findall(r"\w+", name.casefold())
+    return " ".join(word.removesuffix("s") for word in words if word != "fresh")
+
+
+def prepared(foods, rows):
+    """The survey foods worth adding to rows, and how many were left out for each reason."""
+    taken = {same_food(values[1]) for values in rows}
+    added = []
+    dropped = collections.Counter()
+    for food in sorted(foods, key=lambda item: item["fdcId"]):
+        category = (food.get("wweiaFoodCategory") or {}).get("wweiaFoodCategoryDescription", "")
+        values = row(food)
+        if category.startswith(DROPPED_PREPARED):
+            dropped["baby food or formula"] += 1
+        elif any(variant in values[1] for variant in DROPPED_VARIANTS):
+            dropped["survey variant"] += 1
+        elif is_branded(values[1]):
+            dropped["brand name"] += 1
+        elif values[2] is None:
+            dropped["no energy value"] += 1
+        elif same_food(values[1]) in taken:
+            dropped["duplicate"] += 1
+        else:
+            taken.add(same_food(values[1]))
+            added.append(values)
+    return added, dropped
+
+
+def dishes(book, foods):
+    """A row for every recipe: what goes in, added up and divided by what comes out."""
+    by_name = {}
+    for food in foods:
+        values = row(food)
+        by_name[values[1]] = values
+    rows = []
+    for dish in book["dishes"]:
+        totals = [0.0] * 4
+        for ingredient, grams in dish["recipe"].items():
+            name = book["ingredients"][ingredient]
+            values = by_name.get(name)
+            if values is None or None in values[2:6]:
+                raise SystemExit(f"{dish['name']}: no complete USDA record called {name!r}")
+            totals = [total + value * grams / 100 for total, value in zip(totals, values[2:6])]
+        per_100 = [round(total * 100 / dish["finished_grams"], 1) for total in totals]
+        rows.append((dish["id"], f"{dish['name']} (Tunisian estimate)", *per_100, dish["serving_grams"]))
+    return rows
+
+
 def write(rows):
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     OUTPUT.unlink(missing_ok=True)
@@ -201,11 +268,16 @@ def write(rows):
 def main():
     with tempfile.TemporaryDirectory() as folder:
         sources = [download(Path(folder), name, digest) for name, digest in RELEASES]
+        survey = download(Path(folder), *PREPARED)
     rows, dropped = select(sources)
-    write(rows)
-    for reason, count in sorted(dropped.items()):
+    added, left_out = prepared(survey, rows)
+    book = json.loads(DISHES.read_text(encoding="utf-8"))
+    # SR Legacy is the source the recipes name their ingredients from.
+    home = dishes(book, sources[-1])
+    write(sorted(rows + added + home))
+    for reason, count in sorted((dropped + left_out).items()):
         print(f"dropped {count:>5}  {reason}")
-    print(f"{len(rows)} foods, {OUTPUT.stat().st_size} bytes")
+    print(f"{len(rows)} foods, {len(added)} prepared, {len(home)} dishes, {OUTPUT.stat().st_size} bytes")
 
 
 if __name__ == "__main__":

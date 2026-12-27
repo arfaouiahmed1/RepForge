@@ -14,7 +14,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /** Equals DATABASE_VERSION in tools/make_foods.py. A new number replaces the copy on the phone. */
-internal const val FOOD_DATABASE_VERSION = 1
+internal const val FOOD_DATABASE_VERSION = 2
 
 private const val ASSET = "foods.db"
 private const val COPY_PREFIX = "food_usda_"
@@ -38,6 +38,7 @@ class UsdaFoodCatalog(private val context: Context) : FoodCatalog {
             val bestFirst = compareBy<Food>(
                 { tier(it.name, words) },
                 { isProcessed(it.name) },
+                { !isPlain(it.name) },
                 { it.name.length },
                 { it.name },
                 { it.id },
@@ -79,20 +80,30 @@ private fun words(text: String): List<String> = WORD.findAll(text.lowercase(Loca
 internal fun matchExpression(query: String): String? =
     words(query).takeIf { it.isNotEmpty() }?.joinToString(" ") { "$it*" }
 
-/** Powders and dried forms have short names, but someone who types "egg" means the egg. */
-private val PROCESSED = setOf("dried", "powder", "powdered", "dehydrated")
+/** Powders and preserved forms have short names, but someone who types "egg" means the egg. */
+private val PROCESSED = setOf("dried", "powder", "powdered", "dehydrated", "pickled")
 
 private fun isProcessed(name: String): Boolean = words(name).any { it in PROCESSED }
 
-/** 0: the name begins with the typed words, plurals included. 1: it begins with them mid-word. 2: the rest. */
+/** What follows the food itself in "Egg, whole, raw" or "Rice, cooked" when nothing was done to it. */
+private val PLAIN = setOf("", "raw", "whole", "cooked")
+
+private fun isPlain(name: String): Boolean =
+    name.substringAfter(',', "").substringBefore(',').trim().lowercase(Locale.ROOT) in PLAIN
+
+/**
+ * 0: the typed words are all that stands before the first comma, plurals included ("Bananas, raw" for
+ * "banana"). 1: the name begins with them ("Banana chips"). 2: it begins with them mid-word. 3: the rest.
+ */
 private fun tier(name: String, typed: List<String>): Int {
     val words = words(name)
     val whole = words.size >= typed.size &&
         typed.indices.all { words[it] == typed[it] || words[it] == "${typed[it]}s" || words[it] == "${typed[it]}es" }
     return when {
-        whole -> 0
-        words.joinToString(" ").startsWith(typed.joinToString(" ")) -> 1
-        else -> 2
+        whole && words(name.substringBefore(',')).size == typed.size -> 0
+        whole -> 1
+        words.joinToString(" ").startsWith(typed.joinToString(" ")) -> 2
+        else -> 3
     }
 }
 
