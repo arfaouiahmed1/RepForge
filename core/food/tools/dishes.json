@@ -1,0 +1,186 @@
+{
+  "about": "Home recipes for Tunisian dishes over USDA SR Legacy ingredients. Grams are what goes in, finished_grams what comes out of the pot; for fried food the oil is only what is soaked up. Every value made from these is an estimate.",
+  "ingredients": {
+    "almonds": "Nuts, almonds",
+    "barley": "Barley, pearled, raw",
+    "beans": "Beans, white, mature seeds, raw",
+    "beef": "Beef, chuck for stew, separable lean and fat, all grades, raw",
+    "bread": "Bread, french or vienna (includes sourdough)",
+    "bulgur": "Bulgur, dry",
+    "butter": "Butter, without salt",
+    "capers": "Capers, canned",
+    "carrot": "Carrots, raw",
+    "chicken": "Chicken, broilers or fryers, thigh, meat and skin, raw",
+    "chickpeas": "Chickpeas (garbanzo beans, bengal gram), mature seeds, cooked, boiled, without salt",
+    "condensed_milk": "Milk, canned, condensed, sweetened",
+    "couscous": "Couscous, dry",
+    "cucumber": "Cucumber, with peel, raw",
+    "dates": "Dates, deglet noor",
+    "egg": "Egg, whole, raw, fresh",
+    "eggplant": "Eggplant, raw",
+    "fish": "Fish, sea bass, mixed species, raw",
+    "flour": "Wheat flour, white, all-purpose, enriched, unbleached",
+    "garlic": "Garlic, raw",
+    "green_pepper": "Peppers, sweet, green, raw",
+    "green_chili": "Peppers, hot chili, green, raw",
+    "honey": "Honey",
+    "jute": "Jute, potherb, raw",
+    "lamb": "Lamb, shoulder, arm, separable lean and fat, trimmed to 1/4\" fat, choice, raw",
+    "lemon": "Lemon juice, raw",
+    "liver": "Beef, variety meats and by-products, liver, raw",
+    "olive_oil": "Oil, olive, salad or cooking",
+    "olives": "Olives, ripe, canned (small-extra large)",
+    "onion": "Onions, raw",
+    "parsley": "Parsley, fresh",
+    "pasta": "Pasta, dry, enriched",
+    "peas": "Peas, green, raw",
+    "phyllo": "Phyllo dough",
+    "potato": "Potatoes, flesh and skin, raw",
+    "pumpkin": "Pumpkin, raw",
+    "red_chili": "Peppers, hot chili, red, raw",
+    "rice": "Rice, white, long-grain, regular, raw, enriched",
+    "sausage": "Sausage, beef, fresh, cooked",
+    "semolina": "Semolina, enriched",
+    "sesame": "Seeds, sesame seeds, whole, dried",
+    "spinach": "Spinach, raw",
+    "sugar": "Sugars, granulated",
+    "sunflower_oil": "Oil, sunflower, linoleic, (approx. 65%)",
+    "tomato": "Tomatoes, red, ripe, raw, year round average",
+    "tomato_paste": "Tomato products, canned, paste, without salt added",
+    "tuna": "Fish, tuna, light, canned in oil, drained solids",
+    "whole_flour": "Wheat flour, whole-grain",
+    "yeast": "Leavening agents, yeast, baker's, active dry",
+    "pine_nuts": "Nuts, pine nuts, dried",
+    "sorghum": "Sorghum flour, whole-grain"
+  },
+  "dishes": [
+    {
+      "id": 1, "name": "Couscous with lamb", "finished_grams": 2400, "serving_grams": 450,
+      "recipe": {"couscous": 500, "lamb": 500, "chickpeas": 200, "carrot": 200, "pumpkin": 200, "potato": 250, "onion": 100, "tomato_paste": 80, "green_pepper": 100, "olive_oil": 70}
+    },
+    {
+      "id": 2, "name": "Couscous with chicken", "finished_grams": 2400, "serving_grams": 450,
+      "recipe": {"couscous": 500, "chicken": 600, "chickpeas": 200, "carrot": 200, "pumpkin": 200, "potato": 250, "onion": 100, "tomato_paste": 80, "green_pepper": 100, "olive_oil": 60}
+    },
+    {
+      "id": 3, "name": "Couscous with fish", "finished_grams": 2300, "serving_grams": 450,
+      "recipe": {"couscous": 500, "fish": 700, "potato": 250, "pumpkin": 150, "onion": 100, "tomato_paste": 80, "green_pepper": 150, "olive_oil": 70}
+    },
+    {
+      "id": 4, "name": "Lablabi chickpea soup", "finished_grams": 900, "serving_grams": 450,
+      "recipe": {"chickpeas": 300, "bread": 120, "egg": 100, "tuna": 60, "olive_oil": 30, "capers": 10, "olives": 30, "lemon": 20, "garlic": 6}
+    },
+    {
+      "id": 5, "name": "Ojja with merguez", "finished_grams": 750, "serving_grams": 300,
+      "recipe": {"sausage": 200, "egg": 200, "tomato": 400, "tomato_paste": 40, "green_pepper": 150, "onion": 80, "garlic": 8, "olive_oil": 40}
+    },
+    {
+      "id": 6, "name": "Shakshuka (chakchouka)", "finished_grams": 700, "serving_grams": 300,
+      "recipe": {"egg": 200, "tomato": 400, "green_pepper": 200, "onion": 120, "tomato_paste": 30, "garlic": 6, "olive_oil": 40}
+    },
+    {
+      "id": 7, "name": "Brik with tuna and egg, fried", "finished_grams": 140, "serving_grams": 140,
+      "recipe": {"phyllo": 38, "egg": 50, "tuna": 30, "onion": 10, "parsley": 5, "capers": 4, "sunflower_oil": 15}
+    },
+    {
+      "id": 8, "name": "Mechouia salad", "finished_grams": 600, "serving_grams": 200,
+      "recipe": {"green_pepper": 350, "tomato": 300, "onion": 100, "green_chili": 30, "garlic": 10, "olive_oil": 50, "tuna": 80, "egg": 50}
+    },
+    {
+      "id": 9, "name": "Tunisian salad with tuna", "finished_grams": 650, "serving_grams": 250,
+      "recipe": {"tomato": 250, "cucumber": 200, "onion": 50, "green_pepper": 80, "olive_oil": 30, "tuna": 80, "olives": 25, "lemon": 15}
+    },
+    {
+      "id": 10, "name": "Mloukhia with beef", "finished_grams": 900, "serving_grams": 300,
+      "recipe": {"jute": 300, "beef": 500, "olive_oil": 180, "tomato_paste": 20, "garlic": 15, "onion": 50}
+    },
+    {
+      "id": 11, "name": "Kamounia with beef and liver", "finished_grams": 800, "serving_grams": 300,
+      "recipe": {"beef": 500, "liver": 150, "tomato_paste": 60, "onion": 100, "garlic": 15, "olive_oil": 60}
+    },
+    {
+      "id": 12, "name": "Marqa jelbana (pea stew with chicken)", "finished_grams": 1400, "serving_grams": 350,
+      "recipe": {"peas": 500, "chicken": 500, "carrot": 100, "potato": 200, "onion": 100, "tomato_paste": 60, "olive_oil": 50}
+    },
+    {
+      "id": 13, "name": "Marqa loubia (white bean stew with beef)", "finished_grams": 1400, "serving_grams": 350,
+      "recipe": {"beans": 300, "beef": 350, "tomato_paste": 80, "onion": 100, "garlic": 10, "olive_oil": 60}
+    },
+    {
+      "id": 14, "name": "Chorba frik with chicken", "finished_grams": 2000, "serving_grams": 350,
+      "recipe": {"bulgur": 180, "chicken": 350, "chickpeas": 80, "tomato_paste": 80, "onion": 80, "parsley": 20, "olive_oil": 50}
+    },
+    {
+      "id": 15, "name": "Barley soup (chorba chair)", "finished_grams": 1800, "serving_grams": 350,
+      "recipe": {"barley": 200, "lamb": 250, "tomato_paste": 70, "onion": 80, "olive_oil": 40, "parsley": 15}
+    },
+    {
+      "id": 16, "name": "Nwasser with chicken", "finished_grams": 2000, "serving_grams": 400,
+      "recipe": {"pasta": 500, "chicken": 600, "chickpeas": 150, "onion": 150, "potato": 200, "tomato_paste": 40, "olive_oil": 60}
+    },
+    {
+      "id": 17, "name": "Makarouna with chicken", "finished_grams": 1900, "serving_grams": 400,
+      "recipe": {"pasta": 500, "chicken": 500, "tomato_paste": 120, "onion": 100, "green_pepper": 100, "garlic": 12, "olive_oil": 80}
+    },
+    {
+      "id": 18, "name": "Kafteji", "finished_grams": 700, "serving_grams": 300,
+      "recipe": {"potato": 250, "pumpkin": 200, "green_pepper": 200, "tomato": 250, "egg": 150, "sunflower_oil": 80}
+    },
+    {
+      "id": 19, "name": "Fricassé sandwich, fried", "finished_grams": 150, "serving_grams": 150,
+      "recipe": {"flour": 45, "tuna": 25, "potato": 30, "egg": 17, "olives": 8, "sunflower_oil": 14, "yeast": 1, "red_chili": 8}
+    },
+    {
+      "id": 20, "name": "Mlawi flatbread", "finished_grams": 160, "serving_grams": 160,
+      "recipe": {"semolina": 60, "flour": 40, "sunflower_oil": 15}
+    },
+    {
+      "id": 21, "name": "Tabouna bread", "finished_grams": 140, "serving_grams": 100,
+      "recipe": {"semolina": 50, "whole_flour": 50, "olive_oil": 3, "yeast": 2}
+    },
+    {
+      "id": 22, "name": "Borghol (bulgur) with lamb", "finished_grams": 1600, "serving_grams": 400,
+      "recipe": {"bulgur": 350, "lamb": 350, "chickpeas": 120, "tomato_paste": 60, "onion": 100, "green_pepper": 100, "olive_oil": 60}
+    },
+    {
+      "id": 23, "name": "Rouz jerbi (Djerba steamed rice)", "finished_grams": 1900, "serving_grams": 400,
+      "recipe": {"rice": 450, "chicken": 400, "liver": 100, "spinach": 200, "chickpeas": 100, "onion": 150, "tomato_paste": 60, "parsley": 40, "olive_oil": 80}
+    },
+    {
+      "id": 24, "name": "Tajine with chicken and egg (baked)", "finished_grams": 700, "serving_grams": 150,
+      "recipe": {"egg": 350, "chicken": 250, "potato": 100, "onion": 80, "parsley": 30, "olive_oil": 40}
+    },
+    {
+      "id": 25, "name": "Felfel mahchi (stuffed peppers)", "finished_grams": 800, "serving_grams": 250,
+      "recipe": {"green_pepper": 400, "beef": 250, "egg": 50, "onion": 60, "parsley": 30, "tomato_paste": 40, "sunflower_oil": 50}
+    },
+    {
+      "id": 26, "name": "Omek houria (carrot salad)", "finished_grams": 450, "serving_grams": 150,
+      "recipe": {"carrot": 500, "olive_oil": 30, "garlic": 8, "lemon": 15, "olives": 20, "egg": 50}
+    },
+    {
+      "id": 27, "name": "Harissa paste", "finished_grams": 250, "serving_grams": 15,
+      "recipe": {"red_chili": 300, "garlic": 25, "olive_oil": 30}
+    },
+    {
+      "id": 28, "name": "Bsissa (roasted grain spread, ready to eat)", "finished_grams": 190, "serving_grams": 60,
+      "recipe": {"barley": 50, "whole_flour": 20, "chickpeas": 30, "sugar": 25, "olive_oil": 65}
+    },
+    {
+      "id": 29, "name": "Droo (sorghum porridge with milk)", "finished_grams": 300, "serving_grams": 300,
+      "recipe": {"sorghum": 40, "condensed_milk": 40, "sugar": 10}
+    },
+    {
+      "id": 30, "name": "Assida zgougou", "finished_grams": 1200, "serving_grams": 150,
+      "recipe": {"pine_nuts": 200, "flour": 100, "condensed_milk": 390, "sugar": 100}
+    },
+    {
+      "id": 31, "name": "Makroudh (date semolina pastry)", "finished_grams": 1000, "serving_grams": 40,
+      "recipe": {"semolina": 400, "dates": 300, "sunflower_oil": 120, "honey": 150, "butter": 50}
+    },
+    {
+      "id": 32, "name": "Bambalouni doughnut", "finished_grams": 100, "serving_grams": 100,
+      "recipe": {"flour": 55, "sunflower_oil": 16, "sugar": 10, "yeast": 1}
+    }
+  ]
+}

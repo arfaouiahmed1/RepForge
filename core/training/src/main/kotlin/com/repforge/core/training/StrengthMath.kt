@@ -14,7 +14,7 @@ import kotlin.math.roundToInt
 const val MAX_RELIABLE_REPS = 10
 
 /** Above this it is a guess about endurance, not strength. */
-private const val MAX_ESTIMATED_REPS = 15
+const val MAX_ESTIMATED_REPS = 15
 
 private const val EPLEY_DIVISOR = 30
 private const val HELPER_SHARE = 0.5

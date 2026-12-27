@@ -22,18 +22,26 @@ import com.repforge.core.designsystem.component.CardTile
 import com.repforge.core.designsystem.component.ChartBar
 import com.repforge.core.designsystem.component.HelpButton
 import com.repforge.core.designsystem.component.SectionTitle
+import com.repforge.core.designsystem.component.SegmentedColumn
+import com.repforge.core.designsystem.component.SegmentedRow
 import com.repforge.core.designsystem.component.Tile
 import com.repforge.core.designsystem.theme.RepForgeTheme
 import com.repforge.core.equipment.WeightChart
 import com.repforge.core.equipment.forecastText
 import com.repforge.core.equipment.formatEstimate
 import com.repforge.core.equipment.unitName
+import com.repforge.core.model.EquipmentKind
+import com.repforge.core.model.Weight
 import com.repforge.core.model.WeightUnit
 import com.repforge.core.model.format
+import com.repforge.core.training.MAX_ESTIMATED_REPS
 import com.repforge.core.training.MAX_RELIABLE_REPS
 import com.repforge.core.training.Plateau
+import com.repforge.core.training.effortAdjustedMax
+import com.repforge.core.training.repMaxTable
 
 private const val FEWEST_CHART_POINTS = 3
+private val TableReps = listOf(3, 5, 8, 10, 12)
 
 @Composable
 internal fun StrengthStats(state: StatsUiState, onSelectLift: (String) -> Unit) {
@@ -43,6 +51,7 @@ internal fun StrengthStats(state: StatsUiState, onSelectLift: (String) -> Unit) 
     } else {
         LiftPicker(state, onSelectLift)
         MaxTile(strength, state.unit)
+        RepMaxes(strength, state.unit)
         Direction(strength, state.unit)
         strength.plateau?.let { PlateauTile(it) }
     }
@@ -97,6 +106,47 @@ private fun MaxTile(strength: LiftStrength, unit: WeightUnit) {
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
+        }
+    }
+}
+
+/** What the estimated max means for other rep counts. Left out for body weight lifts, whose max counts the lifter. */
+@Composable
+private fun RepMaxes(strength: LiftStrength, unit: WeightUnit) {
+    val best = strength.points.maxOfOrNull { it.max } ?: return
+    if (strength.exercise.kind == EquipmentKind.BodyWeight || best <= Weight.Zero) return
+    val title = stringResource(R.string.stats_rep_maxes)
+    SectionTitle(title, help = stringResource(R.string.stats_rep_maxes_help))
+    val rows = repMaxTable(best, TableReps)
+    SegmentedColumn {
+        rows.forEachIndexed { index, (reps, weight) ->
+            SegmentedRow(
+                index = index,
+                count = rows.size,
+                title = pluralStringResource(R.plurals.stats_reps, reps, reps),
+                trailing = {
+                    Text(
+                        text = stringResource(R.string.stats_weight, weight.formatEstimate(unit), unitName(unit)),
+                        style = MaterialTheme.typography.titleLarge,
+                    )
+                },
+            )
+        }
+    }
+    strength.best?.let { set ->
+        val left = set.repsLeft ?: 0
+        if (left > 0 && set.weight > Weight.Zero && set.reps + left <= MAX_ESTIMATED_REPS) {
+            val adjusted = effortAdjustedMax(set.weight, set.reps, left)
+            Text(
+                text = pluralStringResource(
+                    R.plurals.stats_effort_max,
+                    left,
+                    left,
+                    adjusted.formatEstimate(unit),
+                    unitName(unit),
+                ),
+                style = MaterialTheme.typography.bodyMedium,
+            )
         }
     }
 }

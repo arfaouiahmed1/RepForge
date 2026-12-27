@@ -73,7 +73,7 @@ are three separate database files:
 | File | Holds | In the backup |
 |---|---|---|
 | `user.db` | Everything you typed or logged | Yes |
-| `foods.db` | Generic foods from USDA, shipped with the app, read-only | No |
+| `foods.db` | Generic foods from USDA and Tunisian estimates, shipped with the app, read-only | No |
 | `off_cache.db` | Products fetched from Open Food Facts | No |
 
 They are split because Open Food Facts data is under the ODbL, which asks that a database built on it be
@@ -121,6 +121,8 @@ and never reach a screen.
 
 - **Search** covers `foods.db` and your own foods, so it is instant and works offline. The source is USDA
   FoodData Central, published as CC0; USDA asks to be named, so it is on the About screen.
+- **Tunisian dishes** are not measured. `core/food/tools/dishes.json` holds a home recipe for each, the
+  builder adds up the USDA ingredients, and every name ends in "(Tunisian estimate)".
 - **Barcodes** ask Open Food Facts, then stay in the cache. Its limits are 15 product reads and 10 searches
   per minute, per user for a mobile app, and it blocks search-as-you-type. Online search is therefore a
   button you press, never something that runs while you type.

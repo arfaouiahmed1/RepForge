@@ -47,10 +47,18 @@ class UsdaFoodCatalogTest {
     fun namesBeginningWithTheQueryComeFirst() = runTest {
         val eggs = names("egg")
 
-        assertTrue("Egg, whole, raw, fresh" in eggs)
+        assertEquals("Egg, whole, raw, fresh", eggs.first())
         assertFalse(eggs.any { it.startsWith("Eggplant") })
-        assertFalse("dried" in eggs.first())
         assertEquals("Bananas, raw", names("banana").first())
+    }
+
+    @Test
+    fun tunisianDishesAreFoundAndCalledEstimates() = runTest {
+        val dish = catalog.search("lablabi", 5).single()
+
+        assertTrue(dish.name.endsWith("(Tunisian estimate)"))
+        assertTrue(dish.per100g.kcal!! > 0)
+        assertTrue(dish.servingGrams!! > 0)
     }
 
     @Test

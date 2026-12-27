@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.wrapContentHeight
@@ -52,6 +53,7 @@ import com.repforge.core.designsystem.component.ChoiceRow
 import com.repforge.core.designsystem.component.RoundIconButton
 import com.repforge.core.designsystem.component.ScreenPadding
 import com.repforge.core.designsystem.component.StretchyScreen
+import com.repforge.core.designsystem.component.TextAction
 import com.repforge.core.designsystem.icon.RepForgeIcons
 import com.repforge.core.designsystem.theme.RepForgeTheme
 import com.repforge.core.equipment.RepsLeftOptions
@@ -136,6 +138,18 @@ internal fun RestingContent(state: SessionUiState.Resting, actions: SessionActio
                         contentColor = colors.onRest,
                     )
                 }
+            }
+            state.dropTo?.let { weight ->
+                TextAction(
+                    text = stringResource(
+                        R.string.session_drop_set,
+                        weight.format(state.unit),
+                        unitName(state.unit),
+                    ),
+                    onClick = actions::dropSet,
+                    modifier = Modifier.offset(x = (-4).dp),
+                    color = colors.onRest,
+                )
             }
             RepsLeft(state.repsLeft, actions)
             RestControls(isReady, actions)
