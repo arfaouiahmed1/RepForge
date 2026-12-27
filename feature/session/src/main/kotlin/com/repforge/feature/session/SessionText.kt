@@ -18,8 +18,10 @@ internal fun weightUnitText(kind: EquipmentKind, unit: WeightUnit, isOneDumbbell
     val name = unitName(unit)
     return when (kind) {
         EquipmentKind.Barbell, EquipmentKind.Stack -> name
+
         EquipmentKind.Dumbbell ->
             if (isOneDumbbell) name else stringResource(R.string.session_unit_each, name)
+
         EquipmentKind.BodyWeight -> stringResource(R.string.session_unit_added, name)
     }
 }
