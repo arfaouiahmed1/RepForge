@@ -29,10 +29,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.repforge.core.designsystem.component.RepBall
 import com.repforge.core.designsystem.theme.RepForgeTheme
+import com.repforge.core.training.setsDone
+import java.time.Instant
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import java.time.Instant
 
 private const val FILL_AFTER_MILLIS = 140L
 private const val HOLD_MILLIS = 420L
