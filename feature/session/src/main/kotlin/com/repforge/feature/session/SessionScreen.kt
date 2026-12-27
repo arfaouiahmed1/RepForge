@@ -19,7 +19,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -30,6 +32,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import com.repforge.core.designsystem.component.SystemBarIcons
 import com.repforge.core.equipment.UndoSetChange
+import java.time.Instant
 
 /** The whole workout: load, lift, rest, repeat, then the summary. */
 @Composable
@@ -79,6 +82,7 @@ fun SessionScreen(state: SessionUiState, actions: SessionActions, onLeave: () ->
                 SessionUiState.Closed -> Unit
             }
         }
+        Moments(state)
         // At the top, because the button for the next step is at the bottom.
         UndoSetChange(
             change = state.undo,
@@ -88,6 +92,20 @@ fun SessionScreen(state: SessionUiState, actions: SessionActions, onLeave: () ->
                 .align(Alignment.TopCenter)
                 .statusBarsPadding(),
         )
+    }
+}
+
+/** Watches for the changes worth a moment, and plays it over the screen. */
+@Composable
+private fun Moments(state: SessionUiState) {
+    var previous by remember { mutableStateOf<SessionUiState?>(null) }
+    var moment by remember { mutableStateOf<Moment?>(null) }
+    LaunchedEffect(state) {
+        previous?.let { old -> momentBetween(old, state, Instant.now())?.let { moment = it } }
+        previous = state
+    }
+    moment?.let { shown ->
+        key(shown) { MomentOverlay(shown, onOver = { moment = null }) }
     }
 }
 

@@ -78,6 +78,7 @@ sealed interface SessionUiState {
         val showsNotification: Boolean,
         /** What a drop set would load, or null when one is not on offer. */
         val dropTo: Weight? = null,
+        val vibrates: Boolean = false,
         override val undo: ChangedSet?,
     ) : SessionUiState
 
