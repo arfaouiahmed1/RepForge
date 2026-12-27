@@ -29,9 +29,18 @@ shot() { sleep 2 && adb exec-out screencap -p >"screenshots/$theme-$1.png"; }
 # read from the log at the end.
 dismiss_frozen_app() {
   if grep -q "isn&apos;t responding\|isn't responding" <<<"$1"; then
+    local wait left top right bottom
+    wait=$(tr '>' '\n' <<<"$1" |
+      sed -n 's/.*text="Wait".*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p' | head -1)
     adb shell am force-stop com.android.launcher3 || true
     adb shell am force-stop com.google.android.apps.nexuslauncher || true
-    adb shell input keyevent KEYCODE_BACK
+    # A frozen System UI cannot be stopped, and back does not close its dialog.
+    if [[ -n $wait ]]; then
+      read -r left top right bottom <<<"$wait"
+      adb shell input tap $(((left + right) / 2)) $(((top + bottom) / 2))
+    else
+      adb shell input keyevent KEYCODE_BACK
+    fi
     adb shell am start -W -n "$package/com.repforge.app.LauncherForest" >/dev/null
   fi
 }
