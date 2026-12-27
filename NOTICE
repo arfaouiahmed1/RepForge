@@ -18,6 +18,12 @@ This repository includes third-party material under its own licence:
   .agents/skills/frontend-design/
     frontend-design skill, Copyright Anthropic, PBC. Apache License 2.0, see LICENSE.txt there.
 
+  .agents/skills/compose-animations/
+    From chrisbanes/skills by Chris Banes. Apache License 2.0, see LICENSE there.
+
+  .agents/skills/compose-m3-motion/references/
+    From aldefy/compose-skill, Copyright Adit Lal. MIT License, see the LICENSE file there.
+
   core/food/src/main/assets/foods.db
     Built by core/food/tools/make_foods.py from USDA FoodData Central (Foundation Foods, SR
     Legacy and the FNDDS survey foods), U.S. Department of Agriculture, Agricultural Research
