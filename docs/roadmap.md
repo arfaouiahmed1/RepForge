@@ -46,7 +46,7 @@ emulator screenshots of `224d550`. Nothing here has been tried on a real phone o
 
 ### 5. Catalogue of about 70 lifts
 
-- Ship it as a read-only database, like `foods.db`, so an existing log receives new lifts.
+- The list is in code and missing lifts are added to the log, so an existing log receives new ones.
 - Only rep-counted lifts on the four drawn equipment kinds. Holds and carries wait.
 - Count one dumbbell once for goblet squats and one-arm rows.
 - Art in three tiers: a muscle map for every lift, about 15 shared movement drawings, and own

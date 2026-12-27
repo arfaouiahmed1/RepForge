@@ -309,6 +309,7 @@ class SessionViewModel(
             SessionPhase.Lifting -> SessionUiState.Lifting(
                 exerciseName = lift.exercise.name,
                 kind = lift.exercise.kind,
+                isOneDumbbell = lift.exercise.isOneDumbbell,
                 type = session.setType,
                 weight = draft.weight,
                 reps = draft.reps,

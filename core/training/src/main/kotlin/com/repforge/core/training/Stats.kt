@@ -107,7 +107,7 @@ internal fun LocalDate.weekStart(): LocalDate = with(TemporalAdjusters.previousO
 
 internal fun Workout.estimatedMaxes(exerciseId: String): List<Pair<WorkoutSet, Weight>> =
     lifts.filter { it.exercise.id == exerciseId }.flatMap { lift ->
-        lift.sets.mapNotNull { set -> set.estimatedMax(lift.exercise.kind, bodyWeight)?.let { set to it } }
+        lift.sets.mapNotNull { set -> set.estimatedMax(lift.exercise, bodyWeight)?.let { set to it } }
     }
 
 private fun recentWeeks(trained: Set<LocalDate>, today: LocalDate, weeks: Int): List<LocalDate> {

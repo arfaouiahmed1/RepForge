@@ -376,7 +376,11 @@ private fun TodayLift.summary(unit: WeightUnit): String {
     val name = unitName(unit)
     val weightText = when (kind) {
         EquipmentKind.Barbell, EquipmentKind.Stack -> stringResource(R.string.today_weight, load.format(unit), name)
-        EquipmentKind.Dumbbell -> stringResource(R.string.today_weight_each, load.format(unit), name)
+        EquipmentKind.Dumbbell -> stringResource(
+            if (isOneDumbbell) R.string.today_weight else R.string.today_weight_each,
+            load.format(unit),
+            name,
+        )
         EquipmentKind.BodyWeight -> stringResource(R.string.today_weight_added, load.format(unit), name)
     }
     return stringResource(R.string.today_weight_and_plan, weightText, plan)

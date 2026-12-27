@@ -181,7 +181,7 @@ private fun WeightAndReps(state: SessionUiState.Load) {
                     .alignByBaseline(),
             )
             Text(
-                text = weightUnitText(state.exercise.kind, state.unit),
+                text = weightUnitText(state.exercise.kind, state.unit, state.exercise.isOneDumbbell),
                 modifier = Modifier
                     .padding(start = 4.dp)
                     .alignByBaseline(),

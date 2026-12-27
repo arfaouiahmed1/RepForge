@@ -1,6 +1,7 @@
 package com.repforge.core.training
 
 import com.repforge.core.model.EquipmentKind
+import com.repforge.core.model.LoadType
 import com.repforge.core.model.Muscle
 import com.repforge.core.model.SetType
 import com.repforge.core.model.Weight
@@ -40,8 +41,17 @@ class StrengthMathTest {
 
         assertEquals(kg(99.0), pullUp.estimatedMax(EquipmentKind.BodyWeight, kg(80.0)))
         assertNull(pullUp.estimatedMax(EquipmentKind.BodyWeight, null))
-        assertEquals(kg(270.0), pullUp.tonnage(EquipmentKind.BodyWeight, kg(80.0)))
-        assertEquals(kg(30.0), pullUp.tonnage(EquipmentKind.BodyWeight, null))
+        val exercise = lift(kind = EquipmentKind.BodyWeight).exercise
+        assertEquals(kg(270.0), pullUp.tonnage(exercise, kg(80.0)))
+        assertEquals(kg(30.0), pullUp.tonnage(exercise, null))
+    }
+
+    @Test
+    fun countsOnlyTheAddedWeightOfAPartlySupportedLift() {
+        val pushUp = lift(kind = EquipmentKind.BodyWeight).exercise.copy(loadType = LoadType.Single)
+
+        assertEquals(kg(30.0), set(10.0, 3).tonnage(pushUp, kg(80.0)))
+        assertNull(set(10.0, 3).estimatedMax(pushUp, kg(80.0)))
     }
 
     @Test

@@ -14,11 +14,12 @@ internal fun PastSet.text(unit: WeightUnit): String = setText(weight, reps, unit
 
 /** "kg", "kg each" for a pair of dumbbells, or "kg added" on a belt. */
 @Composable
-internal fun weightUnitText(kind: EquipmentKind, unit: WeightUnit): String {
+internal fun weightUnitText(kind: EquipmentKind, unit: WeightUnit, isOneDumbbell: Boolean): String {
     val name = unitName(unit)
     return when (kind) {
         EquipmentKind.Barbell, EquipmentKind.Stack -> name
-        EquipmentKind.Dumbbell -> stringResource(R.string.session_unit_each, name)
+        EquipmentKind.Dumbbell ->
+            if (isOneDumbbell) name else stringResource(R.string.session_unit_each, name)
         EquipmentKind.BodyWeight -> stringResource(R.string.session_unit_added, name)
     }
 }

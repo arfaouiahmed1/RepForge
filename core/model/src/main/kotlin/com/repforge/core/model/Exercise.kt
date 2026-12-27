@@ -54,7 +54,10 @@ data class Exercise(
     val measure: MeasureKind = MeasureKind.Reps,
     val isUnilateral: Boolean = false,
     val pattern: MovementPattern = MovementPattern.Isolation,
-)
+) {
+    /** One dumbbell for the whole rep, so its weight is neither doubled nor called "each". */
+    val isOneDumbbell: Boolean get() = kind == EquipmentKind.Dumbbell && loadType == LoadType.Single
+}
 
 private fun EquipmentKind.defaultLoadType(): LoadType = when (this) {
     EquipmentKind.Barbell -> LoadType.PerSide

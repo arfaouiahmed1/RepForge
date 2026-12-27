@@ -53,6 +53,15 @@ fun repMaxTable(oneRepMax: Weight, repCounts: List<Int> = listOf(1, 3, 5, 8, 10,
     }
 }
 
+/**
+ * [estimatedMax] for [exercise]. A push-up or a bridge moves an unknown share of the body, so its sets say
+ * nothing.
+ */
+fun WorkoutSet.estimatedMax(exercise: Exercise, bodyWeight: Weight?): Weight? {
+    if (exercise.kind == EquipmentKind.BodyWeight && exercise.loadType != LoadType.Added) return null
+    return estimatedMax(exercise.kind, bodyWeight)
+}
+
 /** Null when the set says nothing useful about strength. */
 fun WorkoutSet.estimatedMax(kind: EquipmentKind, bodyWeight: Weight?): Weight? {
     if (!isWorkingSet() || reps !in 1..MAX_ESTIMATED_REPS) return null
@@ -66,7 +75,7 @@ fun WorkoutSet.estimatedMax(kind: EquipmentKind, bodyWeight: Weight?): Weight? {
     return if (load > Weight.Zero) estimatedMax(load, reps) else null
 }
 
-/** Weight moved in the set using [exercise]'s [LoadType] (avoids doubling single-dumbbell lifts). */
+/** Weight moved in the set, counted by [exercise]'s [LoadType]. An unknown body weight leaves the added weight. */
 fun WorkoutSet.tonnage(exercise: Exercise, bodyWeight: Weight?): Weight {
     if (type == SetType.WarmUp) return Weight.Zero
     val load =
@@ -80,23 +89,11 @@ fun WorkoutSet.tonnage(exercise: Exercise, bodyWeight: Weight?): Weight {
     return Weight(Math.multiplyExact(load, reps))
 }
 
-/** Weight moved in the set. An unknown body weight leaves only the added weight. */
-fun WorkoutSet.tonnage(kind: EquipmentKind, bodyWeight: Weight?): Weight {
-    if (type == SetType.WarmUp) return Weight.Zero
-    val load =
-        when (kind) {
-            EquipmentKind.Dumbbell -> Math.multiplyExact(weight.grams, 2)
-            EquipmentKind.BodyWeight -> Math.addExact(weight.grams, bodyWeight?.grams ?: 0)
-            EquipmentKind.Barbell, EquipmentKind.Stack -> weight.grams
-        }
-    return Weight(Math.multiplyExact(load, reps))
-}
-
 fun Workout.tonnage(): Weight {
     var grams = 0
     for (lift in lifts) {
         for (set in lift.sets) {
-            grams = Math.addExact(grams, set.tonnage(lift.exercise.kind, bodyWeight).grams)
+            grams = Math.addExact(grams, set.tonnage(lift.exercise, bodyWeight).grams)
         }
     }
     return Weight(grams)

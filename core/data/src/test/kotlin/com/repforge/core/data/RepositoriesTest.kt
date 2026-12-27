@@ -4,6 +4,7 @@ import com.repforge.core.database.UserDatabase
 import com.repforge.core.database.createUserDatabase
 import com.repforge.core.model.EquipmentKind
 import com.repforge.core.model.Exercise
+import com.repforge.core.model.LoadType
 import com.repforge.core.model.Muscle
 import com.repforge.core.model.PlanDay
 import com.repforge.core.model.PlatePair
@@ -27,6 +28,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+
+/** The lifts of the starter plan; the rest of the list comes from [CATALOGUE]. */
+internal const val STARTER_LIFTS = 10
 
 @RunWith(RobolectricTestRunner::class)
 class RepositoriesTest {
@@ -69,7 +73,7 @@ class RepositoriesTest {
 
     @Test
     fun seedIsComplete() = runTest {
-        assertEquals(10, exercises.exercises.first().size)
+        assertEquals(STARTER_LIFTS + CATALOGUE.size, exercises.exercises.first().size)
         val days = plan.days.first()
         assertEquals(listOf("Push", "Pull", "Legs"), days.map { it.name })
         assertEquals(listOf(DayOfWeek.FRIDAY, DayOfWeek.WEDNESDAY, DayOfWeek.MONDAY), days.map { it.weekday })
@@ -89,13 +93,23 @@ class RepositoriesTest {
     }
 
     @Test
+    fun catalogueLiftsKnowHowTheirWeightCounts() = runTest {
+        val lifts = exercises.exercises.first().associateBy { it.id }
+
+        assertTrue(lifts.getValue("goblet-squat").isOneDumbbell)
+        assertEquals(LoadType.Single, lifts.getValue("push-up").loadType)
+        assertEquals(LoadType.Added, lifts.getValue("chin-up").loadType)
+        assertEquals(LoadType.Pair, lifts.getValue("db-bench").loadType)
+    }
+
+    @Test
     fun seedRunsOnlyOnce() = runTest {
         val before = plan.days.first()
 
         reopen()
 
         assertEquals(before, plan.days.first())
-        assertEquals(10, exercises.exercises.first().size)
+        assertEquals(STARTER_LIFTS + CATALOGUE.size, exercises.exercises.first().size)
     }
 
     @Test

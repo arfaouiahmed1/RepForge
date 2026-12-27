@@ -8,6 +8,8 @@ All notable changes are listed here. The format follows
 
 ### Added
 
+- About 60 more lifts to choose from, each with a muscle map and three short cues. They also reach a log
+  you already have.
 - Pages slide and tabs fade when you move around, and the back gesture previews where it goes.
 - A lift's figure travels from the list into its page. The weight rolls when it changes and charts draw
   themselves in.
