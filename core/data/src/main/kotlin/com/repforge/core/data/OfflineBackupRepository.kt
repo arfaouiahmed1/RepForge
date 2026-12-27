@@ -101,6 +101,8 @@ internal class OfflineBackupRepository(
             deleteRows()
             insert(data)
         }
+        // A backup from an older version lacks the lifts added since.
+        database.addCatalogue(clock.millis())
         settings.update { restored }
         return RestoreResult.Restored(data.workouts.count { it.endedAt != null && it.deletedAt == null })
     }
@@ -115,6 +117,7 @@ internal class OfflineBackupRepository(
                 }
             }
         }
+        database.addCatalogue(clock.millis())
         settings.update { Settings() }
     }
 

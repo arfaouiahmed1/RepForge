@@ -1,6 +1,8 @@
 package com.repforge.core.database
 
 import androidx.room3.Dao
+import androidx.room3.Insert
+import androidx.room3.OnConflictStrategy
 import androidx.room3.Query
 import androidx.room3.Upsert
 
@@ -24,6 +26,12 @@ interface ExerciseDao {
 
     @Upsert
     suspend fun upsertMuscles(muscles: List<ExerciseMuscleRow>)
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertMissing(exercises: List<ExerciseRow>)
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertMissingMuscles(muscles: List<ExerciseMuscleRow>)
 
     @Query(
         """

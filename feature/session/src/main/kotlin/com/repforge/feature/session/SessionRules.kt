@@ -162,20 +162,20 @@ internal fun setCard(
 internal fun newBest(workout: Workout, history: List<Workout>): Best? {
     val (lift, set) = workout.newestSet() ?: return null
     val exercise: Exercise = lift.exercise
-    val max = set.estimatedMax(exercise.kind, workout.bodyWeight) ?: return null
+    val max = set.estimatedMax(exercise, workout.bodyWeight) ?: return null
     if (set.reps > MAX_RELIABLE_REPS && history.sessionsOf(exercise.id).any { it.hasSharpMax() }) return null
     val finished = history.flatMap { past ->
         past.lifts
             .filter { it.exercise.id == exercise.id }
             .flatMap { it.sets }
-            .mapNotNull { it.estimatedMax(exercise.kind, past.bodyWeight) }
+            .mapNotNull { it.estimatedMax(exercise, past.bodyWeight) }
     }
     if (finished.isEmpty()) return null
     val today = workout.lifts
         .filter { it.exercise.id == exercise.id }
         .flatMap { it.sets }
         .filter { it.id != set.id }
-        .mapNotNull { it.estimatedMax(exercise.kind, workout.bodyWeight) }
+        .mapNotNull { it.estimatedMax(exercise, workout.bodyWeight) }
     val earlier = finished + today
     return if (isNewBest(max, earlier)) Best(lift, set, max, earlier.max()) else null
 }

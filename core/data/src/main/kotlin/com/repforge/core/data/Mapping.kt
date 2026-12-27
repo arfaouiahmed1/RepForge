@@ -13,7 +13,12 @@ internal suspend fun ExerciseDao.toModels(rows: List<ExerciseRow>): List<Exercis
     return rows.map { it.toModel(muscles[it.id].orEmpty()) }
 }
 
-private fun ExerciseRow.toModel(muscles: List<ExerciseMuscleRow>) = Exercise(
+private fun ExerciseRow.toModel(muscles: List<ExerciseMuscleRow>): Exercise {
+    val exercise = asModel(muscles)
+    return CATALOGUE_LOAD_TYPES[id]?.let { exercise.copy(loadType = it) } ?: exercise
+}
+
+private fun ExerciseRow.asModel(muscles: List<ExerciseMuscleRow>) = Exercise(
     id = id,
     name = name,
     kind = EquipmentKind.valueOf(kind),

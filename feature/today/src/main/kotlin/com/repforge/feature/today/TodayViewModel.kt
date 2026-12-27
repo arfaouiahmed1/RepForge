@@ -82,6 +82,7 @@ data class TodayLift(
     /** Null when suggestions are off and [weight] is simply the last one used. */
     val reason: SuggestionReason?,
     val perSide: List<Weight>,
+    val isOneDumbbell: Boolean = false,
 )
 
 class TodayViewModel(
@@ -170,6 +171,7 @@ class TodayViewModel(
             exerciseId = exercise.id,
             name = exercise.name,
             kind = exercise.kind,
+            isOneDumbbell = exercise.isOneDumbbell,
             sets = lift.plannedSets,
             reps = lift.reps,
             weight = weight,

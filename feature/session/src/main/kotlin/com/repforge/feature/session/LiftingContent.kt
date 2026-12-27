@@ -123,7 +123,7 @@ private fun WeightOnly(state: SessionUiState.Lifting) {
             textAlign = TextAlign.Center,
         )
         Text(
-            text = weightUnitText(state.kind, state.unit),
+            text = weightUnitText(state.kind, state.unit, state.isOneDumbbell),
             color = colors.onLift,
             style = MaterialTheme.typography.headlineMedium,
         )

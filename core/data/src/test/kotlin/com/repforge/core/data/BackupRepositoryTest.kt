@@ -155,7 +155,7 @@ class BackupRepositoryTest {
 
         app.backup.deleteEverything()
 
-        assertEquals(10, app.exercises.exercises.first().size)
+        assertEquals(STARTER_LIFTS + CATALOGUE.size, app.exercises.exercises.first().size)
         assertEquals(listOf(5, 3, 2), app.plan.days.first().map { it.exercises.size })
         assertEquals(25, app.gym.gym.first().dumbbells.size)
         assertEquals(emptyList<Any>(), app.workouts.history.first())

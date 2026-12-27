@@ -60,6 +60,7 @@ sealed interface SessionUiState {
         val setsPlanned: Int,
         val unit: WeightUnit,
         val keepScreenOn: Boolean,
+        val isOneDumbbell: Boolean = false,
     ) : SessionUiState
 
     data class Resting(

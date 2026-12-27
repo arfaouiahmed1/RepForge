@@ -7,13 +7,17 @@ import com.repforge.core.database.UserDatabase
 import com.repforge.core.model.Exercise
 import java.time.Clock
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 
 internal class OfflineExerciseRepository(private val database: UserDatabase, private val clock: Clock) :
     ExerciseRepository {
     private val dao = database.exerciseDao()
 
-    override val exercises: Flow<List<Exercise>> =
-        database.observe("exercise", "exercise_muscle") { dao.toModels(dao.exercises()) }
+    override val exercises: Flow<List<Exercise>> = flow {
+        database.addCatalogue(clock.millis())
+        emitAll(database.observe("exercise", "exercise_muscle") { dao.toModels(dao.exercises()) })
+    }
 
     override suspend fun save(exercise: Exercise) {
         require(exercise.isOwn) { "Only own exercises can be written" }
