@@ -75,6 +75,8 @@ sealed interface SessionUiState {
         val unit: WeightUnit,
         val keepScreenOn: Boolean,
         val showsNotification: Boolean,
+        /** What a drop set would load, or null when one is not on offer. */
+        val dropTo: Weight? = null,
         override val undo: ChangedSet?,
     ) : SessionUiState
 
@@ -160,6 +162,9 @@ interface SessionActions {
 
     /** One more set of this lift than planned. */
     fun addSet(liftId: String)
+
+    /** Straight after a set: the same lift again, lighter and with no rest. */
+    fun dropSet()
 
     /** Adds a lift to this workout only and moves to it. */
     fun addLift(exercise: Exercise)

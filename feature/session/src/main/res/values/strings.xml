@@ -63,6 +63,7 @@
     <string name="session_load_for_reps">%1$s %2$s, %3$s</string>
     <string name="session_next_set">Next: %1$s</string>
     <string name="session_next_lift">Next: %1$s, %2$s</string>
+    <string name="session_drop_set">Drop set at %1$s %2$s</string>
     <string name="session_reps_you_had_left">Reps you had left</string>
     <string name="session_last_set_done">Last set done</string>
     <string name="session_see_summary">See summary</string>
