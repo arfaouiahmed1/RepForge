@@ -8,6 +8,8 @@ Loaded by Antigravity from `.agents/skills/`; other agents can read them directl
 | `material-design-3-ui` | Material 3 and M3 Expressive components, colour, type, motion | [skydashnet/material-design-3-ui-skill](https://github.com/skydashnet/material-design-3-ui-skill) v1.1.1, MIT (`LICENSE`) |
 | `frontend-design` | The web page in `web/` | Anthropic, Apache-2.0 (`LICENSE.txt`) |
 | `code-reviewer` | Read-only review with evidence for every finding | Written for this project |
+| `compose-animations` | Choosing and reviewing Compose animation APIs | [chrisbanes/skills](https://github.com/chrisbanes/skills) at `2299272`, Apache-2.0 (`LICENSE`). Its links to sibling skills not copied here lead nowhere |
+| `compose-m3-motion` | Material 3 motion in Compose | Reference from [aldefy/compose-skill](https://github.com/aldefy/compose-skill) at `6e838c0`, MIT (`LICENSE`) |
 
 ## Google's Android skills
 
