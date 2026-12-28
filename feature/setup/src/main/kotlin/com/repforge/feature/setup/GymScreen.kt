@@ -28,7 +28,10 @@ import com.repforge.core.designsystem.component.SegmentedColumn
 import com.repforge.core.designsystem.component.SegmentedRow
 import com.repforge.core.designsystem.component.Stepper
 import com.repforge.core.designsystem.component.SwitchRow
+import com.repforge.core.equipment.trainingGoalName
+import com.repforge.core.equipment.trainingGoalSummary
 import com.repforge.core.equipment.unitName
+import com.repforge.core.model.Goal
 import com.repforge.core.model.Weight
 import com.repforge.core.model.WeightUnit
 import com.repforge.core.model.format
@@ -70,6 +73,7 @@ fun GymScreen(
             Plates(state, viewModel)
             DumbbellsAndCables(state, viewModel)
             BodyWeight(state, viewModel)
+            Training(state, viewModel)
         }
         ActionButton(
             text = stringResource(R.string.setup_save_gym),
@@ -201,6 +205,44 @@ private fun BodyWeight(state: GymUiState, viewModel: GymViewModel) {
         supporting = stringResource(R.string.setup_body_weight_hint),
         problem = stringResource(R.string.setup_body_weight_wrong).takeIf { state.isBodyWeightWrong },
     )
+}
+
+@Composable
+private fun Training(state: GymUiState, viewModel: GymViewModel) {
+    SectionTitle(stringResource(R.string.setup_training))
+    SegmentedColumn {
+        SegmentedRow(
+            index = 0,
+            count = 2,
+            title = stringResource(R.string.setup_goal),
+            supporting = trainingGoalSummary(state.goal),
+            below = {
+                ChoiceRow(
+                    options = Goal.entries,
+                    selected = state.goal,
+                    onSelect = viewModel::setGoal,
+                    label = { trainingGoalName(it) },
+                )
+            },
+        )
+        SegmentedRow(
+            index = 1,
+            count = 2,
+            title = stringResource(R.string.setup_days_per_week),
+            supporting = stringResource(R.string.setup_days_per_week_hint),
+            trailing = {
+                Stepper(
+                    value = state.daysPerWeek.toString(),
+                    lessLabel = stringResource(R.string.setup_fewer_days),
+                    moreLabel = stringResource(R.string.setup_more_days),
+                    onLess = { viewModel.setDaysPerWeek(state.daysPerWeek - 1) },
+                    onMore = { viewModel.setDaysPerWeek(state.daysPerWeek + 1) },
+                    canLess = state.daysPerWeek > GymViewModel.MIN_DAYS_PER_WEEK,
+                    canMore = state.daysPerWeek < GymViewModel.MAX_DAYS_PER_WEEK,
+                )
+            },
+        )
+    }
 }
 
 @Composable

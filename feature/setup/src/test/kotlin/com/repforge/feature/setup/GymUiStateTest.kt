@@ -1,5 +1,6 @@
 package com.repforge.feature.setup
 
+import com.repforge.core.model.Goal
 import com.repforge.core.model.Weight
 import com.repforge.core.model.WeightUnit
 import org.junit.Assert.assertEquals
@@ -30,6 +31,12 @@ class GymUiStateTest {
 
         assertEquals(25, GymPreset.Kilograms.gym().dumbbells.size)
         assertEquals(Weight.of(35.0, WeightUnit.Pounds), pounds.dumbbellsUpTo(Weight.of(35.0, pounds.unit)).last())
+    }
+
+    @Test
+    fun `defaults keep strength goal and three days per week`() {
+        assertEquals(Goal.Strength, typed("").goal)
+        assertEquals(3, typed("").daysPerWeek)
     }
 
     private fun typed(text: String) = GymUiState(GymPreset.Kilograms.gym(), WeightUnit.Kilograms, text)

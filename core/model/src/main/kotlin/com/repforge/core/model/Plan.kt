@@ -17,12 +17,32 @@ data class PlannedExercise(
     val minRestSeconds: Int? = null,
 )
 
-/** Where a lift starts that nobody has planned yet. */
-fun Exercise.toPlanned(id: String) = PlannedExercise(
-    id = id,
-    exercise = this,
-    sets = 3,
-    reps = 8..12,
-    restSeconds = restSeconds,
-    targetRepsLeft = 1..2,
-)
+/** Where a lift starts that nobody has planned yet, shaped by [goal]. */
+fun Exercise.toPlanned(id: String, goal: Goal = Goal.Muscle): PlannedExercise = when (goal) {
+    Goal.Strength -> PlannedExercise(
+        id = id,
+        exercise = this,
+        sets = 4,
+        reps = 4..6,
+        restSeconds = restSeconds,
+        targetRepsLeft = 1..2,
+    )
+
+    Goal.Muscle -> PlannedExercise(
+        id = id,
+        exercise = this,
+        sets = 3,
+        reps = 8..12,
+        restSeconds = restSeconds,
+        targetRepsLeft = 1..2,
+    )
+
+    Goal.Fitness -> PlannedExercise(
+        id = id,
+        exercise = this,
+        sets = 3,
+        reps = 10..15,
+        restSeconds = restSeconds,
+        targetRepsLeft = 2..3,
+    )
+}

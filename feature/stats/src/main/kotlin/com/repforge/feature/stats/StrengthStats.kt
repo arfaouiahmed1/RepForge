@@ -5,8 +5,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -191,14 +194,24 @@ private fun PlateauTile(plateau: Plateau) {
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ThisWeek(state: StatsUiState) {
     val week = state.weeks.last()
-    Tile(color = RepForgeTheme.colors.accent, modifier = Modifier.fillMaxWidth()) {
+    val colors = RepForgeTheme.colors
+    Tile(color = colors.accent, modifier = Modifier.fillMaxWidth()) {
         BigNumber(text = week.done.toString(), maxSize = 54.sp)
         Text(
             text = pluralStringResource(R.plurals.stats_workouts_this_week, week.planned, week.planned),
             style = MaterialTheme.typography.titleMedium,
+        )
+        LinearWavyProgressIndicator(
+            progress = { (week.done.toFloat() / week.planned.coerceAtLeast(1)).coerceIn(0f, 1f) },
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 10.dp),
+            color = colors.onBlock,
+            trackColor = colors.onBlock.copy(alpha = 0.2f),
         )
     }
 }

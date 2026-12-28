@@ -8,14 +8,17 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.repforge.core.data.ExerciseRepository
 import com.repforge.core.data.PlanRepository
 import com.repforge.core.data.Repositories
+import com.repforge.core.data.SettingsRepository
 import com.repforge.core.model.EquipmentKind
 import com.repforge.core.model.Exercise
+import com.repforge.core.model.Goal
 import com.repforge.core.model.toPlanned
 import java.util.UUID
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -32,6 +35,7 @@ class LibraryViewModel(
     private val exercises: ExerciseRepository,
     private val plan: PlanRepository,
     private val dayId: String?,
+    private val settings: SettingsRepository? = null,
 ) : ViewModel() {
     /** Null while loading. */
     val state: StateFlow<LibraryUiState?> = libraryState()
@@ -45,7 +49,8 @@ class LibraryViewModel(
     fun addToDay(exercise: Exercise, onAdded: () -> Unit) {
         val day = dayId ?: return
         viewModelScope.launch {
-            plan.save(day, exercise.toPlanned(id = UUID.randomUUID().toString()))
+            val goal = settings?.settings?.first()?.goal ?: Goal.Muscle
+            plan.save(day, exercise.toPlanned(id = UUID.randomUUID().toString(), goal = goal))
             onAdded()
         }
     }
@@ -58,7 +63,7 @@ class LibraryViewModel(
         private const val STOP_TIMEOUT_MILLIS = 5_000L
 
         fun factory(repositories: Repositories, dayId: String?): ViewModelProvider.Factory = viewModelFactory {
-            initializer { LibraryViewModel(repositories.exercises, repositories.plan, dayId) }
+            initializer { LibraryViewModel(repositories.exercises, repositories.plan, dayId, repositories.settings) }
         }
     }
 }

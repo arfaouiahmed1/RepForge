@@ -9,6 +9,8 @@ All notable changes are listed here. The format follows
 ### Added
 
 - Finishing a set slams its rep ball onto the screen and fills its arc of the ring.
+- Training goal and weekly workout target can now be set in Gym setup and Settings; new lifts default to matching sets and reps.
+- Today shows workout pills (lifts, sets, duration, muscles) and weekly progress; You shows a grid legend, goal tile and thumbnails on best lifts.
 - The training grid and muscle range bars draw themselves in, and lifts animate when reordered or filtered.
 - Train shows estimated workout time, primary muscles, set badges and rest times; All lifts shows match count and equipment.
 - Food and Food stats show a calorie-split bar across protein, carbs and fat, plus today's breakdown on day one.

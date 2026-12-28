@@ -1,5 +1,6 @@
 package com.repforge.feature.you
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,10 +13,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -27,13 +32,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.repforge.core.designsystem.component.BigNumber
+import com.repforge.core.designsystem.component.CardTile
 import com.repforge.core.designsystem.component.HelpButton
 import com.repforge.core.designsystem.component.RoundIconButton
 import com.repforge.core.designsystem.component.ScreenPadding
@@ -47,17 +55,22 @@ import com.repforge.core.designsystem.component.UndoBar
 import com.repforge.core.designsystem.component.clearOfTabs
 import com.repforge.core.designsystem.icon.RepForgeIcons
 import com.repforge.core.designsystem.theme.RepForgeTheme
+import com.repforge.core.equipment.ExerciseThumbnail
 import com.repforge.core.equipment.TrainingGrid
 import com.repforge.core.equipment.WeightChart
 import com.repforge.core.equipment.forecastText
 import com.repforge.core.equipment.formatEstimate
+import com.repforge.core.equipment.trainingGoalName
+import com.repforge.core.equipment.trainingGoalSummary
 import com.repforge.core.equipment.unitName
 import com.repforge.core.model.BodyWeightEntry
 import com.repforge.core.model.WeightUnit
 import com.repforge.core.model.format
+import com.repforge.core.training.TOP_TRAINING_LEVEL
 import java.text.NumberFormat
 
 private const val FEWEST_CHART_POINTS = 3
+private const val LEGEND_EMPTY_ALPHA = 0.12f
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -98,6 +111,7 @@ fun YouScreen(
             }
             GridTile(state)
             Totals(state)
+            TrainingGoalTile(state, onOpenSettings)
             BodyWeightTile(state, onLog = { isLogging = true }, onRemoveLast = viewModel::removeBodyWeight)
             if (state.bests.isNotEmpty()) Bests(state, onOpenExercise)
         }
@@ -130,6 +144,7 @@ private fun GridTile(state: YouUiState) {
     Tile(color = colors.hero, modifier = Modifier.fillMaxWidth(), contentColor = colors.onHero) {
         Titled(title, stringResource(R.string.you_grid_help))
         TrainingGrid(days = state.grid, description = title, modifier = Modifier.fillMaxWidth())
+        GridLegend()
         if (state.workouts == 0) {
             Text(
                 text = stringResource(R.string.you_grid_empty),
@@ -137,6 +152,74 @@ private fun GridTile(state: YouUiState) {
                 style = MaterialTheme.typography.bodyMedium,
             )
         }
+    }
+}
+
+@Composable
+private fun GridLegend() {
+    val colors = RepForgeTheme.colors
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+    ) {
+        Text(text = stringResource(R.string.you_grid_less), style = MaterialTheme.typography.labelSmall)
+        Box(
+            Modifier
+                .size(10.dp)
+                .background(colors.onHero.copy(alpha = LEGEND_EMPTY_ALPHA), RoundedCornerShape(3.dp))
+                .clearAndSetSemantics {},
+        )
+        for (level in 1..TOP_TRAINING_LEVEL) {
+            val shade = lerp(colors.hero, colors.accent, (level + 0.5f) / (TOP_TRAINING_LEVEL + 0.5f))
+            Box(
+                Modifier
+                    .size(10.dp)
+                    .background(shade, RoundedCornerShape(3.dp))
+                    .clearAndSetSemantics {},
+            )
+        }
+        Text(text = stringResource(R.string.you_grid_more), style = MaterialTheme.typography.labelSmall)
+        Spacer(Modifier.weight(1f))
+        Box(
+            Modifier
+                .size(10.dp)
+                .background(colors.second, CircleShape)
+                .clearAndSetSemantics {},
+        )
+        Text(text = stringResource(R.string.you_grid_best), style = MaterialTheme.typography.labelSmall)
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun TrainingGoalTile(state: YouUiState, onOpenSettings: () -> Unit) {
+    val target = state.daysPerWeek.coerceAtLeast(1)
+    CardTile {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(text = trainingGoalName(state.goal), style = MaterialTheme.typography.titleLarge)
+                Text(text = trainingGoalSummary(state.goal), style = MaterialTheme.typography.bodySmall)
+            }
+            RoundIconButton(
+                icon = RepForgeIcons.Tune,
+                contentDescription = stringResource(R.string.you_change_goal),
+                onClick = onOpenSettings,
+            )
+        }
+        Text(
+            text = pluralStringResource(R.plurals.you_week_progress, target, state.trainedThisWeek, target),
+            modifier = Modifier.padding(top = 12.dp, bottom = 6.dp),
+            style = MaterialTheme.typography.titleSmall,
+        )
+        LinearWavyProgressIndicator(
+            progress = { (state.trainedThisWeek.toFloat() / target).coerceIn(0f, 1f) },
+            modifier = Modifier.fillMaxWidth(),
+            color = MaterialTheme.colorScheme.primary,
+            trackColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        )
     }
 }
 
@@ -248,6 +331,7 @@ private fun Bests(state: YouUiState, onOpenExercise: (String) -> Unit) {
                 count = state.bests.size,
                 title = best.exercise.name,
                 onClick = { onOpenExercise(best.exercise.id) },
+                leading = { ExerciseThumbnail(best.exercise.id, best.exercise.kind, width = 68.dp, height = 44.dp) },
                 trailing = {
                     Row {
                         BigNumber(

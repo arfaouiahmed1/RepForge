@@ -2,6 +2,7 @@ package com.repforge.feature.today
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -38,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.repforge.core.designsystem.component.ActionButton
 import com.repforge.core.designsystem.component.BigNumber
+import com.repforge.core.designsystem.component.CardTile
 import com.repforge.core.designsystem.component.ScreenPadding
 import com.repforge.core.designsystem.component.SectionTitle
 import com.repforge.core.designsystem.component.SegmentedColumn
@@ -50,14 +53,19 @@ import com.repforge.core.designsystem.icon.RepForgeIcons
 import com.repforge.core.designsystem.theme.RepForgeTheme
 import com.repforge.core.equipment.EquipmentThumbnail
 import com.repforge.core.equipment.ExercisePicture
+import com.repforge.core.equipment.SamplePlates
+import com.repforge.core.equipment.muscleName
 import com.repforge.core.equipment.sampleWeight
 import com.repforge.core.equipment.unitName
 import com.repforge.core.model.EquipmentKind
 import com.repforge.core.model.WeightUnit
 import com.repforge.core.model.format
 import com.repforge.core.training.SuggestionReason
+import java.text.NumberFormat
 import java.time.format.TextStyle
 import kotlin.math.abs
+
+private const val MAX_WORKOUT_MUSCLES = 3
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -133,12 +141,16 @@ private fun Page(
         WorkoutTile(state, onStart)
         val next = state.lifts.firstOrNull { it.weight != null }
         if (next == null) {
-            FoodRow(state.food, onOpenFood)
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                ThisWeekTile(state, Modifier.weight(1f))
+                FoodTile(state.food, onOpenFood, Modifier.weight(1f))
+            }
         } else {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 NextWeight(next, state.unit, Modifier.weight(1.2f))
                 FoodTile(state.food, onOpenFood, Modifier.weight(1f))
             }
+            ThisWeekCard(state)
         }
         SectionTitle(stringResource(R.string.today_lifts))
         Lifts(state, onOpenExercise)
@@ -208,7 +220,7 @@ private fun WorkoutTile(state: TodayUiState.Ready, onStart: () -> Unit) {
         state.lifts.firstOrNull()?.let { lift ->
             ExercisePicture(exerciseId = lift.exerciseId, kind = lift.kind, modifier = Modifier.fillMaxWidth())
             Row(
-                modifier = Modifier.padding(start = 6.dp, top = 6.dp, end = 6.dp, bottom = 14.dp),
+                modifier = Modifier.padding(start = 6.dp, top = 6.dp, end = 6.dp, bottom = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
@@ -219,12 +231,51 @@ private fun WorkoutTile(state: TodayUiState.Ready, onStart: () -> Unit) {
                 )
             }
         }
+        WorkoutPills(state)
         ActionButton(
             text = stringResource(if (state.isInProgress) R.string.today_resume else R.string.today_start),
             onClick = onStart,
             height = 76.dp,
             containerColor = colors.accent,
             contentColor = colors.onBlock,
+        )
+    }
+}
+
+@Composable
+private fun WorkoutPills(state: TodayUiState.Ready) {
+    val totalSets = state.lifts.sumOf { it.sets }
+    if (state.lifts.isEmpty() && state.estimatedMinutes == 0) return
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 6.dp, end = 6.dp, bottom = 12.dp)
+            .horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        if (state.lifts.isNotEmpty()) {
+            HeroPill(pluralStringResource(R.plurals.today_lift_count, state.lifts.size, state.lifts.size))
+            HeroPill(pluralStringResource(R.plurals.today_set_count, totalSets, totalSets))
+        }
+        if (state.estimatedMinutes > 0) HeroPill(stringResource(R.string.today_est_minutes, state.estimatedMinutes))
+        state.muscles.take(MAX_WORKOUT_MUSCLES).forEach { muscle -> HeroPill(muscleName(muscle)) }
+    }
+}
+
+@Composable
+private fun HeroPill(text: String) {
+    val colors = RepForgeTheme.colors
+    Surface(
+        shape = CircleShape,
+        color = colors.hero,
+        contentColor = colors.onHero,
+        border = BorderStroke(1.dp, colors.onHero.copy(alpha = 0.35f)),
+    ) {
+        Text(
+            text = text,
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+            style = MaterialTheme.typography.labelMedium,
+            maxLines = 1,
         )
     }
 }
@@ -277,34 +328,59 @@ private fun FoodTile(food: FoodToday, onOpen: () -> Unit, modifier: Modifier = M
     }
 }
 
-/** [FoodTile] for when there is nothing to stand beside it. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun FoodRow(food: FoodToday, onOpen: () -> Unit) {
-    val scheme = MaterialTheme.colorScheme
-    Surface(
-        onClick = onOpen,
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        color = scheme.surfaceBright,
-        contentColor = scheme.onSurface,
-    ) {
-        Column(modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                BigNumber(
-                    text = food.number(),
-                    maxSize = 48.sp,
-                    modifier = Modifier
-                        .weight(1f, fill = false)
-                        .alignByBaseline(),
-                )
+private fun ThisWeekTile(state: TodayUiState.Ready, modifier: Modifier = Modifier) {
+    val colors = RepForgeTheme.colors
+    val target = state.targetPerWeek.coerceAtLeast(1)
+    Tile(color = colors.third, modifier = modifier.height(pairHeight())) {
+        Text(
+            text = stringResource(R.string.today_this_week),
+            style = MaterialTheme.typography.titleSmall,
+            maxLines = 1,
+        )
+        BigNumber(
+            text = stringResource(R.string.today_week_ratio, state.trainedThisWeek, target),
+            maxSize = 60.sp,
+            modifier = Modifier.weight(1f),
+        )
+        LinearWavyProgressIndicator(
+            progress = { (state.trainedThisWeek.toFloat() / target).coerceIn(0f, 1f) },
+            modifier = Modifier.fillMaxWidth(),
+            color = colors.onBlock,
+            trackColor = colors.onBlock.copy(alpha = 0.2f),
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun ThisWeekCard(state: TodayUiState.Ready) {
+    val target = state.targetPerWeek.coerceAtLeast(1)
+    val volume = state.weekTonnageGrams / state.unit.grams
+    val formatted = NumberFormat.getIntegerInstance(LocalLocale.current.platformLocale).format(volume)
+    CardTile {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                text = pluralStringResource(R.plurals.today_week_workouts, target, state.trainedThisWeek, target),
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            if (state.weekTonnageGrams > 0L) {
                 Text(
-                    text = food.label(),
-                    modifier = Modifier.alignByBaseline(),
-                    style = MaterialTheme.typography.titleMedium,
+                    text = stringResource(R.string.today_week_volume, formatted, unitName(state.unit)),
+                    style = MaterialTheme.typography.titleSmall,
                 )
             }
-            FoodProgress(food)
         }
+        LinearWavyProgressIndicator(
+            progress = { (state.trainedThisWeek.toFloat() / target).coerceIn(0f, 1f) },
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 8.dp),
+            color = MaterialTheme.colorScheme.primary,
+            trackColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        )
     }
 }
 
@@ -349,7 +425,7 @@ private fun Lifts(state: TodayUiState.Ready, onOpenExercise: (String) -> Unit) {
                     EquipmentThumbnail(
                         kind = lift.kind,
                         weight = lift.weight ?: sampleWeight(lift.kind),
-                        perSide = lift.perSide,
+                        perSide = if (lift.weight == null) SamplePlates else lift.perSide,
                         gym = state.gym,
                     )
                 },

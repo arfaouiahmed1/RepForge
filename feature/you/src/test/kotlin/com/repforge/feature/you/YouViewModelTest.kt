@@ -1,6 +1,7 @@
 package com.repforge.feature.you
 
 import com.repforge.core.model.BodyWeightEntry
+import com.repforge.core.model.Goal
 import com.repforge.core.model.Weight
 import com.repforge.core.model.WeightUnit
 import com.repforge.core.training.BodyWeightPoint
@@ -239,5 +240,20 @@ class YouViewModelTest {
         settings.update { it.copy(unit = WeightUnit.Pounds) }
 
         assertEquals(WeightUnit.Pounds, viewModel.current().unit)
+    }
+
+    @Test
+    fun `empty plan falls back to daysPerWeek setting and exposes goal and weekly count`() = runTest {
+        settings.update { it.copy(goal = Goal.Muscle, daysPerWeek = 4) }
+        workouts.history.value = listOf(
+            trained("2026-03-18", lift(BENCH, 80.0)),
+            trained("2026-03-16", lift(SQUAT, 100.0)),
+        )
+
+        val state = open().current()
+
+        assertEquals(Goal.Muscle, state.goal)
+        assertEquals(4, state.daysPerWeek)
+        assertEquals(2, state.trainedThisWeek)
     }
 }

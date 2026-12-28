@@ -267,4 +267,14 @@ class StatsViewModelTest {
 
         assertEquals(WeightUnit.Pounds, viewModel.current().unit)
     }
+
+    @Test
+    fun `empty plan uses daysPerWeek setting for weekly consistency target`() = runTest {
+        settings.update { it.copy(daysPerWeek = 5) }
+        workouts.history.value = listOf(benchSingle(TODAY, 100.0))
+
+        val week = open().current().weeks.single()
+
+        assertEquals(WeekCount(LocalDate.of(2026, 3, 23), done = 1, planned = 5), week)
+    }
 }

@@ -1,6 +1,7 @@
 package com.repforge.feature.settings
 
 import com.repforge.core.data.RestoreResult
+import com.repforge.core.model.Goal
 import com.repforge.core.model.Settings
 import com.repforge.core.model.WeightUnit
 import com.repforge.core.sound.GymSound
@@ -68,9 +69,19 @@ class SettingsViewModelTest {
     fun `update changes the chosen setting and keeps the rest`() = runTest {
         val model = viewModel()
 
-        model.update { it.copy(unit = WeightUnit.Pounds, metalSounds = false) }
+        model.update {
+            it.copy(
+                unit = WeightUnit.Pounds,
+                metalSounds = false,
+                goal = Goal.Fitness,
+                daysPerWeek = 5,
+            )
+        }
 
-        assertEquals(Settings(unit = WeightUnit.Pounds, metalSounds = false), model.current().settings)
+        assertEquals(
+            Settings(unit = WeightUnit.Pounds, metalSounds = false, goal = Goal.Fitness, daysPerWeek = 5),
+            model.current().settings,
+        )
     }
 
     @Test
