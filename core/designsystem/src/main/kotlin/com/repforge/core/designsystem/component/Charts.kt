@@ -6,6 +6,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -15,6 +16,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -35,6 +37,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
+import com.repforge.core.designsystem.theme.RepForgeTheme
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.roundToInt
@@ -248,6 +251,7 @@ fun RangeBar(
 ) {
     val track = MaterialTheme.colorScheme.surfaceContainerHigh
     val ink = LocalContentColor.current
+    val drawn by rememberDrawIn(MaterialTheme.motionScheme.defaultSpatialSpec())
     Canvas(
         modifier
             .fillMaxWidth()
@@ -263,7 +267,9 @@ fun RangeBar(
             topLeft = Offset(x(guide.start), inset),
             size = Size(x(guide.endInclusive) - x(guide.start), bar),
         )
-        if (value > 0f) drawRoundRect(color, Offset(0f, inset), Size(maxOf(x(value), bar), bar), round)
+        if (value > 0f) {
+            drawRoundRect(color, Offset(0f, inset), Size(maxOf(x(value) * drawn.coerceAtLeast(0f), bar), bar), round)
+        }
         if (usual != null) {
             val stroke = 2.dp.toPx()
             val left = x(usual.start).coerceAtMost(size.width - size.height)
@@ -274,6 +280,48 @@ fun RangeBar(
                 cornerRadius = CornerRadius(size.height / 2),
                 style = Stroke(stroke),
             )
+        }
+    }
+}
+
+/** A pill-shaped bar split into protein, fat and carb calories, drawn in left to right. */
+@Composable
+fun MacroSplitBar(
+    proteinKcal: Float,
+    carbsKcal: Float,
+    fatKcal: Float,
+    contentDescription: String,
+    modifier: Modifier = Modifier,
+    targetKcal: Float? = null,
+) {
+    val colors = RepForgeTheme.colors
+    val track = MaterialTheme.colorScheme.surfaceContainerHigh
+    val drawn by rememberDrawIn(MaterialTheme.motionScheme.defaultSpatialSpec())
+    Canvas(
+        modifier
+            .fillMaxWidth()
+            .height(16.dp)
+            .clip(CircleShape)
+            .describedAs(contentDescription),
+    ) {
+        drawRect(track)
+        val total = proteinKcal.coerceAtLeast(0f) + fatKcal.coerceAtLeast(0f) + carbsKcal.coerceAtLeast(0f)
+        val scale = maxOf(total, targetKcal ?: 0f)
+        if (scale <= 0f) return@Canvas
+        val parts = listOf(
+            proteinKcal to colors.protein,
+            fatKcal to colors.fat,
+            carbsKcal to colors.carbs,
+        ).filter { it.first > 0f }
+        val gap = 2.dp.toPx()
+        clipRect(right = size.width * drawn.coerceIn(0f, 1f)) {
+            var left = 0f
+            parts.forEachIndexed { index, (kcal, fill) ->
+                val width = (kcal / scale) * size.width
+                val drawWidth = if (index < parts.lastIndex) (width - gap).coerceAtLeast(0f) else width
+                if (drawWidth > 0f) drawRect(fill, Offset(left, 0f), Size(drawWidth, size.height))
+                left += width
+            }
         }
     }
 }

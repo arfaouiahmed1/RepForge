@@ -12,6 +12,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -20,6 +21,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.repforge.core.designsystem.component.ChoiceRow
@@ -55,6 +57,7 @@ fun LibraryScreen(
         val muscles = (listOf(exercise.muscle) + exercise.helpers).map { muscleName(it) }
         matches(query, muscles + exercise.name)
     }
+    val motion = MaterialTheme.motionScheme
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -69,6 +72,7 @@ fun LibraryScreen(
             backLabel = stringResource(R.string.library_back),
             onBack = onBack,
             modifier = Modifier.padding(top = 8.dp),
+            supporting = pluralStringResource(R.plurals.library_count, shown.size, shown.size),
         ) {
             RoundIconButton(RepForgeIcons.Plus, stringResource(R.string.library_new), onClick = { isAdding = true })
         }
@@ -98,6 +102,11 @@ fun LibraryScreen(
                             viewModel.addToDay(exercise, onAdded = onBack)
                         }
                     },
+                    modifier = Modifier.animateItem(
+                        fadeInSpec = motion.defaultEffectsSpec(),
+                        placementSpec = motion.defaultSpatialSpec(),
+                        fadeOutSpec = motion.fastEffectsSpec(),
+                    ),
                 )
             }
         }
@@ -106,13 +115,21 @@ fun LibraryScreen(
 }
 
 @Composable
-private fun ExerciseRow(index: Int, count: Int, exercise: Exercise, isPlanned: Boolean, onClick: () -> Unit) {
-    val muscle = muscleName(exercise.muscle)
+private fun ExerciseRow(
+    index: Int,
+    count: Int,
+    exercise: Exercise,
+    isPlanned: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val detail = stringResource(R.string.library_muscle_and_kind, muscleName(exercise.muscle), kindName(exercise.kind))
     SegmentedRow(
         index = index,
         count = count,
         title = exercise.name,
-        supporting = if (isPlanned) stringResource(R.string.library_on_this_day, muscle) else muscle,
+        modifier = modifier,
+        supporting = if (isPlanned) stringResource(R.string.library_on_this_day, detail) else detail,
         onClick = onClick,
         trailing = { ExerciseThumbnail(exercise.id, exercise.kind) },
     )

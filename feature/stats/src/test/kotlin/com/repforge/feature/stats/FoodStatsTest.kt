@@ -89,6 +89,41 @@ class FoodStatsTest {
         assertEquals(1, stats.unknownKcalDays)
     }
 
+    @Test
+    fun `sums carbs and fat when present and keeps them null when missing`() {
+        val entries = listOf(
+            MealEntry(
+                id = "m1",
+                date = today,
+                meal = Meal.Breakfast,
+                foodId = "1",
+                source = FoodSource.Usda,
+                name = "Oats",
+                grams = 50,
+                nutrients = Nutrients(kcal = 190.0, protein = 6.0, carbs = 33.0, fat = 3.5),
+            ),
+            MealEntry(
+                id = "m2",
+                date = today,
+                meal = Meal.Lunch,
+                foodId = "2",
+                source = FoodSource.Usda,
+                name = "Rice",
+                grams = 100,
+                nutrients = Nutrients(kcal = 130.0, protein = 2.5, carbs = 28.0, fat = null),
+            ),
+            entry(today.minusDays(1), kcal = 400.0, protein = 30.0),
+        )
+
+        val stats = foodStats(entries, emptyList(), null, firstDay, today)
+        val todayStats = stats.days.last()
+
+        assertEquals(61.0, checkNotNull(todayStats.carbs), 0.01)
+        assertEquals(3.5, checkNotNull(todayStats.fat), 0.01)
+        assertNull(stats.days.first().carbs)
+        assertNull(stats.days.first().fat)
+    }
+
     private fun target(from: LocalDate, protein: Int) = FoodTarget(from, kcal = 2500, protein, carbs = 300, fat = 80)
 
     private fun entry(date: LocalDate, kcal: Double, protein: Double) = MealEntry(
