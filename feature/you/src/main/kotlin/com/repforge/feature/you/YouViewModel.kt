@@ -12,6 +12,8 @@ import com.repforge.core.data.SettingsRepository
 import com.repforge.core.data.WorkoutRepository
 import com.repforge.core.model.BodyWeightEntry
 import com.repforge.core.model.Exercise
+import com.repforge.core.model.Goal
+import com.repforge.core.model.Settings
 import com.repforge.core.model.Weight
 import com.repforge.core.model.WeightUnit
 import com.repforge.core.model.Workout
@@ -24,6 +26,7 @@ import com.repforge.core.training.strengthHistory
 import com.repforge.core.training.tonnage
 import com.repforge.core.training.trainingGrid
 import com.repforge.core.training.weeksOnPlan
+import com.repforge.core.training.workoutsInWeek
 import java.time.Clock
 import java.time.LocalDate
 import kotlin.math.roundToInt
@@ -50,6 +53,9 @@ data class YouUiState(
     val unit: WeightUnit,
     /** Just taken out, and still to be put back. */
     val removed: BodyWeightEntry?,
+    val goal: Goal = Goal.Strength,
+    val daysPerWeek: Int = 3,
+    val trainedThisWeek: Int = 0,
 )
 
 data class LiftBest(val exercise: Exercise, val max: Weight)
@@ -71,7 +77,7 @@ class YouViewModel(
         settings.settings,
         removed,
     ) { days, history, weights, currentSettings, removedEntry ->
-        buildState(days.count { it.exercises.isNotEmpty() }, history, weights, currentSettings.unit, removedEntry)
+        buildState(days.count { it.exercises.isNotEmpty() }, history, weights, currentSettings, removedEntry)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), null)
 
     fun logBodyWeight(weight: Weight) {
@@ -100,7 +106,7 @@ class YouViewModel(
         plannedPerWeek: Int,
         history: List<Workout>,
         weights: List<BodyWeightEntry>,
-        unit: WeightUnit,
+        settings: Settings,
         removed: BodyWeightEntry?,
     ): YouUiState {
         val today = LocalDate.now(clock)
@@ -108,6 +114,7 @@ class YouViewModel(
         val start = grid.first().date.atStartOfDay(clock.zone).toInstant()
         val shown = history.filter { it.startedAt >= start }
         val trend = bodyWeightTrend(weights, clock.zone)
+        val targetPerWeek = plannedPerWeek.takeIf { it > 0 } ?: settings.daysPerWeek
         val rawDaily = weights
             .groupBy { it.measuredAt.atZone(clock.zone).toLocalDate() }
             .toSortedMap()
@@ -115,14 +122,17 @@ class YouViewModel(
         return YouUiState(
             grid = grid,
             workouts = shown.size,
-            weeksOnPlan = weeksOnPlan(history, plannedPerWeek, clock.zone, today),
+            weeksOnPlan = weeksOnPlan(history, targetPerWeek, clock.zone, today),
             liftedGrams = shown.sumOf { it.tonnage().grams.toLong() },
             bests = bests(history),
             bodyWeight = trend,
             bodyForecast = forecast(rawDaily, today, FORECAST_WEEKS),
             lastWeighIn = weights.lastOrNull(),
-            unit = unit,
+            unit = settings.unit,
             removed = removed,
+            goal = settings.goal,
+            daysPerWeek = targetPerWeek,
+            trainedThisWeek = workoutsInWeek(history, clock.zone, today).size,
         )
     }
 

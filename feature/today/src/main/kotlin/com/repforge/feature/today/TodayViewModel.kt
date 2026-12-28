@@ -13,6 +13,7 @@ import com.repforge.core.data.SettingsRepository
 import com.repforge.core.data.WorkoutRepository
 import com.repforge.core.model.EquipmentKind
 import com.repforge.core.model.Gym
+import com.repforge.core.model.Muscle
 import com.repforge.core.model.PlanDay
 import com.repforge.core.model.PlannedExercise
 import com.repforge.core.model.SetType
@@ -29,6 +30,8 @@ import com.repforge.core.training.lastTrained
 import com.repforge.core.training.loadBar
 import com.repforge.core.training.nextDay
 import com.repforge.core.training.suggestNext
+import com.repforge.core.training.tonnage
+import com.repforge.core.training.workoutsInWeek
 import java.time.Clock
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -62,6 +65,11 @@ sealed interface TodayUiState {
         val food: FoodToday,
         val gym: Gym,
         val unit: WeightUnit,
+        val trainedThisWeek: Int = 0,
+        val targetPerWeek: Int = 3,
+        val weekTonnageGrams: Long = 0L,
+        val estimatedMinutes: Int = 0,
+        val muscles: List<Muscle> = emptyList(),
     ) : TodayUiState
 }
 
@@ -137,6 +145,9 @@ class TodayViewModel(
         val done = history.daysDoneOn(today, clock.zone)
         val day = nextDay(days, today, done, history.lastTrained(clock.zone))
         val lifts = active?.lifts ?: day?.exercises?.map { it.asLift() } ?: return TodayUiState.NoPlan
+        val thisWeek = workoutsInWeek(history, clock.zone, today)
+        val targetPerWeek = days.count { it.exercises.isNotEmpty() }.takeIf { it > 0 } ?: settings.daysPerWeek
+        val seconds = lifts.sumOf { it.plannedSets * (it.restSeconds + SET_DURATION_SECONDS) }
         return TodayUiState.Ready(
             workoutName = active?.name ?: day?.name.orEmpty(),
             daysAway = day?.daysAway(today, done),
@@ -147,6 +158,11 @@ class TodayViewModel(
             food = food,
             gym = gym,
             unit = settings.unit,
+            trainedThisWeek = thisWeek.size,
+            targetPerWeek = targetPerWeek,
+            weekTonnageGrams = thisWeek.sumOf { it.tonnage().grams.toLong() },
+            estimatedMinutes = if (seconds == 0) 0 else (seconds + 59) / 60,
+            muscles = lifts.map { it.exercise.muscle }.distinct(),
         )
     }
 
@@ -197,6 +213,7 @@ class TodayViewModel(
 
     companion object {
         private const val STOP_TIMEOUT_MILLIS = 5_000L
+        private const val SET_DURATION_SECONDS = 45
 
         fun factory(repositories: Repositories): ViewModelProvider.Factory = viewModelFactory {
             initializer {

@@ -1,6 +1,7 @@
 package com.repforge.feature.today
 
 import com.repforge.core.model.FoodTarget
+import com.repforge.core.model.Muscle
 import com.repforge.core.model.SetType
 import com.repforge.core.model.Weight
 import com.repforge.core.model.WeightUnit
@@ -325,5 +326,32 @@ class TodayViewModelTest {
         settings.update { it.copy(unit = WeightUnit.Pounds) }
 
         assertEquals(WeightUnit.Pounds, viewModel.ready().unit)
+    }
+
+    @Test
+    fun `weekly summary, duration and muscles reflect plan and this week history`() = runTest {
+        plan.days.value = listOf(
+            planDay("push", "Push", DayOfWeek.WEDNESDAY, planned(BENCH, sets = 4), planned(CURL, sets = 3)),
+            planDay("legs", "Legs", DayOfWeek.FRIDAY, planned(SQUAT, sets = 3)),
+        )
+        workouts.history.value = listOf(
+            workout(
+                "mon",
+                "Legs",
+                "legs",
+                Instant.parse("2026-03-16T10:00:00Z"),
+                Instant.parse("2026-03-16T11:00:00Z"),
+                workoutLift(SQUAT, workingSet("s1", 100.0, 5)),
+            ),
+        )
+
+        val state = open().ready()
+
+        assertEquals(1, state.trainedThisWeek)
+        assertEquals(2, state.targetPerWeek)
+        assertEquals(500_000L, state.weekTonnageGrams)
+        // (4 + 3) * (90 + 45) = 945 s -> 16 min.
+        assertEquals(16, state.estimatedMinutes)
+        assertEquals(listOf(Muscle.Chest, Muscle.Biceps), state.muscles)
     }
 }

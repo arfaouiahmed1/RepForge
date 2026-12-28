@@ -13,6 +13,7 @@ import com.repforge.core.data.SettingsRepository
 import com.repforge.core.data.WorkoutRepository
 import com.repforge.core.model.Exercise
 import com.repforge.core.model.Muscle
+import com.repforge.core.model.Settings
 import com.repforge.core.model.Weight
 import com.repforge.core.model.WeightUnit
 import com.repforge.core.model.Workout
@@ -81,7 +82,7 @@ class StatsViewModel(
         settings.settings,
         selectedLift,
     ) { days, history, currentSettings, liftId ->
-        buildState(days.count { it.exercises.isNotEmpty() }, history, currentSettings.unit, liftId)
+        buildState(days.count { it.exercises.isNotEmpty() }, history, currentSettings, liftId)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), null)
 
     /** Null while loading. */
@@ -103,10 +104,11 @@ class StatsViewModel(
     private fun buildState(
         plannedPerWeek: Int,
         history: List<Workout>,
-        unit: WeightUnit,
+        settings: Settings,
         liftId: String?,
     ): StatsUiState {
         val today = LocalDate.now(clock)
+        val targetPerWeek = plannedPerWeek.takeIf { it > 0 } ?: settings.daysPerWeek
         val lifts = history.flatMap { it.lifts }
             .filter { it.sets.isNotEmpty() }
             .groupingBy { it.exercise }
@@ -124,9 +126,9 @@ class StatsViewModel(
             lifts = lifts,
             strength = lift?.let { strengthOf(it, history, today) },
             tonnage = tonnagePerWeek(history, clock.zone, today, SHOWN_WEEKS),
-            weeks = weeklyConsistency(history, plannedPerWeek, clock.zone, today, SHOWN_WEEKS),
+            weeks = weeklyConsistency(history, targetPerWeek, clock.zone, today, SHOWN_WEEKS),
             muscles = trained.map { MuscleSets(it, sets[it] ?: 0.0, usual[it]) }.sortedByDescending { it.sets },
-            unit = unit,
+            unit = settings.unit,
         )
     }
 

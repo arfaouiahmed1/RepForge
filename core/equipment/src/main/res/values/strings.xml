@@ -36,6 +36,12 @@
     <string name="set_reps_left">Reps you had left</string>
     <string name="set_reps_left_more">%1$d+</string>
     <string name="goal_text">%1$s reps, %2$s left</string>
+    <string name="training_goal_strength">Strength</string>
+    <string name="training_goal_muscle">Muscle</string>
+    <string name="training_goal_fitness">Fitness</string>
+    <string name="training_goal_strength_hint">4 sets of 4–6 reps when adding a lift</string>
+    <string name="training_goal_muscle_hint">3 sets of 8–12 reps when adding a lift</string>
+    <string name="training_goal_fitness_hint">3 sets of 10–15 reps when adding a lift</string>
     <string name="goal_range">%1$d–%2$d</string>
     <string name="goal_fewest_reps">Fewest reps</string>
     <string name="goal_most_reps">Most reps</string>

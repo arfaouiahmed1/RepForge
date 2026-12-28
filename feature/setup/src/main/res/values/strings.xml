@@ -29,6 +29,12 @@
     <string name="setup_body_weight_label">Body weight, optional</string>
     <string name="setup_body_weight_hint">Needed to estimate your pull-up strength.</string>
     <string name="setup_body_weight_wrong">Type a number, such as 78.4</string>
+    <string name="setup_training">Training</string>
+    <string name="setup_goal">Training goal</string>
+    <string name="setup_days_per_week">Days a week</string>
+    <string name="setup_days_per_week_hint">Weekly target when training without a plan</string>
+    <string name="setup_fewer_days">One day less</string>
+    <string name="setup_more_days">One day more</string>
     <string name="setup_save_gym">Save my gym</string>
     <string name="setup_weight_with_unit">%1$s %2$s</string>
     <plurals name="setup_pairs">

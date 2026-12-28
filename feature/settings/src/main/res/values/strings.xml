@@ -49,6 +49,12 @@
     <string name="settings_theme_light">Light</string>
     <string name="settings_theme_dark">Dark</string>
     <string name="settings_data">Your data</string>
+    <string name="settings_training">Training</string>
+    <string name="settings_goal">Training goal</string>
+    <string name="settings_days_per_week">Days a week</string>
+    <string name="settings_days_per_week_hint">Weekly target when training without a plan</string>
+    <string name="settings_fewer_days">One day less</string>
+    <string name="settings_more_days">One day more</string>
     <string name="settings_health">Share with Health Connect</string>
     <string name="settings_health_hint">Writes your finished workouts, reads nothing</string>
     <string name="settings_back_up">Back up to a file</string>

@@ -24,18 +24,25 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.repforge.core.designsystem.component.ChoiceRow
 import com.repforge.core.designsystem.component.ScreenHeader
 import com.repforge.core.designsystem.component.ScreenPadding
 import com.repforge.core.designsystem.component.SectionTitle
 import com.repforge.core.designsystem.component.SegmentedColumn
 import com.repforge.core.designsystem.component.SegmentedRow
+import com.repforge.core.designsystem.component.Stepper
 import com.repforge.core.designsystem.component.SwitchRow
 import com.repforge.core.designsystem.icon.RepForgeIcons
+import com.repforge.core.equipment.trainingGoalName
+import com.repforge.core.equipment.trainingGoalSummary
 import com.repforge.core.equipment.unitName
+import com.repforge.core.model.Goal
 import com.repforge.core.model.Settings
 import com.repforge.core.model.format
 
 private const val LIFTING_ROWS = 5
+private const val MIN_DAYS_PER_WEEK = 1
+private const val MAX_DAYS_PER_WEEK = 7
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -89,6 +96,8 @@ fun SettingsScreen(
                     trailing = { Icon(RepForgeIcons.Next, contentDescription = null) },
                 )
             }
+            SectionTitle(stringResource(R.string.settings_training))
+            Training(state.settings, viewModel)
             SectionTitle(stringResource(R.string.settings_data))
             YourData(state, viewModel, onDeleted)
             SectionTitle(stringResource(R.string.settings_about))
@@ -150,6 +159,51 @@ private fun Lifting(state: SettingsUiState, viewModel: SettingsViewModel, onOpen
             title = stringResource(R.string.settings_screen_on),
             checked = settings.keepScreenOn,
             onCheckedChange = { isOn -> change { it.copy(keepScreenOn = isOn) } },
+        )
+    }
+}
+
+@Composable
+private fun Training(settings: Settings, viewModel: SettingsViewModel) {
+    SegmentedColumn {
+        SegmentedRow(
+            index = 0,
+            count = 2,
+            title = stringResource(R.string.settings_goal),
+            supporting = trainingGoalSummary(settings.goal),
+            below = {
+                ChoiceRow(
+                    options = Goal.entries,
+                    selected = settings.goal,
+                    onSelect = { goal -> viewModel.update { it.copy(goal = goal) } },
+                    label = { trainingGoalName(it) },
+                )
+            },
+        )
+        SegmentedRow(
+            index = 1,
+            count = 2,
+            title = stringResource(R.string.settings_days_per_week),
+            supporting = stringResource(R.string.settings_days_per_week_hint),
+            trailing = {
+                Stepper(
+                    value = settings.daysPerWeek.toString(),
+                    lessLabel = stringResource(R.string.settings_fewer_days),
+                    moreLabel = stringResource(R.string.settings_more_days),
+                    onLess = {
+                        viewModel.update {
+                            it.copy(daysPerWeek = (it.daysPerWeek - 1).coerceAtLeast(MIN_DAYS_PER_WEEK))
+                        }
+                    },
+                    onMore = {
+                        viewModel.update {
+                            it.copy(daysPerWeek = (it.daysPerWeek + 1).coerceAtMost(MAX_DAYS_PER_WEEK))
+                        }
+                    },
+                    canLess = settings.daysPerWeek > MIN_DAYS_PER_WEEK,
+                    canMore = settings.daysPerWeek < MAX_DAYS_PER_WEEK,
+                )
+            },
         )
     }
 }

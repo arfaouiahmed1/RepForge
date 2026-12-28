@@ -246,7 +246,9 @@ class SessionViewModel(
         val workout = data.value?.workout ?: return
         if (!busy) {
             hold {
-                val id = workouts.addLift(workout.id, exercise.toPlanned(id = UUID.randomUUID().toString()))
+                val goal = settings.settings.first().goal
+                val planned = exercise.toPlanned(id = UUID.randomUUID().toString(), goal = goal)
+                val id = workouts.addLift(workout.id, planned)
                 control.awaitWorkout { changed -> changed.lifts.any { it.id == id } }
                 goTo(id)
             }

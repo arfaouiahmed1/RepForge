@@ -27,6 +27,22 @@
     <string name="today_weight_each">%1$s %2$s each</string>
     <string name="today_weight_added">%1$s %2$s added</string>
     <string name="today_weight_and_plan">%1$s, %2$s</string>
+    <string name="today_est_minutes">~%1$d min</string>
+    <string name="today_this_week">This week</string>
+    <string name="today_week_ratio">%1$d/%2$d</string>
+    <string name="today_week_volume">%1$s %2$s lifted</string>
+    <plurals name="today_lift_count">
+        <item quantity="one">%1$d lift</item>
+        <item quantity="other">%1$d lifts</item>
+    </plurals>
+    <plurals name="today_set_count">
+        <item quantity="one">%1$d set</item>
+        <item quantity="other">%1$d sets</item>
+    </plurals>
+    <plurals name="today_week_workouts">
+        <item quantity="one">%1$d of %2$d workout this week</item>
+        <item quantity="other">%1$d of %2$d workouts this week</item>
+    </plurals>
     <plurals name="today_sets_of_reps">
         <item quantity="one">%1$d set of %2$d to %3$d</item>
         <item quantity="other">%1$d sets of %2$d to %3$d</item>

@@ -4,6 +4,14 @@
     <string name="you_open_settings">Settings</string>
     <string name="you_grid_help">Each square is a day, a column is a week. Brighter means you moved more weight than on your other days. A round one is a personal best.</string>
     <string name="you_grid_empty">Your training days fill this in, one square at a time.</string>
+    <string name="you_grid_less">Less</string>
+    <string name="you_grid_more">More</string>
+    <string name="you_grid_best">New best</string>
+    <string name="you_change_goal">Change training goal in settings</string>
+    <plurals name="you_week_progress">
+        <item quantity="one">%1$d of %2$d workout this week</item>
+        <item quantity="other">%1$d of %2$d workouts this week</item>
+    </plurals>
     <string name="you_on_plan">Weeks on plan</string>
     <string name="you_on_plan_help">Weeks in a row with every planned workout done. This week joins once it is complete.</string>
     <string name="you_lifted">Lifted, %1$s</string>

@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.repforge.core.designsystem.motion.carriedOver
 import com.repforge.core.designsystem.theme.RepForgeTheme
@@ -52,18 +53,24 @@ fun ExercisePicture(
 
 /** [ExercisePicture] for the end of a list row. */
 @Composable
-fun ExerciseThumbnail(exerciseId: String, kind: EquipmentKind, modifier: Modifier = Modifier) {
+fun ExerciseThumbnail(
+    exerciseId: String,
+    kind: EquipmentKind,
+    modifier: Modifier = Modifier,
+    width: Dp = 92.dp,
+    height: Dp = 60.dp,
+) {
     val ground = RepForgeTheme.colors.hero
     val figure = figureFor(exerciseId)
     if (figure != null) {
         Box(
             modifier = modifier
-                .size(width = 92.dp, height = 60.dp)
+                .size(width = width, height = height)
                 .background(ground, RoundedCornerShape(16.dp))
                 .padding(horizontal = 4.dp, vertical = 3.dp),
         ) { Figure(figure, ground, Modifier.carriedOver(figureKey(exerciseId)).fillMaxSize()) }
     } else {
-        EquipmentThumbnail(kind, sampleWeight(kind), SamplePlates, SampleGym, modifier)
+        EquipmentThumbnail(kind, sampleWeight(kind), SamplePlates, SampleGym, modifier.size(width, height))
     }
 }
 
