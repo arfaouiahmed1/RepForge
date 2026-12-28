@@ -1,7 +1,9 @@
 package com.repforge.feature.session
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,6 +17,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -30,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.repforge.core.designsystem.component.ActionButton
 import com.repforge.core.designsystem.component.BigNumber
+import com.repforge.core.designsystem.component.CardTile
 import com.repforge.core.designsystem.component.ChoiceRow
 import com.repforge.core.designsystem.component.ForgeTextField
 import com.repforge.core.designsystem.component.ScreenPadding
@@ -38,6 +42,8 @@ import com.repforge.core.designsystem.component.SegmentedColumn
 import com.repforge.core.designsystem.component.SegmentedRow
 import com.repforge.core.designsystem.component.TextAction
 import com.repforge.core.designsystem.theme.RepForgeTheme
+import com.repforge.core.equipment.MuscleMap
+import com.repforge.core.equipment.muscleName
 import com.repforge.core.equipment.unitName
 import com.repforge.core.model.WorkoutCondition
 import com.repforge.core.model.format
@@ -86,6 +92,7 @@ internal fun SummaryContent(state: SessionUiState.Summary, actions: SessionActio
                     }
                 }
                 TextAction(stringResource(R.string.session_add_lift), onClick = { isAddingLift = true })
+                if (state.lifts.isNotEmpty()) MusclesWorked(state)
                 SectionTitle(
                     text = stringResource(R.string.session_how_did_it_go),
                     help = stringResource(R.string.session_condition_help),
@@ -179,6 +186,62 @@ private fun Totals(state: SessionUiState.Summary) {
             ),
             color = colors.onBlock,
             style = MaterialTheme.typography.titleMedium,
+        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 14.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            SummaryStat(
+                value = pluralStringResource(R.plurals.session_minutes, minutes, minutes),
+                label = stringResource(R.string.session_stat_duration),
+                modifier = Modifier.weight(1f),
+            )
+            SummaryStat(
+                value = state.setCount.toString(),
+                label = stringResource(R.string.session_stat_sets),
+                modifier = Modifier.weight(1f),
+            )
+            SummaryStat(
+                value = state.lifts.size.toString(),
+                label = stringResource(R.string.session_stat_lifts),
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
+}
+
+@Composable
+private fun SummaryStat(value: String, label: String, modifier: Modifier = Modifier) {
+    val colors = RepForgeTheme.colors
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(18.dp),
+        color = colors.onBlock,
+        contentColor = colors.second,
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+            Text(text = value, style = MaterialTheme.typography.titleLarge, maxLines = 1)
+            Text(text = label, style = MaterialTheme.typography.labelMedium, maxLines = 1)
+        }
+    }
+}
+
+@Composable
+private fun MusclesWorked(state: SessionUiState.Summary) {
+    val primary = state.lifts.map { it.exercise.muscle }.toSet()
+    val helpers = state.lifts.flatMap { it.exercise.helpers }.toSet() - primary
+    val description = (primary + helpers).map { muscleName(it) }.joinToString()
+    SectionTitle(stringResource(R.string.session_muscles_worked))
+    CardTile {
+        MuscleMap(
+            primary = primary,
+            helpers = helpers,
+            description = description,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 4.dp),
         )
     }
 }

@@ -75,6 +75,10 @@
     <string name="session_new_best_from">From %1$s. Old best %2$s %3$s.</string>
     <string name="session_keep_going">Keep going</string>
     <string name="session_workout_in_minutes">%1$s, %2$s</string>
+    <string name="session_stat_duration">Duration</string>
+    <string name="session_stat_sets">Sets</string>
+    <string name="session_stat_lifts">Lifts</string>
+    <string name="session_muscles_worked">Muscles worked</string>
     <string name="session_how_did_it_go">How did it go?</string>
     <string name="session_condition_normal">As usual</string>
     <string name="session_condition_deload">Deload</string>

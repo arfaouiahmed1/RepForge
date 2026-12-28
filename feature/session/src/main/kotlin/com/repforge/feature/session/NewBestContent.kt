@@ -1,6 +1,12 @@
 package com.repforge.feature.session
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,6 +22,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -31,6 +38,9 @@ import com.repforge.core.designsystem.theme.RepForgeTheme
 import com.repforge.core.equipment.unitName
 import com.repforge.core.model.format
 
+private const val BEST_TURN_MILLIS = 40_000
+private const val FULL_TURN = 360f
+
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun NewBestContent(state: SessionUiState.NewBest, actions: SessionActions) {
@@ -39,6 +49,12 @@ internal fun NewBestContent(state: SessionUiState.NewBest, actions: SessionActio
     val burst = remember { Animatable(0.4f) }
     val spec = MaterialTheme.motionScheme.slowSpatialSpec<Float>()
     LaunchedEffect(Unit) { burst.animateTo(1f, spec) }
+    val turn by rememberInfiniteTransition(label = "best").animateFloat(
+        initialValue = 0f,
+        targetValue = FULL_TURN,
+        animationSpec = infiniteRepeatable(tween(BEST_TURN_MILLIS, easing = LinearEasing), RepeatMode.Restart),
+        label = "turn",
+    )
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -59,6 +75,7 @@ internal fun NewBestContent(state: SessionUiState.NewBest, actions: SessionActio
                     .graphicsLayer {
                         scaleX = burst.value
                         scaleY = burst.value
+                        rotationZ = turn
                     }
                     .background(colors.second, MaterialShapes.Cookie9Sided.toShape()),
             )

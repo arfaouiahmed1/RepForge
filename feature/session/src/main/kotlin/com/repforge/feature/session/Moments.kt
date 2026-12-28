@@ -40,6 +40,7 @@ private const val HOLD_MILLIS = 420L
 private const val SQUASH = 0.4f
 private const val SLAM_BURST = 2.8f
 private const val GO_BURST = 5f
+private const val GO_START_SCALE = 0.6f
 private const val SMALL = 0.2f
 
 /** Something that just happened, shown for a moment over the screen that follows it. */
@@ -124,7 +125,7 @@ private fun SetSlam(moment: Moment.SetDone, onOver: () -> Unit, modifier: Modifi
                     scaleY = scale
                     this.alpha = (1f - burst.value).coerceIn(0f, 1f)
                 }
-                .background(colors.lift, MaterialShapes.SoftBurst.toShape()),
+                .background(colors.restFill, MaterialShapes.SoftBurst.toShape()),
         )
         RepBall(
             reps = moment.reps,
@@ -149,12 +150,18 @@ private fun SetSlam(moment: Moment.SetDone, onOver: () -> Unit, modifier: Modifi
 private fun RestPop(onOver: () -> Unit, modifier: Modifier) {
     val colors = RepForgeTheme.colors
     val spread = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
+    val pop = MaterialTheme.motionScheme.fastSpatialSpec<Float>()
     val fade = MaterialTheme.motionScheme.slowEffectsSpec<Float>()
     val burst = remember { Animatable(0f) }
+    val goScale = remember { Animatable(1f) }
     val alpha = remember { Animatable(1f) }
     LaunchedEffect(Unit) {
         if (coroutineContext[MotionDurationScale]?.scaleFactor != 0f) {
-            burst.animateTo(1f, spread)
+            goScale.snapTo(GO_START_SCALE)
+            coroutineScope {
+                launch { burst.animateTo(1f, spread) }
+                launch { goScale.animateTo(1f, pop) }
+            }
             delay(HOLD_MILLIS)
             alpha.animateTo(0f, fade)
         }
@@ -176,6 +183,10 @@ private fun RestPop(onOver: () -> Unit, modifier: Modifier) {
         )
         Text(
             text = stringResource(R.string.session_go),
+            modifier = Modifier.graphicsLayer {
+                scaleX = goScale.value
+                scaleY = goScale.value
+            },
             color = colors.onRest,
             style = MaterialTheme.typography.displayLarge,
         )

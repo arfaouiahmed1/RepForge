@@ -1,5 +1,6 @@
 package com.repforge.core.equipment
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -54,6 +55,11 @@ fun WeightStack(
     val label = MaterialTheme.typography.labelSmall
     val count = gym.stackMax.grams / gym.stackStep.grams
     val pinned = weight.grams / gym.stackStep.grams
+    val animatedPinned by animateFloatAsState(
+        targetValue = pinned.toFloat(),
+        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+        label = "pin",
+    )
     val current by rememberUpdatedState(pinned)
     val movePin by rememberUpdatedState { plate: Int ->
         val target = plate.coerceIn(1, count)
@@ -86,6 +92,7 @@ fun WeightStack(
             gap = PinGap.toPx(),
             left = size.width * 0.12f,
             width = size.width * 0.54f,
+            animatedPinned = animatedPinned,
         )
         val addOn = Weight(weight.grams % gym.stackStep.grams)
         drawRails(stack, 7.dp.toPx(), 5.dp.toPx(), colors)
@@ -106,6 +113,7 @@ private class StackGeometry(
     val gap: Float,
     val left: Float,
     val width: Float,
+    val animatedPinned: Float = pinned.toFloat(),
 ) {
     val middle = left + width / 2
 }
@@ -113,7 +121,7 @@ private class StackGeometry(
 private fun DrawScope.plateHeight(stack: StackGeometry) = (size.height - stack.top - stack.gap) / stack.count
 
 private fun DrawScope.plateTop(stack: StackGeometry, plate: Int) =
-    stack.top + (plate - 1) * plateHeight(stack) + if (plate > stack.pinned) stack.gap else 0f
+    stack.top + (plate - 1) * plateHeight(stack) + stack.gap * (plate - stack.animatedPinned).coerceIn(0f, 1f)
 
 private fun DrawScope.drawRails(stack: StackGeometry, rail: Float, cable: Float, colors: RepForgeColors) {
     listOf(0.16f, 0.84f).forEach { share ->
@@ -162,7 +170,7 @@ private fun DrawScope.drawPlateLabels(
 
 private fun DrawScope.drawPin(stack: StackGeometry, colors: RepForgeColors) {
     if (stack.pinned !in 1..stack.count) return
-    val y = plateTop(stack, stack.pinned) + plateHeight(stack) / 2 - 1.dp.toPx()
+    val y = stack.top + (stack.animatedPinned - 1f) * plateHeight(stack) + plateHeight(stack) / 2 - 1.dp.toPx()
     val end = stack.left + stack.width + 34.dp.toPx()
     drawLine(colors.second, Offset(stack.middle, y), Offset(end, y), 6.dp.toPx(), StrokeCap.Round)
     drawCircle(colors.second, 13.dp.toPx(), Offset(end, y))
