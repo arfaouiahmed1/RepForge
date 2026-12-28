@@ -9,6 +9,9 @@ All notable changes are listed here. The format follows
 ### Added
 
 - Finishing a set slams its rep ball onto the screen and fills its arc of the ring.
+- The training grid and muscle range bars draw themselves in, and lifts animate when reordered or filtered.
+- Train shows estimated workout time, primary muscles, set badges and rest times; All lifts shows match count and equipment.
+- Food and Food stats show a calorie-split bar across protein, carbs and fat, plus today's breakdown on day one.
 - The workout summary shows duration, sets, lifts and a muscle map of what you trained.
 - The cable stack pin and plates spring into place, the "Go" burst pops in and the new-best shape turns slowly.
 - The rest clock sits on a shape that grows points as the time runs out, beats through the last three

@@ -5,6 +5,9 @@
     <string name="train_history">Past workouts</string>
     <string name="train_any_day">Any day</string>
     <string name="train_day_summary">%1$s, %2$s</string>
+    <string name="train_est_minutes">~%1$d min</string>
+    <string name="train_lift_detail">%1$s · %2$s · %3$s</string>
+    <string name="train_sets_badge">%1$d×</string>
     <string name="train_edit_day">Change %1$s</string>
     <string name="train_no_lifts">No lifts on this day yet.</string>
     <string name="train_move_up">Move %1$s up</string>

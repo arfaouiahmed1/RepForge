@@ -1,5 +1,6 @@
 package com.repforge.feature.food
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -8,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -39,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.repforge.core.designsystem.component.BigNumber
 import com.repforge.core.designsystem.component.CardTile
+import com.repforge.core.designsystem.component.MacroSplitBar
 import com.repforge.core.designsystem.component.RoundIconButton
 import com.repforge.core.designsystem.component.ScreenPadding
 import com.repforge.core.designsystem.component.SectionTitle
@@ -242,8 +245,18 @@ private fun Macros(state: FoodUiState) {
     val colors = RepForgeTheme.colors
     val total = state.total
     val target = state.target
+    val hasMacros = (total.protein ?: 0.0) + (total.carbs ?: 0.0) + (total.fat ?: 0.0) > 0.0
     CardTile {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (hasMacros) {
+                MacroSplitBar(
+                    proteinKcal = (total.protein ?: 0.0).toFloat() * KCAL_PER_GRAM_PROTEIN_CARBS,
+                    carbsKcal = (total.carbs ?: 0.0).toFloat() * KCAL_PER_GRAM_PROTEIN_CARBS,
+                    fatKcal = (total.fat ?: 0.0).toFloat() * KCAL_PER_GRAM_FAT,
+                    contentDescription = macrosText(total),
+                    targetKcal = target?.kcal?.toFloat(),
+                )
+            }
             Macro(stringResource(R.string.food_protein), total.protein, target?.protein, colors.protein, isLeast = true)
             Macro(stringResource(R.string.food_carbs), total.carbs, target?.carbs, colors.carbs, isLeast = false)
             Macro(stringResource(R.string.food_fat), total.fat, target?.fat, colors.fat, isLeast = true)
@@ -257,13 +270,21 @@ private fun Macros(state: FoodUiState) {
     }
 }
 
+private const val KCAL_PER_GRAM_PROTEIN_CARBS = 4f
+private const val KCAL_PER_GRAM_FAT = 9f
+
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun Macro(name: String, eaten: Double?, target: Int?, color: Color, isLeast: Boolean) {
     val isTracked = target != null && target > 0
     val grams = (eaten ?: 0.0).roundToInt()
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Box(
+                Modifier
+                    .size(10.dp)
+                    .background(color, CircleShape),
+            )
             Text(text = name, modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
             Text(
                 text = when {

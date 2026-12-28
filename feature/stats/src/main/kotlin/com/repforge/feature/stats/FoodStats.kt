@@ -7,7 +7,14 @@ import java.time.LocalDate
 import kotlin.math.roundToInt
 
 /** One day of eating. The numbers are null when nothing was logged. */
-data class FoodDay(val date: LocalDate, val kcal: Double?, val protein: Double?, val hasUnknownKcal: Boolean = false)
+data class FoodDay(
+    val date: LocalDate,
+    val kcal: Double?,
+    val protein: Double?,
+    val hasUnknownKcal: Boolean = false,
+    val carbs: Double? = null,
+    val fat: Double? = null,
+)
 
 data class FoodStats(
     /** Oldest first; the last one is today. */
@@ -42,6 +49,8 @@ internal fun foodStats(
             kcal = eaten?.sumOf { it.nutrients.kcal ?: 0.0 },
             protein = eaten?.sumOf { it.nutrients.protein ?: 0.0 },
             hasUnknownKcal = eaten?.any { it.nutrients.kcal == null } == true,
+            carbs = eaten?.mapNotNull { it.nutrients.carbs }?.ifEmpty { null }?.sum(),
+            fat = eaten?.mapNotNull { it.nutrients.fat }?.ifEmpty { null }?.sum(),
         )
     }.toList()
     val finished = days.filter { it.date < today && it.kcal != null }

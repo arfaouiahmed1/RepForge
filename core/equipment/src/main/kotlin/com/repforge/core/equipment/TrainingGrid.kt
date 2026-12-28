@@ -1,9 +1,13 @@
 package com.repforge.core.equipment
 
 import android.graphics.Bitmap
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -37,12 +41,15 @@ private val DaysPerWeek = DayOfWeek.entries.size
 fun TrainingGrid(days: List<TrainingDay>, description: String, modifier: Modifier = Modifier) {
     val colors = RepForgeTheme.colors
     val weeks = (days.size + DaysPerWeek - 1) / DaysPerWeek
+    val drawn = remember { Animatable(0f) }
+    val spec = MaterialTheme.motionScheme.slowEffectsSpec<Float>()
+    LaunchedEffect(Unit) { drawn.animateTo(1f, spec) }
     Canvas(
         modifier
             .describedAs(description)
             .aspectRatio((weeks - GAP) / (DaysPerWeek - GAP)),
     ) {
-        drawTrainingGrid(days, size.width / (weeks - GAP), colors)
+        drawTrainingGrid(days, size.width / (weeks - GAP), colors, drawn.value)
     }
 }
 
@@ -62,16 +69,26 @@ fun trainingGridBitmap(days: List<TrainingDay>, heightPx: Int, colors: RepForgeC
     return image.asAndroidBitmap()
 }
 
-private fun DrawScope.drawTrainingGrid(days: List<TrainingDay>, step: Float, colors: RepForgeColors) {
+private fun DrawScope.drawTrainingGrid(
+    days: List<TrainingDay>,
+    step: Float,
+    colors: RepForgeColors,
+    progress: Float = 1f,
+) {
     val side = step * (1 - GAP)
+    val weeks = (days.size + DaysPerWeek - 1) / DaysPerWeek
     days.forEachIndexed { index, day ->
-        val corner = Offset(index / DaysPerWeek * step, index % DaysPerWeek * step)
+        val col = index / DaysPerWeek
+        val cell = if (progress >= 1f) 1f else ((progress * (weeks + 2) - col) / 3f).coerceIn(0f, 1f)
+        val shown = side * (0.65f + 0.35f * cell)
+        val inset = (side - shown) / 2f
+        val corner = Offset(col * step + inset, index % DaysPerWeek * step + inset)
         val color = when {
             day.isBest -> colors.second
             day.level == 0 -> colors.onHero.copy(alpha = EMPTY_ALPHA)
             else -> lerp(colors.hero, colors.accent, (day.level + 0.5f) / (TOP_TRAINING_LEVEL + 0.5f))
         }
-        val radius = if (day.isBest) side / 2 else side * CORNER
-        drawRoundRect(color, corner, Size(side, side), CornerRadius(radius))
+        val radius = if (day.isBest) shown / 2 else shown * CORNER
+        drawRoundRect(color.copy(alpha = color.alpha * cell), corner, Size(shown, shown), CornerRadius(radius))
     }
 }

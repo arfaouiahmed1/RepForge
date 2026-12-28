@@ -84,6 +84,7 @@ new component only when neither has it.
 | A number to nudge or type | `NumberStepper` |
 | From one number to another | `RangeStepper` |
 | A value against a range | `RangeBar`, or the `band` of a `BarChart` |
+| Calorie split across macros | `MacroSplitBar` |
 | Take back what was just removed | `UndoBar` |
 | A block of colour | `Tile` |
 | Grouped rows | `SegmentedColumn` with `SegmentedRow` |

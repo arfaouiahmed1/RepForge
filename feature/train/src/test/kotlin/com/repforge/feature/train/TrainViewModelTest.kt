@@ -249,4 +249,20 @@ class TrainViewModelTest {
         assertEquals(2, startedCount)
         assertEquals(listOf("pull"), workouts.startedDays.map { it.id })
     }
+
+    @Test
+    fun `estimateDayMinutes sums set work and rest and rounds up to whole minutes`() {
+        val empty = planDay("empty", "Rest", null)
+        val push = planDay(
+            "push",
+            "Push",
+            DayOfWeek.MONDAY,
+            planned(BENCH, sets = 4, restSeconds = 150),
+            planned(CURL, sets = 3, restSeconds = 60),
+        )
+
+        assertEquals(0, estimateDayMinutes(empty))
+        // 4 * (150 + 45) + 3 * (60 + 45) = 780 + 315 = 1095 s -> 19 min.
+        assertEquals(19, estimateDayMinutes(push))
+    }
 }

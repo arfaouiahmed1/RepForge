@@ -7,6 +7,11 @@
     <string name="library_all">All</string>
     <string name="library_no_match">No lift matches. Try a muscle, like chest.</string>
     <string name="library_on_this_day">%1$s, already on this day</string>
+    <string name="library_muscle_and_kind">%1$s · %2$s</string>
+    <plurals name="library_count">
+        <item quantity="one">%1$d lift</item>
+        <item quantity="other">%1$d lifts</item>
+    </plurals>
     <string name="library_new">New lift</string>
     <string name="library_change">Change this lift</string>
     <string name="library_name">Name</string>
