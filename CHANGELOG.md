@@ -9,6 +9,8 @@ All notable changes are listed here. The format follows
 ### Added
 
 - Finishing a set slams its rep ball onto the screen and fills its arc of the ring.
+- All 72 built-in lifts now have editorial movement artwork (adding barbell row, cable row, lunge, hip thrust and dip figures), and squats alternate between standing and bottom poses.
+- Exercise pages show equipment and default rest time as pills under the title.
 - Training goal and weekly workout target can now be set in Gym setup and Settings; new lifts default to matching sets and reps.
 - Today shows workout pills (lifts, sets, duration, muscles) and weekly progress; You shows a grid legend, goal tile and thumbnails on best lifts.
 - The training grid and muscle range bars draw themselves in, and lifts animate when reordered or filtered.
