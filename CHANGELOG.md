@@ -35,6 +35,11 @@ All notable changes are listed here. The format follows
 - The workout notification is rebuilt. On Android 17 it shows weight, reps and set as large values, and
   the rest countdown in the status bar. On Android 16 its bar covers the whole workout, one stretch per lift.
 
+### Fixed
+
+- Workout summary notes and deload/sick selections now stay filled in when you return to the workout,
+  add a set or add a lift, and warm-up-only workouts explain why Save is disabled.
+
 ## [0.6.0] - 2026-12-26
 
 This is a pre-release. Check on a real phone and watch before relying on it, and back up from

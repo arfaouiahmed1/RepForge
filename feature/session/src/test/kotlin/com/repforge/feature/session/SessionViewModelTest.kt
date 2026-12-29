@@ -541,6 +541,71 @@ class SessionViewModelTest {
     }
 
     @Test
+    fun `summary note and condition survive returning to the workout, adding a set, or adding a lift`() = runTest {
+        workouts.active.value = workout(lift(BENCH, plannedSets = 2, sets = listOf(set("a", 60.0, 5))))
+        val viewModel = viewModel()
+
+        viewModel.reviewWorkout()
+        viewModel.setSummaryNote("Left shoulder felt tight")
+        viewModel.setSummaryCondition(WorkoutCondition.Deload)
+
+        viewModel.continueWorkout()
+        assertTrue(viewModel.state.value is SessionUiState.Load)
+        viewModel.reviewWorkout()
+        val afterContinue = viewModel.state.value as SessionUiState.Summary
+        assertEquals("Left shoulder felt tight", afterContinue.note)
+        assertEquals(WorkoutCondition.Deload, afterContinue.condition)
+
+        viewModel.addLift(CURL)
+        assertEquals(CURL, viewModel.loading().exercise)
+        viewModel.reviewWorkout()
+        val afterLift = viewModel.state.value as SessionUiState.Summary
+        assertEquals("Left shoulder felt tight", afterLift.note)
+        assertEquals(WorkoutCondition.Deload, afterLift.condition)
+
+        viewModel.addSet("lift-bench")
+        viewModel.reviewWorkout()
+        val afterSet = viewModel.state.value as SessionUiState.Summary
+        assertEquals("Left shoulder felt tight", afterSet.note)
+        assertEquals(WorkoutCondition.Deload, afterSet.condition)
+
+        viewModel.saveWorkout(afterSet.note.trim(), afterSet.condition)
+        assertEquals("Left shoulder felt tight", workouts.history.value.first().note)
+        assertEquals(WorkoutCondition.Deload, workouts.history.value.first().condition)
+    }
+
+    @Test
+    fun `warm-up-only summary reports why save is disabled until a working set is logged`() = runTest {
+        val warmUp = set("warm", 20.0, 8, type = SetType.WarmUp)
+        workouts.active.value = workout(lift(BENCH, plannedSets = 2, sets = listOf(warmUp)))
+        val viewModel = viewModel()
+
+        viewModel.reviewWorkout()
+        val warmOnly = viewModel.state.value as SessionUiState.Summary
+        assertEquals(0, warmOnly.setCount)
+        assertTrue(warmOnly.hasOnlyWarmUps)
+
+        viewModel.continueWorkout()
+        viewModel.doSet()
+        viewModel.reviewWorkout()
+        val withWorking = viewModel.state.value as SessionUiState.Summary
+        assertEquals(1, withWorking.setCount)
+        assertFalse(withWorking.hasOnlyWarmUps)
+    }
+
+    @Test
+    fun `empty summary with no logged sets does not claim warm-ups only`() = runTest {
+        workouts.active.value = workout(lift(BENCH, plannedSets = 2))
+        val viewModel = viewModel()
+
+        viewModel.reviewWorkout()
+        val empty = viewModel.state.value as SessionUiState.Summary
+        assertEquals(0, empty.setCount)
+        assertTrue(empty.lifts.isEmpty())
+        assertFalse(empty.hasOnlyWarmUps)
+    }
+
+    @Test
     fun `discarding closes the screen`() = runTest {
         workouts.active.value = workout(lift(BENCH))
         val viewModel = viewModel()

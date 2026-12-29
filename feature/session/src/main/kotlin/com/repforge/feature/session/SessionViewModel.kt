@@ -44,6 +44,7 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -62,6 +63,7 @@ class SessionViewModel(
     SessionActions {
     private val data = control.data
     private val changedSet = MutableStateFlow<ChangedSet?>(null)
+    private val summaryDraft = MutableStateFlow<SummaryDraft?>(null)
     private val writes = Mutex()
 
     /** A write is under way that decides what the screen shows next, so input has to wait for it. */
@@ -73,7 +75,7 @@ class SessionViewModel(
         emitAll(data.filterNotNull().dropWhile { it.workout?.id != id })
     }
 
-    val state: StateFlow<SessionUiState> = combine(upToDate, liveSession.session, changedSet, ::render)
+    val state: StateFlow<SessionUiState> = combine(upToDate, liveSession.session, changedSet, summaryDraft, ::render)
         .stateIn(viewModelScope, SharingStarted.Eagerly, SessionUiState.Loading)
 
     init {
@@ -289,6 +291,22 @@ class SessionViewModel(
         if (isIn(SessionPhase.Summary) && currentLift() != null) move { copy(phase = SessionPhase.Load) }
     }
 
+    override fun setSummaryNote(note: String) {
+        val workoutId = data.value?.workout?.id ?: return
+        summaryDraft.update { current ->
+            val base = current?.takeIf { it.workoutId == workoutId } ?: SummaryDraft(workoutId)
+            base.copy(note = note)
+        }
+    }
+
+    override fun setSummaryCondition(condition: WorkoutCondition?) {
+        val workoutId = data.value?.workout?.id ?: return
+        summaryDraft.update { current ->
+            val base = current?.takeIf { it.workoutId == workoutId } ?: SummaryDraft(workoutId)
+            base.copy(condition = condition)
+        }
+    }
+
     override fun saveWorkout(note: String, condition: WorkoutCondition?) = end {
         workouts.finish(it.id, note, condition)
     }
@@ -306,11 +324,17 @@ class SessionViewModel(
         write {
             how(workout)
             data.first { it?.workout?.id != workout.id }
+            summaryDraft.value = null
             liveSession.update { null }
         }
     }
 
-    private fun render(data: SessionData, session: LiveSession?, undo: ChangedSet?): SessionUiState {
+    private fun render(
+        data: SessionData,
+        session: LiveSession?,
+        undo: ChangedSet?,
+        draft: SummaryDraft?,
+    ): SessionUiState {
         val workout = data.workout ?: return SessionUiState.Closed
         if (session?.workoutId != workout.id) return SessionUiState.Loading
         if (workout.lifts.isEmpty()) return SessionUiState.Empty(workout.name, data.exercises)
@@ -320,7 +344,7 @@ class SessionViewModel(
         if (session.phase == SessionPhase.LastSet) workout.newestSet()?.let { return lastSet(data, it) }
         val lift = workout.currentLift(session.liftId)
         if (lift == null || session.phase == SessionPhase.Summary) {
-            return summary(data, workout, canContinue = lift != null, undo)
+            return summary(data, workout, canContinue = lift != null, undo, draft)
         }
         val draft = draft(data, lift, session)
         return when (session.phase) {
@@ -421,8 +445,15 @@ class SessionViewModel(
         unit = data.settings.unit,
     )
 
-    private fun summary(data: SessionData, workout: Workout, canContinue: Boolean, undo: ChangedSet?) =
-        SessionUiState.Summary(
+    private fun summary(
+        data: SessionData,
+        workout: Workout,
+        canContinue: Boolean,
+        undo: ChangedSet?,
+        draft: SummaryDraft?,
+    ): SessionUiState.Summary {
+        val currentDraft = draft?.takeIf { it.workoutId == workout.id }
+        return SessionUiState.Summary(
             workoutName = workout.name,
             duration = Duration.between(workout.startedAt, clock.instant()),
             tonnage = workout.tonnage(),
@@ -431,8 +462,11 @@ class SessionViewModel(
             canContinue = canContinue,
             exercises = data.exercises,
             unit = data.settings.unit,
+            note = currentDraft?.note.orEmpty(),
+            condition = currentDraft?.condition,
             undo = undo,
         )
+    }
 
     private fun draft(data: SessionData, lift: WorkoutLift, session: LiveSession): Draft =
         draftFor(lift, session, data.history, data.gym, data.settings)
@@ -500,6 +534,12 @@ class SessionViewModel(
     private fun move(change: LiveSession.() -> LiveSession) {
         viewModelScope.launch { liveSession.update { it?.change() } }
     }
+
+    private data class SummaryDraft(
+        val workoutId: String,
+        val note: String = "",
+        val condition: WorkoutCondition? = null,
+    )
 
     companion object {
         fun factory(
