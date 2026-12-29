@@ -170,11 +170,13 @@ internal fun figureFor(exerciseId: String): FigureArt? = when (exerciseId) {
         FigureArt(R.drawable.figure_cable_row)
 
     "curl", "bb-curl", "reverse-curl", "hammer-curl", "incline-curl", "concentration-curl",
-    "cable-curl", "preacher-curl", "wrist-curl" ->
+    "cable-curl", "preacher-curl", "wrist-curl",
+    ->
         FigureArt(R.drawable.figure_dumbbell_curl)
 
     "legcurl", "seated-leg-curl", "nordic-curl", "leg-extension", "leg-press",
-    "calf-raise", "hip-abduction", "glute-kickback" ->
+    "calf-raise", "hip-abduction", "glute-kickback",
+    ->
         FigureArt(R.drawable.figure_leg_curl)
 
     else -> null
