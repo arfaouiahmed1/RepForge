@@ -14,6 +14,9 @@ import kotlin.math.roundToInt
 private const val DEFAULT_REST_SECONDS = 120
 private const val DEFAULT_SET_SECONDS = 60L
 
+private val NonWord = Regex("[^a-z0-9]+")
+private val BodyWeightPhrases = listOf("pull up", "chin up", "push up")
+
 /**
  * Groups parsed Strong/Hevy CSV rows into [Workout] records with deterministic IDs so importing the
  * same file twice never duplicates workouts.
@@ -23,7 +26,7 @@ internal fun buildImportedWorkouts(
     existingExercises: List<Exercise>,
     zone: ZoneId = ZoneId.systemDefault(),
 ): List<Workout> {
-    val byName = existingExercises.associateBy { normalizeName(it.name) }
+    val byName = existingExercises.groupBy { normalizeTokens(it.name) }
     return result.sets
         .groupBy { it.date to it.workoutName }
         .entries
@@ -33,7 +36,7 @@ internal fun buildImportedWorkouts(
             val workoutId = stableId("${result.source}:$date:$workoutName")
             val startedAt = date.atTime(9, 0).atZone(zone).toInstant()
             val lifts = rows.groupBy { it.exerciseName }.entries.map { (rawName, setRows) ->
-                val exercise = byName[normalizeName(rawName)] ?: inferredExercise(rawName)
+                val exercise = matchExercise(rawName, byName) ?: inferredExercise(rawName)
                 val sets = setRows.sortedBy { it.setOrder }.mapIndexed { idx, row ->
                     WorkoutSet(
                         id = stableId("$workoutId:$rawName:$idx:${row.reps}:${row.weight.grams}"),
@@ -69,18 +72,52 @@ internal fun buildImportedWorkouts(
         }
 }
 
-private fun normalizeName(name: String): String = name.substringBefore('(').trim().lowercase()
+private fun matchExercise(rawName: String, byName: Map<String, List<Exercise>>): Exercise? {
+    val fullKey = normalizeTokens(rawName)
+    if (fullKey.isEmpty()) return null
+    byName[fullKey]?.firstOrNull()?.let { return it }
+
+    val qualifier = rawName
+        .substringAfter('(', missingDelimiterValue = "")
+        .substringBeforeLast(')')
+        .let(::normalizeTokens)
+    if (qualifier.isEmpty()) return null
+
+    val base = normalizeTokens(rawName.substringBefore('('))
+    if (base.isEmpty()) return null
+
+    val qualifiedKind = equipmentKindOf(qualifier)
+    byName["$qualifier $base"]
+        ?.firstOrNull { qualifiedKind == null || it.kind == qualifiedKind }
+        ?.let { return it }
+
+    if (qualifiedKind == null) return null
+    return byName[base]?.firstOrNull { it.kind == qualifiedKind }
+}
+
+private fun normalizeTokens(name: String): String = name.lowercase().replace(NonWord, " ").trim()
+
+private fun equipmentKindOf(text: String): EquipmentKind? {
+    val tokens = normalizeTokens(text).split(' ').toSet()
+    return when {
+        "dumbbell" in tokens || "dumbbells" in tokens || "db" in tokens -> EquipmentKind.Dumbbell
+        "barbell" in tokens || "bb" in tokens -> EquipmentKind.Barbell
+        "cable" in tokens || "machine" in tokens -> EquipmentKind.Stack
+        "bodyweight" in tokens || ("body" in tokens && "weight" in tokens) -> EquipmentKind.BodyWeight
+        else -> null
+    }
+}
 
 private fun inferredExercise(rawName: String): Exercise {
-    val lower = rawName.lowercase()
-    val kind = when {
-        "dumbbell" in lower -> EquipmentKind.Dumbbell
-        "cable" in lower || "machine" in lower || "pushdown" in lower -> EquipmentKind.Stack
-        "pull-up" in lower || "pull up" in lower || "bodyweight" in lower || "dip" in lower -> EquipmentKind.BodyWeight
+    val normalized = normalizeTokens(rawName)
+    val tokens = normalized.split(' ').toSet()
+    val kind = equipmentKindOf(normalized) ?: when {
+        "pushdown" in tokens || "pulldown" in tokens -> EquipmentKind.Stack
+        BodyWeightPhrases.any { it in normalized } || "dip" in tokens || "dips" in tokens -> EquipmentKind.BodyWeight
         else -> EquipmentKind.Barbell
     }
     return Exercise(
-        id = stableId("csv-exercise:${normalizeName(rawName)}"),
+        id = stableId("csv-exercise:$normalized"),
         name = rawName.trim(),
         kind = kind,
         muscle = Muscle.Back,

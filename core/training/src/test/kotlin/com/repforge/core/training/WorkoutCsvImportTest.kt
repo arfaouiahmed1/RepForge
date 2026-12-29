@@ -54,6 +54,42 @@ class WorkoutCsvImportTest {
     }
 
     @Test
+    fun usesDefaultUnitForBareWeightColumnAndExplicitHeaderOrCellUnits() {
+        val bareStrong = """
+            Date,Workout Name,Duration,Exercise Name,Set Order,Weight,Reps,Distance,Seconds,Notes,Workout Notes,RPE
+            2026-12-20 10:00:00,Push,45m,Bench Press (Barbell),1,225,5,0,0,,,8
+            2026-12-20 10:05:00,Push,45m,Bench Press (Barbell),2,100 kg,5,0,0,,,8
+            2026-12-20 10:10:00,Push,45m,Bench Press (Barbell),3,135 lbs,8,0,0,,,7
+        """.trimIndent()
+
+        val result = checkNotNull(parseWorkoutCsv(bareStrong, defaultUnit = WeightUnit.Pounds))
+
+        assertEquals(3, result.sets.size)
+        assertEquals(0, result.skippedRows.size)
+        assertEquals(WeightUnit.Pounds, result.sets[0].unit)
+        assertEquals(Weight.of(225.0, WeightUnit.Pounds), result.sets[0].weight)
+        assertEquals(WeightUnit.Kilograms, result.sets[1].unit)
+        assertEquals(Weight.kg(100.0), result.sets[1].weight)
+        assertEquals(WeightUnit.Pounds, result.sets[2].unit)
+        assertEquals(Weight.of(135.0, WeightUnit.Pounds), result.sets[2].weight)
+    }
+
+    @Test
+    fun parsesStrongExplicitWeightHeaderAndUtf8Bom() {
+        val header = "Date,Workout Name,Duration,Exercise Name,Set Order,Weight (lbs),Reps,RPE"
+        val csv = "\uFEFF" + """
+            $header
+            2026-12-20 10:00:00,Pull,50m,Deadlift (Barbell),1,315,5,9
+        """.trimIndent()
+
+        val result = checkNotNull(parseWorkoutCsv(csv, defaultUnit = WeightUnit.Kilograms))
+
+        assertEquals(1, result.sets.size)
+        assertEquals(WeightUnit.Pounds, result.sets.single().unit)
+        assertEquals(Weight.of(315.0, WeightUnit.Pounds), result.sets.single().weight)
+    }
+
+    @Test
     fun rejectsUnknownHeaders() {
         assertNull(parseWorkoutCsv("foo,bar\n1,2"))
         assertNull(parseWorkoutCsv(""))
