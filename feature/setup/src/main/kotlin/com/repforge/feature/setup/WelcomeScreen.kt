@@ -1,8 +1,10 @@
 package com.repforge.feature.setup
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -19,6 +21,7 @@ import com.repforge.core.designsystem.component.ActionButton
 import com.repforge.core.designsystem.component.BigNumber
 import com.repforge.core.designsystem.component.ScreenPadding
 import com.repforge.core.designsystem.component.SystemBarIcons
+import com.repforge.core.designsystem.component.TextAction
 import com.repforge.core.designsystem.theme.RepForgeTheme
 import com.repforge.core.equipment.ExercisePicture
 import com.repforge.core.model.EquipmentKind
@@ -27,7 +30,12 @@ import com.repforge.core.model.EquipmentKind
 private const val BENCH_PRESS = "bench"
 
 @Composable
-fun WelcomeScreen(onContinue: () -> Unit, modifier: Modifier = Modifier) {
+fun WelcomeScreen(
+    onContinue: () -> Unit,
+    modifier: Modifier = Modifier,
+    onRestoreOrImport: (() -> Unit)? = null,
+    onQuickStart: (() -> Unit)? = null,
+) {
     val colors = RepForgeTheme.colors
     SystemBarIcons(darkStatus = false)
     Column(
@@ -63,5 +71,29 @@ fun WelcomeScreen(onContinue: () -> Unit, modifier: Modifier = Modifier) {
             containerColor = colors.accent,
             contentColor = colors.onBlock,
         )
+        if (onRestoreOrImport != null || onQuickStart != null) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 8.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (onRestoreOrImport != null) {
+                    TextAction(
+                        text = stringResource(R.string.setup_restore_or_import),
+                        onClick = onRestoreOrImport,
+                        color = colors.accent,
+                    )
+                }
+                if (onQuickStart != null) {
+                    TextAction(
+                        text = stringResource(R.string.setup_quick_start),
+                        onClick = onQuickStart,
+                        color = colors.onHero,
+                    )
+                }
+            }
+        }
     }
 }

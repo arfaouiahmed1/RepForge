@@ -6,15 +6,21 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.repforge.core.data.BodyWeightRepository
+import com.repforge.core.data.ExerciseRepository
 import com.repforge.core.data.GymRepository
+import com.repforge.core.data.PlanRepository
 import com.repforge.core.data.Repositories
 import com.repforge.core.data.SettingsRepository
+import com.repforge.core.data.WorkoutRepository
 import com.repforge.core.designsystem.component.parseAmount
+import com.repforge.core.model.Exercise
 import com.repforge.core.model.Goal
 import com.repforge.core.model.Gym
+import com.repforge.core.model.PlanDay
 import com.repforge.core.model.PlatePair
 import com.repforge.core.model.Weight
 import com.repforge.core.model.WeightUnit
+import com.repforge.core.training.buildStarterPlan
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -22,7 +28,10 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/** An unsaved copy of the gym. [bodyWeight] is what is typed, in [unit]. */
+/** Steps of the first-run setup wizard. Re-opening Your gym from Settings skips straight to equipment. */
+enum class SetupStep { Goal, Gym, Plan }
+
+/** An unsaved copy of the gym and first-run setup. [bodyWeight] is what is typed, in [unit]. */
 data class GymUiState(
     val gym: Gym,
     val unit: WeightUnit,
@@ -30,6 +39,10 @@ data class GymUiState(
     val isSaving: Boolean = false,
     val goal: Goal = Goal.Strength,
     val daysPerWeek: Int = DEFAULT_DAYS_PER_WEEK,
+    val isFirstRun: Boolean = false,
+    val step: SetupStep = SetupStep.Goal,
+    val profile: GymProfile = GymPreset.inferProfile(gym),
+    val starterPlan: List<PlanDay> = emptyList(),
 ) {
     /** Null when the field is empty or is not a believable weight. */
     val parsedBodyWeight: Weight?
@@ -45,12 +58,32 @@ data class GymUiState(
     }
 }
 
+class WelcomeViewModel(private val settings: SettingsRepository) : ViewModel() {
+    /** Marks onboarding complete with the seeded standard gym and starter plan. */
+    fun quickStart(onStarted: () -> Unit) {
+        viewModelScope.launch {
+            settings.update { it.copy(onboarded = true) }
+            onStarted()
+        }
+    }
+
+    companion object {
+        fun factory(repositories: Repositories): ViewModelProvider.Factory = viewModelFactory {
+            initializer { WelcomeViewModel(repositories.settings) }
+        }
+    }
+}
+
 class GymViewModel(
     private val gyms: GymRepository,
     private val settings: SettingsRepository,
     private val bodyWeights: BodyWeightRepository,
+    private val plan: PlanRepository? = null,
+    private val exercises: ExerciseRepository? = null,
+    private val workouts: WorkoutRepository? = null,
 ) : ViewModel() {
     private val mutableState = MutableStateFlow<GymUiState?>(null)
+    private var catalog: List<Exercise> = emptyList()
 
     /** Null while loading. */
     val state: StateFlow<GymUiState?> = mutableState.asStateFlow()
@@ -58,35 +91,64 @@ class GymViewModel(
     init {
         viewModelScope.launch {
             val current = settings.settings.first()
-            mutableState.value = GymUiState(
-                gym = gyms.gym.first(),
+            val loadedGym = gyms.gym.first()
+            catalog = exercises?.exercises?.first().orEmpty()
+            val initial = GymUiState(
+                gym = loadedGym,
                 unit = current.unit,
                 bodyWeight = "",
                 goal = current.goal,
                 daysPerWeek = current.daysPerWeek,
+                isFirstRun = !current.onboarded,
+                step = SetupStep.Goal,
+                profile = GymPreset.inferProfile(loadedGym),
             )
+            mutableState.value = initial.withStarterPlan()
         }
     }
 
-    /** Plates come in kilograms or pounds, so a new unit starts from that unit's usual gym. */
+    /** Plates come in kilograms or pounds, so a new unit starts from that unit's usual gym for the chosen profile. */
     fun setUnit(unit: WeightUnit) = edit {
-        if (unit == it.unit) it else it.copy(gym = GymPreset.of(unit).gym(), unit = unit, bodyWeight = "")
+        if (unit == it.unit) {
+            it
+        } else {
+            it.copy(gym = GymPreset.of(unit).gym(it.profile), unit = unit, bodyWeight = "").withStarterPlan()
+        }
     }
 
-    fun setBar(bar: Weight) = edit { it.copy(gym = it.gym.copy(bar = bar)) }
+    fun setProfile(profile: GymProfile) = edit {
+        val nextGym = GymPreset.of(it.unit).gym(profile)
+        it.copy(gym = nextGym, profile = profile).withStarterPlan()
+    }
+
+    fun setBar(bar: Weight) = edit {
+        val next = it.gym.copy(bar = bar)
+        it.copy(gym = next, profile = GymPreset.inferProfile(next)).withStarterPlan()
+    }
 
     fun setPairs(plate: Weight, pairs: Int) = edit { state ->
         val others = state.gym.plates.filter { it.weight != plate }
         val changed = if (pairs > 0) others + PlatePair(plate, pairs.coerceAtMost(MAX_PAIRS)) else others
-        state.copy(gym = state.gym.copy(plates = changed.sortedByDescending { it.weight }))
+        val bar = if (changed.isNotEmpty() && state.gym.bar <= Weight.Zero) {
+            GymPreset.of(state.unit).barWeights.first()
+        } else {
+            state.gym.bar
+        }
+        val next = state.gym.copy(bar = bar, plates = changed.sortedByDescending { it.weight })
+        state.copy(gym = next, profile = GymPreset.inferProfile(next)).withStarterPlan()
     }
 
     fun setHeaviestDumbbell(weight: Weight) = edit {
-        it.copy(gym = it.gym.copy(dumbbells = GymPreset.of(it.unit).dumbbellsUpTo(weight)))
+        val dumbbells = if (weight <= Weight.Zero) emptyList() else GymPreset.of(it.unit).dumbbellsUpTo(weight)
+        val next = it.gym.copy(dumbbells = dumbbells)
+        it.copy(gym = next, profile = GymPreset.inferProfile(next)).withStarterPlan()
     }
 
     fun setStackMax(weight: Weight) = edit {
-        it.copy(gym = it.gym.copy(stackMax = maxOf(weight, it.gym.stackStep)))
+        val clamped = if (weight <= Weight.Zero) Weight.Zero else weight
+        val addOn = if (clamped <= Weight.Zero) null else it.gym.stackAddOn
+        val next = it.gym.copy(stackMax = clamped, stackAddOn = addOn)
+        it.copy(gym = next, profile = GymPreset.inferProfile(next)).withStarterPlan()
     }
 
     fun setAddOn(present: Boolean) = edit {
@@ -95,9 +157,33 @@ class GymViewModel(
 
     fun setBodyWeight(text: String) = edit { it.copy(bodyWeight = text) }
 
-    fun setGoal(goal: Goal) = edit { it.copy(goal = goal) }
+    fun setGoal(goal: Goal) = edit { it.copy(goal = goal).withStarterPlan() }
 
-    fun setDaysPerWeek(days: Int) = edit { it.copy(daysPerWeek = days.coerceIn(MIN_DAYS_PER_WEEK, MAX_DAYS_PER_WEEK)) }
+    fun setDaysPerWeek(days: Int) = edit {
+        it.copy(daysPerWeek = days.coerceIn(MIN_DAYS_PER_WEEK, MAX_DAYS_PER_WEEK)).withStarterPlan()
+    }
+
+    fun nextStep() = edit { state ->
+        val next = when (state.step) {
+            SetupStep.Goal -> SetupStep.Gym
+            SetupStep.Gym -> SetupStep.Plan
+            SetupStep.Plan -> SetupStep.Plan
+        }
+        state.copy(step = next)
+    }
+
+    /** Moves back one step inside the first-run wizard. Returns false when the screen itself should close. */
+    fun previousStep(): Boolean {
+        val current = mutableState.value ?: return false
+        if (!current.isFirstRun || current.step == SetupStep.Goal) return false
+        val previous = when (current.step) {
+            SetupStep.Goal -> SetupStep.Goal
+            SetupStep.Gym -> SetupStep.Goal
+            SetupStep.Plan -> SetupStep.Gym
+        }
+        edit { it.copy(step = previous) }
+        return true
+    }
 
     fun save(onSaved: () -> Unit) {
         val current = mutableState.value ?: return
@@ -106,6 +192,11 @@ class GymViewModel(
         viewModelScope.launch {
             gyms.save(current.gym)
             current.parsedBodyWeight?.let { bodyWeights.log(it) }
+            if (current.isFirstRun && plan != null && current.starterPlan.isNotEmpty()) {
+                val hasLoggedWorkouts = workouts?.history?.first()?.isNotEmpty() == true ||
+                    workouts?.active?.first() != null
+                if (!hasLoggedWorkouts) applyStarterPlan(plan, current.starterPlan)
+            }
             settings.update {
                 it.copy(
                     unit = current.unit,
@@ -118,6 +209,17 @@ class GymViewModel(
         }
     }
 
+    private suspend fun applyStarterPlan(repository: PlanRepository, days: List<PlanDay>) {
+        repository.days.first().forEach { repository.removeDay(it.id) }
+        days.forEach { day ->
+            val dayId = repository.addDay(day.name, day.weekday)
+            day.exercises.forEach { repository.save(dayId, it) }
+        }
+    }
+
+    private fun GymUiState.withStarterPlan(): GymUiState =
+        if (catalog.isEmpty()) this else copy(starterPlan = buildStarterPlan(goal, daysPerWeek, gym, catalog))
+
     private fun edit(change: (GymUiState) -> GymUiState) = mutableState.update { it?.let(change) }
 
     companion object {
@@ -126,7 +228,16 @@ class GymViewModel(
         internal const val MAX_DAYS_PER_WEEK = 7
 
         fun factory(repositories: Repositories): ViewModelProvider.Factory = viewModelFactory {
-            initializer { GymViewModel(repositories.gym, repositories.settings, repositories.bodyWeight) }
+            initializer {
+                GymViewModel(
+                    gyms = repositories.gym,
+                    settings = repositories.settings,
+                    bodyWeights = repositories.bodyWeight,
+                    plan = repositories.plan,
+                    exercises = repositories.exercises,
+                    workouts = repositories.workouts,
+                )
+            }
         }
     }
 }
