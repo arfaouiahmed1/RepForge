@@ -288,7 +288,9 @@ class SessionViewModel(
     }
 
     override fun continueWorkout() {
-        if (isIn(SessionPhase.Summary) && currentLift() != null) move { copy(phase = SessionPhase.Load) }
+        if (isIn(SessionPhase.Summary) && currentLift() != null) {
+            move { withoutRest().copy(phase = SessionPhase.Load) }
+        }
     }
 
     override fun setSummaryNote(note: String) {
@@ -313,10 +315,15 @@ class SessionViewModel(
 
     override fun discardWorkout() = end { workouts.discard(it.id) }
 
-    /** A rest that is running goes on, with this lift after it. */
-    private suspend fun goTo(liftId: String) = liveSession.update {
-        val phase = if (it?.rest == null) SessionPhase.Load else it.phase
-        it?.withoutDraft()?.copy(phase = phase, liftId = liftId, setType = SetType.Working)
+    /** A rest running on the rest screen goes on, with this lift after it; leaving summary clears stale rest. */
+    private suspend fun goTo(liftId: String) = liveSession.update { session ->
+        val isResting = session?.phase == SessionPhase.Resting && session.rest != null
+        val base = if (isResting) session else session?.withoutRest()
+        base?.withoutDraft()?.copy(
+            phase = if (isResting) SessionPhase.Resting else SessionPhase.Load,
+            liftId = liftId,
+            setType = SetType.Working,
+        )
     }
 
     private fun end(how: suspend (Workout) -> Unit) {

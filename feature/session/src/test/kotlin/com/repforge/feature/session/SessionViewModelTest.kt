@@ -575,6 +575,34 @@ class SessionViewModelTest {
     }
 
     @Test
+    fun `leaving summary via continue, addLift or addSet clears stale rest and enters load`() = runTest {
+        workouts.active.value = workout(lift(BENCH, plannedSets = 4, sets = listOf(set("a", 60.0, 5))))
+        val viewModel = viewModel()
+        assertTrue(viewModel.state.value is SessionUiState.Resting)
+
+        viewModel.reviewWorkout()
+        assertTrue(viewModel.state.value is SessionUiState.Summary)
+
+        viewModel.continueWorkout()
+        assertEquals(BENCH, viewModel.loading().exercise)
+        assertNull(liveSession.session.value?.rest)
+
+        viewModel.doSet()
+        assertTrue(viewModel.state.value is SessionUiState.Resting)
+        viewModel.reviewWorkout()
+        viewModel.addLift(CURL)
+        assertEquals(CURL, viewModel.loading().exercise)
+        assertNull(liveSession.session.value?.rest)
+
+        viewModel.doSet()
+        assertTrue(viewModel.state.value is SessionUiState.Resting)
+        viewModel.reviewWorkout()
+        viewModel.addSet("lift-bench")
+        assertEquals(BENCH, viewModel.loading().exercise)
+        assertNull(liveSession.session.value?.rest)
+    }
+
+    @Test
     fun `warm-up-only summary reports why save is disabled until a working set is logged`() = runTest {
         val warmUp = set("warm", 20.0, 8, type = SetType.WarmUp)
         workouts.active.value = workout(lift(BENCH, plannedSets = 2, sets = listOf(warmUp)))
