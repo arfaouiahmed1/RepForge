@@ -29,6 +29,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.keepScreenOn
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.core.content.ContextCompat
 import com.repforge.core.designsystem.component.SystemBarIcons
 import com.repforge.core.equipment.UndoSetChange
@@ -100,9 +105,27 @@ fun SessionScreen(state: SessionUiState, actions: SessionActions, onLeave: () ->
 private fun Moments(state: SessionUiState) {
     var previous by remember { mutableStateOf<SessionUiState?>(null) }
     var moment by remember { mutableStateOf<Moment?>(null) }
+    var spoken by remember { mutableStateOf<Moment?>(null) }
     LaunchedEffect(state) {
-        previous?.let { old -> momentBetween(old, state, Instant.now())?.let { moment = it } }
+        previous?.let { old ->
+            momentBetween(old, state, Instant.now())?.let {
+                moment = it
+                spoken = it
+            }
+        }
         previous = state
+    }
+    spoken?.let { announced ->
+        val text = when (announced) {
+            is Moment.SetDone -> stringResource(R.string.session_set_logged, announced.done, announced.sets)
+            Moment.RestOver -> stringResource(R.string.session_rest_over_spoken)
+        }
+        Box(
+            Modifier.semantics {
+                liveRegion = LiveRegionMode.Polite
+                contentDescription = text
+            },
+        )
     }
     moment?.let { shown ->
         key(shown) { MomentOverlay(shown, onOver = { moment = null }) }
