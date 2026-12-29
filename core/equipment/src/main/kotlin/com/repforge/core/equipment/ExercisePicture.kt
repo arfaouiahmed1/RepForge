@@ -35,6 +35,7 @@ import com.repforge.core.model.Weight
 import kotlinx.coroutines.delay
 
 private const val POSE_HOLD_MILLIS = 1_400L
+private const val POSE_CYCLES = 3
 
 /** The drawn artwork for an exercise, with an optional [startPose] to alternate with [pose]. */
 internal data class FigureArt(@DrawableRes val pose: Int, @DrawableRes val startPose: Int? = null)
@@ -58,7 +59,7 @@ fun ExercisePicture(
             var showsEnd by remember(art) { mutableStateOf(true) }
             LaunchedEffect(art) {
                 if (coroutineContext[MotionDurationScale]?.scaleFactor == 0f) return@LaunchedEffect
-                while (true) {
+                repeat(POSE_CYCLES * 2) {
                     delay(POSE_HOLD_MILLIS)
                     showsEnd = !showsEnd
                 }
@@ -130,25 +131,25 @@ private fun Figure(@DrawableRes figure: Int, ground: Color, modifier: Modifier =
 }
 
 internal fun figureFor(exerciseId: String): FigureArt? = when (exerciseId) {
-    "squat", "front-squat", "goblet-squat" ->
+    "squat" ->
         FigureArt(R.drawable.figure_back_squat, startPose = R.drawable.figure_back_squat_start)
 
     "bb-lunge", "db-lunge", "split-squat", "step-up" ->
         FigureArt(R.drawable.figure_lunge)
 
-    "dead", "rdl", "sumo-dead", "db-rdl", "good-morning", "pull-through", "bb-shrug", "db-shrug", "back-extension" ->
+    "dead", "rdl", "sumo-dead", "db-rdl", "good-morning" ->
         FigureArt(R.drawable.figure_deadlift)
 
     "hip-thrust", "glute-bridge" ->
         FigureArt(R.drawable.figure_hip_thrust)
 
-    "bench", "close-bench", "db-bench", "chest-press", "db-fly", "cable-fly", "pec-deck", "db-pullover" ->
+    "bench", "close-bench", "db-bench", "chest-press" ->
         FigureArt(R.drawable.figure_bench_press)
 
     "incline", "incline-bench" ->
         FigureArt(R.drawable.figure_incline_press)
 
-    "dip", "push-up" ->
+    "dip" ->
         FigureArt(R.drawable.figure_dip)
 
     "ohp", "push-press", "db-press", "arnold-press", "machine-press" ->
@@ -174,9 +175,7 @@ internal fun figureFor(exerciseId: String): FigureArt? = when (exerciseId) {
     ->
         FigureArt(R.drawable.figure_dumbbell_curl)
 
-    "legcurl", "seated-leg-curl", "nordic-curl", "leg-extension", "leg-press",
-    "calf-raise", "hip-abduction", "glute-kickback",
-    ->
+    "legcurl", "seated-leg-curl", "nordic-curl" ->
         FigureArt(R.drawable.figure_leg_curl)
 
     else -> null
