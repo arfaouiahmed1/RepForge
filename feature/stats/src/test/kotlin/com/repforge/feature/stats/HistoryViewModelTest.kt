@@ -99,6 +99,26 @@ class HistoryViewModelTest {
     }
 
     @Test
+    fun `removing the last set hides the empty workout, undo restores it, and forgetting deletes it`() = runTest {
+        val onlySet = workoutSet("a", 60.0, 8)
+        workouts.history.value = listOf(workout("w1", "Push", TODAY_TIME, workoutLift(BENCH, onlySet)))
+        val viewModel = open()
+
+        viewModel.removeSet("lift-bench", onlySet)
+        assertTrue(viewModel.current().byDay.isEmpty())
+        val undo = checkNotNull(viewModel.current().undo)
+
+        viewModel.undoSetChange()
+        assertEquals(listOf(onlySet), viewModel.current().byDay.getValue(TODAY).single().lifts.single().sets)
+        assertNull(viewModel.current().undo)
+
+        viewModel.removeSet("lift-bench", onlySet)
+        assertTrue(viewModel.current().byDay.isEmpty())
+        viewModel.forgetSetChange(undo)
+        assertTrue(workouts.history.value.isEmpty())
+    }
+
+    @Test
     fun `places a workout on its local calendar day`() = runTest {
         val lateNightUtc = workout("w1", "Push", Instant.parse("2026-03-11T02:30:00Z"))
         workouts.history.value = listOf(lateNightUtc)
