@@ -90,6 +90,8 @@
     <string name="session_discard_title">Discard this workout?</string>
     <string name="session_discard_confirm">Discard</string>
     <string name="session_keep_workout">Keep it</string>
+    <string name="session_save_failed">Couldn\'t save that change. Check your phone\'s free space and try again.</string>
+    <string name="session_dismiss">Dismiss</string>
     <plurals name="session_reps">
         <item quantity="one">%1$d rep</item>
         <item quantity="other">%1$d reps</item>

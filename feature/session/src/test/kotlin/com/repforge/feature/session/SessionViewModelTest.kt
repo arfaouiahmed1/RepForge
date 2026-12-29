@@ -11,6 +11,7 @@ import com.repforge.core.model.WorkoutCondition
 import com.repforge.core.sound.GymSound
 import com.repforge.core.training.SuggestionReason
 import com.repforge.core.training.setsDone
+import java.io.IOException
 import java.time.Duration
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -548,5 +549,42 @@ class SessionViewModelTest {
         viewModel.discardWorkout()
 
         assertEquals(SessionUiState.Closed, viewModel.state.value)
+    }
+
+    @Test
+    fun `a failed set save surfaces an error without crashing and allows retry`() = runTest {
+        workouts.active.value = workout(lift(BENCH))
+        val viewModel = viewModel()
+
+        viewModel.startSet()
+        workouts.writeError = IOException("disk full")
+        viewModel.completeSet()
+
+        assertTrue(viewModel.state.value is SessionUiState.Lifting)
+        assertTrue(viewModel.state.value.saveError)
+        assertEquals(0, workouts.savedSets)
+
+        viewModel.dismissSaveError()
+        assertFalse(viewModel.state.value.saveError)
+
+        workouts.writeError = null
+        viewModel.completeSet()
+
+        assertTrue(viewModel.state.value is SessionUiState.Resting)
+        assertEquals(1, workouts.savedSets)
+    }
+
+    @Test
+    fun `a failed live-session write surfaces a dismissible error`() = runTest {
+        workouts.active.value = workout(lift(BENCH))
+        val viewModel = viewModel()
+
+        liveSession.writeError = IOException("disk full")
+        viewModel.setReps(8)
+
+        assertTrue(viewModel.state.value.saveError)
+
+        viewModel.dismissSaveError()
+        assertFalse(viewModel.state.value.saveError)
     }
 }

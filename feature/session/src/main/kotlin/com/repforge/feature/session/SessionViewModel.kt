@@ -1,5 +1,6 @@
 package com.repforge.feature.session
 
+import android.database.SQLException
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -31,9 +32,11 @@ import com.repforge.core.training.nextLoadable
 import com.repforge.core.training.previousLoadable
 import com.repforge.core.training.setsDone
 import com.repforge.core.training.tonnage
+import java.io.IOException
 import java.time.Clock
 import java.time.Duration
 import java.util.UUID
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -62,6 +65,7 @@ class SessionViewModel(
     SessionActions {
     private val data = control.data
     private val changedSet = MutableStateFlow<ChangedSet?>(null)
+    private val saveError = MutableStateFlow(false)
     private val writes = Mutex()
 
     /** A write is under way that decides what the screen shows next, so input has to wait for it. */
@@ -73,7 +77,7 @@ class SessionViewModel(
         emitAll(data.filterNotNull().dropWhile { it.workout?.id != id })
     }
 
-    val state: StateFlow<SessionUiState> = combine(upToDate, liveSession.session, changedSet, ::render)
+    val state: StateFlow<SessionUiState> = combine(upToDate, liveSession.session, changedSet, saveError, ::render)
         .stateIn(viewModelScope, SharingStarted.Eagerly, SessionUiState.Loading)
 
     init {
@@ -175,7 +179,7 @@ class SessionViewModel(
     }
 
     override fun adjustRest(seconds: Int) {
-        if (isIn(SessionPhase.Resting)) viewModelScope.launch { control.adjustRest(seconds) }
+        if (isIn(SessionPhase.Resting)) viewModelScope.launch { guardWrite { control.adjustRest(seconds) } }
     }
 
     override fun endRest(byClock: Boolean) {
@@ -273,8 +277,10 @@ class SessionViewModel(
 
     override fun undoSetChange() {
         val change = changedSet.value ?: return
-        changedSet.value = null
-        write { workouts.saveSet(change.liftId, change.before) }
+        write {
+            workouts.saveSet(change.liftId, change.before)
+            changedSet.compareAndSet(change, null)
+        }
     }
 
     override fun forgetSetChange(change: ChangedSet) {
@@ -295,6 +301,10 @@ class SessionViewModel(
 
     override fun discardWorkout() = end { workouts.discard(it.id) }
 
+    override fun dismissSaveError() {
+        saveError.value = false
+    }
+
     /** A rest that is running goes on, with this lift after it. */
     private suspend fun goTo(liftId: String) = liveSession.update {
         val phase = if (it?.rest == null) SessionPhase.Load else it.phase
@@ -310,21 +320,26 @@ class SessionViewModel(
         }
     }
 
-    private fun render(data: SessionData, session: LiveSession?, undo: ChangedSet?): SessionUiState {
+    private fun render(
+        data: SessionData,
+        session: LiveSession?,
+        undo: ChangedSet?,
+        hasSaveError: Boolean,
+    ): SessionUiState {
         val workout = data.workout ?: return SessionUiState.Closed
         if (session?.workoutId != workout.id) return SessionUiState.Loading
-        if (workout.lifts.isEmpty()) return SessionUiState.Empty(workout.name, data.exercises)
+        if (workout.lifts.isEmpty()) return SessionUiState.Empty(workout.name, data.exercises, hasSaveError)
         if (session.phase == SessionPhase.NewBest) {
-            newBest(workout, data.history)?.let { return celebration(data, it) }
+            newBest(workout, data.history)?.let { return celebration(data, it, hasSaveError) }
         }
-        if (session.phase == SessionPhase.LastSet) workout.newestSet()?.let { return lastSet(data, it) }
+        if (session.phase == SessionPhase.LastSet) workout.newestSet()?.let { return lastSet(data, it, hasSaveError) }
         val lift = workout.currentLift(session.liftId)
         if (lift == null || session.phase == SessionPhase.Summary) {
-            return summary(data, workout, canContinue = lift != null, undo)
+            return summary(data, workout, canContinue = lift != null, undo, hasSaveError)
         }
         val draft = draft(data, lift, session)
         return when (session.phase) {
-            SessionPhase.Load -> load(data, workout, lift, session.setType, draft, undo)
+            SessionPhase.Load -> load(data, workout, lift, session.setType, draft, undo, hasSaveError)
 
             SessionPhase.Lifting -> SessionUiState.Lifting(
                 exerciseName = lift.exercise.name,
@@ -337,9 +352,10 @@ class SessionViewModel(
                 setsPlanned = lift.plannedSets,
                 unit = data.settings.unit,
                 keepScreenOn = data.settings.keepScreenOn,
+                saveError = hasSaveError,
             )
 
-            else -> resting(data, workout, lift, draft, session.rest, undo)
+            else -> resting(data, workout, lift, draft, session.rest, undo, hasSaveError)
         }
     }
 
@@ -350,6 +366,7 @@ class SessionViewModel(
         type: SetType,
         draft: Draft,
         undo: ChangedSet?,
+        hasSaveError: Boolean,
     ): SessionUiState.Load {
         val kind = lift.exercise.kind
         val stepped = kind == EquipmentKind.Dumbbell || kind == EquipmentKind.BodyWeight
@@ -373,6 +390,7 @@ class SessionViewModel(
             soundOn = data.settings.metalSounds,
             keepScreenOn = data.settings.keepScreenOn,
             undo = undo,
+            saveError = hasSaveError,
         )
     }
 
@@ -383,6 +401,7 @@ class SessionViewModel(
         draft: Draft,
         rest: Rest?,
         undo: ChangedSet?,
+        hasSaveError: Boolean,
     ): SessionUiState.Resting {
         val done = workout.newestSet()
         val name = lift.exercise.name.takeIf { done?.first?.id != lift.id }
@@ -399,40 +418,53 @@ class SessionViewModel(
             undo = undo,
             dropTo = done?.let { (lift, set) -> dropFrom(set, lift, data.gym) },
             vibrates = data.settings.vibration,
+            saveError = hasSaveError,
         )
     }
 
-    private fun lastSet(data: SessionData, newest: Pair<WorkoutLift, WorkoutSet>): SessionUiState.LastSet {
+    private fun lastSet(
+        data: SessionData,
+        newest: Pair<WorkoutLift, WorkoutSet>,
+        hasSaveError: Boolean,
+    ): SessionUiState.LastSet {
         val (lift, set) = newest
         return SessionUiState.LastSet(
             exerciseName = lift.exercise.name,
             set = PastSet(set.weight, set.reps),
             repsLeft = set.repsLeft,
             unit = data.settings.unit,
+            saveError = hasSaveError,
         )
     }
 
-    private fun celebration(data: SessionData, best: Best) = SessionUiState.NewBest(
+    private fun celebration(data: SessionData, best: Best, hasSaveError: Boolean) = SessionUiState.NewBest(
         exerciseName = best.lift.exercise.name,
         estimatedMax = best.max,
         previousMax = best.previous,
         weight = best.set.weight,
         reps = best.set.reps,
         unit = data.settings.unit,
+        saveError = hasSaveError,
     )
 
-    private fun summary(data: SessionData, workout: Workout, canContinue: Boolean, undo: ChangedSet?) =
-        SessionUiState.Summary(
-            workoutName = workout.name,
-            duration = Duration.between(workout.startedAt, clock.instant()),
-            tonnage = workout.tonnage(),
-            setCount = workout.lifts.sumOf { it.setsDone },
-            lifts = workout.lifts.filter { it.sets.isNotEmpty() },
-            canContinue = canContinue,
-            exercises = data.exercises,
-            unit = data.settings.unit,
-            undo = undo,
-        )
+    private fun summary(
+        data: SessionData,
+        workout: Workout,
+        canContinue: Boolean,
+        undo: ChangedSet?,
+        hasSaveError: Boolean,
+    ) = SessionUiState.Summary(
+        workoutName = workout.name,
+        duration = Duration.between(workout.startedAt, clock.instant()),
+        tonnage = workout.tonnage(),
+        setCount = workout.lifts.sumOf { it.setsDone },
+        lifts = workout.lifts.filter { it.sets.isNotEmpty() },
+        canContinue = canContinue,
+        exercises = data.exercises,
+        unit = data.settings.unit,
+        undo = undo,
+        saveError = hasSaveError,
+    )
 
     private fun draft(data: SessionData, lift: WorkoutLift, session: LiveSession): Draft =
         draftFor(lift, session, data.history, data.gym, data.settings)
@@ -482,7 +514,7 @@ class SessionViewModel(
 
     /** Repository writes run one at a time, in the order they were asked for. */
     private fun write(block: suspend () -> Unit) {
-        viewModelScope.launch { writes.withLock { block() } }
+        viewModelScope.launch { writes.withLock { guardWrite(block) } }
     }
 
     private fun hold(block: suspend () -> Unit) {
@@ -498,7 +530,21 @@ class SessionViewModel(
 
     /** For input. The main dispatcher runs it at once as far as memory goes, so the next tap sees the change. */
     private fun move(change: LiveSession.() -> LiveSession) {
-        viewModelScope.launch { liveSession.update { it?.change() } }
+        viewModelScope.launch { guardWrite { liveSession.update { it?.change() } } }
+    }
+
+    private suspend fun guardWrite(block: suspend () -> Unit) {
+        try {
+            block()
+        } catch (error: CancellationException) {
+            throw error
+        } catch (_: IOException) {
+            saveError.value = true
+        } catch (_: SQLException) {
+            saveError.value = true
+        } catch (_: IllegalStateException) {
+            saveError.value = true
+        }
     }
 
     companion object {

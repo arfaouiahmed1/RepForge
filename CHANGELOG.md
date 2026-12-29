@@ -35,6 +35,11 @@ All notable changes are listed here. The format follows
 - The workout notification is rebuilt. On Android 17 it shows weight, reps and set as large values, and
   the rest countdown in the status bar. On Android 16 its bar covers the whole workout, one stretch per lift.
 
+### Fixed
+
+- Storage write failures during an active workout now show a dismissible message instead of crashing the
+  session, leaving the set on screen so you can retry.
+
 ## [0.6.0] - 2026-12-26
 
 This is a pre-release. Check on a real phone and watch before relying on it, and back up from

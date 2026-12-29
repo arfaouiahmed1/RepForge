@@ -16,6 +16,9 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -29,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.keepScreenOn
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.core.content.ContextCompat
 import com.repforge.core.designsystem.component.SystemBarIcons
 import com.repforge.core.equipment.UndoSetChange
@@ -92,7 +96,27 @@ fun SessionScreen(state: SessionUiState, actions: SessionActions, onLeave: () ->
                 .align(Alignment.TopCenter)
                 .statusBarsPadding(),
         )
+        SaveErrorBar(
+            isVisible = state.saveError,
+            onDismiss = actions::dismissSaveError,
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .statusBarsPadding(),
+        )
     }
+}
+
+@Composable
+private fun SaveErrorBar(isVisible: Boolean, onDismiss: () -> Unit, modifier: Modifier = Modifier) {
+    val snackbar = remember { SnackbarHostState() }
+    val message = stringResource(R.string.session_save_failed)
+    val actionLabel = stringResource(R.string.session_dismiss)
+    LaunchedEffect(isVisible) {
+        if (!isVisible) return@LaunchedEffect
+        snackbar.showSnackbar(message, actionLabel = actionLabel, duration = SnackbarDuration.Long)
+        onDismiss()
+    }
+    SnackbarHost(hostState = snackbar, modifier = modifier)
 }
 
 /** Watches for the changes worth a moment, and plays it over the screen. */

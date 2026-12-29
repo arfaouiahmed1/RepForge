@@ -24,6 +24,7 @@ import com.repforge.core.sound.GymFeedback
 import com.repforge.core.sound.GymSound
 import com.repforge.core.sound.SetCard
 import com.repforge.core.sound.SetNotice
+import java.io.IOException
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneId
@@ -79,6 +80,7 @@ internal class FakeWorkouts : WorkoutRepository {
 
     /** While set, saveSet waits for it, like a slow disk. */
     var gate: CompletableDeferred<Unit>? = null
+    var writeError: IOException? = null
     var savedSets = 0
 
     override suspend fun start(day: PlanDay): Workout = checkNotNull(active.value)
@@ -86,18 +88,24 @@ internal class FakeWorkouts : WorkoutRepository {
     override suspend fun startUnplanned(name: String): Workout = workout().copy(name = name).also { active.value = it }
 
     override suspend fun addLift(workoutId: String, lift: PlannedExercise): String {
+        writeError?.let { throw it }
         active.update { it?.copy(lifts = it.lifts + lift(lift.exercise, plannedSets = lift.sets)) }
         return "lift-${lift.exercise.id}"
     }
 
-    override suspend fun addPlannedSet(liftId: String) =
+    override suspend fun addPlannedSet(liftId: String) {
+        writeError?.let { throw it }
         updateLift(liftId) { it.copy(plannedSets = it.plannedSets + 1) }
+    }
 
-    override suspend fun setGoal(liftId: String, reps: IntRange, repsLeft: IntRange) =
+    override suspend fun setGoal(liftId: String, reps: IntRange, repsLeft: IntRange) {
+        writeError?.let { throw it }
         updateLift(liftId) { it.copy(reps = reps, targetRepsLeft = repsLeft) }
+    }
 
     override suspend fun saveSet(liftId: String, set: WorkoutSet) {
         gate?.await()
+        writeError?.let { throw it }
         savedSets++
         updateLift(liftId) { lift ->
             val replaced = lift.sets.any { it.id == set.id }
@@ -106,25 +114,34 @@ internal class FakeWorkouts : WorkoutRepository {
     }
 
     override suspend fun removeSet(setId: String) {
+        writeError?.let { throw it }
         active.update { workout ->
             workout?.copy(lifts = workout.lifts.map { lift -> lift.copy(sets = lift.sets.filter { it.id != setId }) })
         }
     }
 
-    override suspend fun setLiftNote(liftId: String, note: String) = updateLift(liftId) { it.copy(note = note) }
+    override suspend fun setLiftNote(liftId: String, note: String) {
+        writeError?.let { throw it }
+        updateLift(liftId) { it.copy(note = note) }
+    }
 
-    override suspend fun swapExercise(liftId: String, exercise: Exercise) = updateLift(liftId) {
-        check(it.sets.isEmpty())
-        it.copy(exercise = exercise)
+    override suspend fun swapExercise(liftId: String, exercise: Exercise) {
+        writeError?.let { throw it }
+        updateLift(liftId) {
+            check(it.sets.isEmpty())
+            it.copy(exercise = exercise)
+        }
     }
 
     override suspend fun finish(workoutId: String, note: String, condition: WorkoutCondition?) {
+        writeError?.let { throw it }
         val finished = checkNotNull(active.value).copy(note = note, condition = condition, endedAt = START)
         history.value = listOf(finished) + history.value
         active.value = null
     }
 
     override suspend fun discard(workoutId: String) {
+        writeError?.let { throw it }
         active.value = null
     }
 
@@ -142,12 +159,14 @@ internal class FakeWorkouts : WorkoutRepository {
 /** What is in memory is lost with the process; what is in [stored] is not. */
 internal class FakeLiveSession(private var stored: LiveSession? = null) : LiveSessionRepository {
     override val session = MutableStateFlow<LiveSession?>(null)
+    var writeError: IOException? = null
 
     override suspend fun load() {
         session.value = stored
     }
 
     override suspend fun update(change: (LiveSession?) -> LiveSession?) {
+        writeError?.let { throw it }
         session.update(change)
         stored = session.value
     }
