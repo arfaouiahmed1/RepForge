@@ -1,10 +1,8 @@
 package com.repforge.feature.setup
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -72,12 +70,11 @@ fun WelcomeScreen(
             contentColor = colors.onBlock,
         )
         if (onRestoreOrImport != null || onQuickStart != null) {
-            Row(
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 8.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
+                    .padding(top = 6.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 if (onRestoreOrImport != null) {
                     TextAction(

@@ -21,6 +21,7 @@ import com.repforge.core.model.Workout
 import com.repforge.core.model.WorkoutCondition
 import com.repforge.core.model.WorkoutSet
 import java.time.DayOfWeek
+import java.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -134,6 +135,27 @@ class GymViewModelTest {
 
         assertEquals(listOf(existingDay), plan.days.value)
         assertTrue(gyms.gym.value.dumbbells.isEmpty())
+    }
+
+    @Test
+    fun `first-run save does not overwrite existing plan if logged workouts already exist`() = runTest {
+        val existingDay = PlanDay("existing", "Imported Plan", DayOfWeek.WEDNESDAY, emptyList())
+        val gyms = FakeGymRepository(GymPreset.Kilograms.gym())
+        val settings = FakeSettingsRepository(Settings(onboarded = false))
+        val bodyWeights = FakeBodyWeightRepository()
+        val plan = FakePlanRepository(listOf(existingDay))
+        val exercises = FakeExerciseRepository(catalog)
+        val workouts = FakeWorkoutRepository()
+        workouts.history.value = listOf(
+            Workout("w1", "Push", null, Instant.EPOCH, Instant.EPOCH, null, "", emptyList()),
+        )
+
+        val model = GymViewModel(gyms, settings, bodyWeights, plan, exercises, workouts)
+        model.setDaysPerWeek(5)
+        model.save {}
+
+        assertEquals(listOf(existingDay), plan.days.value)
+        assertTrue(settings.settings.value.onboarded)
     }
 
     @Test

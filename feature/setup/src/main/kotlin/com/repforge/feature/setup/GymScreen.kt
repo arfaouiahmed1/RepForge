@@ -30,6 +30,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.repforge.core.designsystem.component.ActionButton
 import com.repforge.core.designsystem.component.ChoiceRow
@@ -43,6 +45,7 @@ import com.repforge.core.designsystem.component.Sheet
 import com.repforge.core.designsystem.component.Stepper
 import com.repforge.core.designsystem.component.SwitchRow
 import com.repforge.core.designsystem.component.TextAction
+import com.repforge.core.designsystem.component.describedAs
 import com.repforge.core.designsystem.icon.RepForgeIcons
 import com.repforge.core.equipment.trainingGoalName
 import com.repforge.core.equipment.trainingGoalSummary
@@ -103,7 +106,10 @@ private fun GuidedOnboarding(
             progress = { (state.step.ordinal + 1f) / SetupStep.entries.size },
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 4.dp, vertical = 8.dp),
+                .padding(horizontal = 4.dp, vertical = 8.dp)
+                .describedAs(
+                    stringResource(R.string.setup_step_progress, state.step.ordinal + 1, SetupStep.entries.size),
+                ),
             color = MaterialTheme.colorScheme.primary,
             trackColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         )
@@ -239,24 +245,26 @@ private fun PlanStep(state: GymUiState) {
         ),
         modifier = Modifier.padding(horizontal = 4.dp),
     )
-    SectionTitle(stringResource(R.string.setup_plan_days_title))
-    SegmentedColumn {
-        state.starterPlan.forEachIndexed { index, day ->
-            val dayPrefix = day.weekday?.getDisplayName(TextStyle.SHORT, locale)
-            val liftsText = day.exercises.joinToString { it.exercise.name }
-            val title = if (dayPrefix != null) "$dayPrefix · ${day.name}" else day.name
-            SegmentedRow(
-                index = index,
-                count = state.starterPlan.size,
-                title = title,
-                supporting = liftsText,
-                trailing = {
-                    Text(
-                        text = pluralStringResource(R.plurals.setup_lifts, day.exercises.size, day.exercises.size),
-                        style = MaterialTheme.typography.titleSmall,
-                    )
-                },
-            )
+    if (state.starterPlan.isNotEmpty()) {
+        SectionTitle(stringResource(R.string.setup_plan_days_title))
+        SegmentedColumn {
+            state.starterPlan.forEachIndexed { index, day ->
+                val dayPrefix = day.weekday?.getDisplayName(TextStyle.SHORT, locale)
+                val liftsText = day.exercises.joinToString { it.exercise.name }
+                val title = if (dayPrefix != null) "$dayPrefix · ${day.name}" else day.name
+                SegmentedRow(
+                    index = index,
+                    count = state.starterPlan.size,
+                    title = title,
+                    supporting = liftsText,
+                    trailing = {
+                        Text(
+                            text = pluralStringResource(R.plurals.setup_lifts, day.exercises.size, day.exercises.size),
+                            style = MaterialTheme.typography.titleSmall,
+                        )
+                    },
+                )
+            }
         }
     }
 }
@@ -281,15 +289,16 @@ private fun Profiles(state: GymUiState, viewModel: GymViewModel) {
     SectionTitle(stringResource(R.string.setup_profile))
     SegmentedColumn {
         GymProfile.entries.forEachIndexed { index, profile ->
-            val selected = profile == state.profile
+            val isSelected = profile == state.profile
             SegmentedRow(
                 index = index,
                 count = GymProfile.entries.size,
                 title = stringResource(profileTitle(profile)),
+                modifier = Modifier.semantics { selected = isSelected },
                 supporting = stringResource(profileHint(profile)),
                 onClick = { viewModel.setProfile(profile) },
                 trailing = {
-                    if (selected) Icon(RepForgeIcons.Check, contentDescription = null)
+                    if (isSelected) Icon(RepForgeIcons.Check, contentDescription = null)
                 },
             )
         }
@@ -392,11 +401,12 @@ private fun DumbbellsAndCables(state: GymUiState, viewModel: GymViewModel) {
     val preset = GymPreset.of(state.unit)
     val heaviest = gym.dumbbells.maxOrNull() ?: Weight.Zero
     val hasStack = gym.stackMax > Weight.Zero
+    val rows = if (hasStack) 3 else 2
     SectionTitle(stringResource(R.string.setup_dumbbells_and_cables))
     SegmentedColumn {
         SegmentedRow(
             index = 0,
-            count = 3,
+            count = rows,
             title = stringResource(R.string.setup_heaviest_dumbbell),
             supporting = stringResource(R.string.setup_in_steps, preset.dumbbellSpacing.text(state.unit)),
             trailing = {
@@ -416,7 +426,7 @@ private fun DumbbellsAndCables(state: GymUiState, viewModel: GymViewModel) {
         )
         SegmentedRow(
             index = 1,
-            count = 3,
+            count = rows,
             title = stringResource(R.string.setup_cable_stack),
             supporting = stringResource(R.string.setup_in_steps, gym.stackStep.text(state.unit)),
             trailing = {
@@ -430,14 +440,16 @@ private fun DumbbellsAndCables(state: GymUiState, viewModel: GymViewModel) {
                 )
             },
         )
-        SwitchRow(
-            index = 2,
-            count = 3,
-            title = stringResource(R.string.setup_add_on, preset.addOn.text(state.unit)),
-            checked = gym.stackAddOn != null,
-            onCheckedChange = viewModel::setAddOn,
-            supporting = stringResource(R.string.setup_add_on_hint),
-        )
+        if (hasStack) {
+            SwitchRow(
+                index = 2,
+                count = rows,
+                title = stringResource(R.string.setup_add_on, preset.addOn.text(state.unit)),
+                checked = gym.stackAddOn != null,
+                onCheckedChange = viewModel::setAddOn,
+                supporting = stringResource(R.string.setup_add_on_hint),
+            )
+        }
     }
 }
 

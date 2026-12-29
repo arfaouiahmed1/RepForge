@@ -146,8 +146,13 @@ class GymViewModel(
 
     fun setStackMax(weight: Weight) = edit {
         val clamped = if (weight <= Weight.Zero) Weight.Zero else weight
+        val step = if (clamped > Weight.Zero && it.gym.stackStep <= Weight.Zero) {
+            GymPreset.of(it.unit).stackSpacing
+        } else {
+            it.gym.stackStep
+        }
         val addOn = if (clamped <= Weight.Zero) null else it.gym.stackAddOn
-        val next = it.gym.copy(stackMax = clamped, stackAddOn = addOn)
+        val next = it.gym.copy(stackStep = step, stackMax = clamped, stackAddOn = addOn)
         it.copy(gym = next, profile = GymPreset.inferProfile(next)).withStarterPlan()
     }
 

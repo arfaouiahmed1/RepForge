@@ -186,7 +186,15 @@ private fun EntryProviderScope<NavKey>.setupEntries(app: RepForgeApplication, ba
             state = state,
             viewModel = viewModel,
             appVersion = app.version,
-            onBack = { backStack.pop() },
+            onBack = {
+                val hasRestoredData = state?.settings?.onboarded == true || (state?.finishedWorkouts ?: 0) > 0
+                if (Today !in backStack && hasRestoredData) {
+                    if (state?.settings?.onboarded == false) viewModel.update { it.copy(onboarded = true) }
+                    backStack.replaceWith(Today)
+                } else {
+                    backStack.pop()
+                }
+            },
             onOpenGym = { backStack.open(YourGym) },
             onOpenLook = { backStack.open(AppLook) },
             onDeleted = { backStack.replaceWith(Welcome) },
