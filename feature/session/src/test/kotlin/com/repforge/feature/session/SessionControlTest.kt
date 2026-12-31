@@ -5,6 +5,7 @@ import com.repforge.core.model.Rest
 import com.repforge.core.model.SessionPhase
 import com.repforge.core.model.Weight
 import com.repforge.core.sound.NoticeAction
+import java.io.IOException
 import java.time.Duration
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
@@ -50,6 +51,20 @@ class SessionControlTest {
         assertEquals(SessionPhase.Resting, liveSession.session.value?.phase)
         assertEquals(clock.now.plusSeconds(90), setNotice.rest?.first)
         assertEquals(1, setNotice.rest?.second?.setsDone)
+    }
+
+    @Test
+    fun `done keeps the set up when it could not be saved`() = runTest {
+        val liveSession = FakeLiveSession(loading)
+        val control = control(liveSession)
+        workouts.writeError = IOException("disk full")
+
+        control.onNoticeAction(NoticeAction.SetDone)
+        assertEquals(loading.phase, liveSession.session.value?.phase)
+
+        workouts.writeError = null
+        control.onNoticeAction(NoticeAction.SetDone)
+        assertEquals(1, loggedSets.size)
     }
 
     @Test

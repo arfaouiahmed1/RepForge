@@ -18,10 +18,17 @@ sealed interface SessionUiState {
     /** The last change to a logged set, while it can be taken back. */
     val undo: ChangedSet? get() = null
 
+    /** True when the last storage write failed, until dismissed. */
+    val saveError: Boolean get() = false
+
     data object Loading : SessionUiState
 
     /** A workout without a plan, before its first lift. */
-    data class Empty(val workoutName: String, val exercises: List<Exercise>) : SessionUiState
+    data class Empty(
+        val workoutName: String,
+        val exercises: List<Exercise>,
+        override val saveError: Boolean = false,
+    ) : SessionUiState
 
     /** Setting up the next set. */
     data class Load(
@@ -45,6 +52,7 @@ sealed interface SessionUiState {
         val soundOn: Boolean,
         val keepScreenOn: Boolean,
         override val undo: ChangedSet?,
+        override val saveError: Boolean = false,
     ) : SessionUiState {
         val exercise: Exercise get() = lift.exercise
     }
@@ -61,6 +69,7 @@ sealed interface SessionUiState {
         val unit: WeightUnit,
         val keepScreenOn: Boolean,
         val isOneDumbbell: Boolean = false,
+        override val saveError: Boolean = false,
     ) : SessionUiState
 
     data class Resting(
@@ -80,11 +89,17 @@ sealed interface SessionUiState {
         val dropTo: Weight? = null,
         val vibrates: Boolean = false,
         override val undo: ChangedSet?,
+        override val saveError: Boolean = false,
     ) : SessionUiState
 
     /** The plan is done. No rest follows its last set, so this asks what a rest would have asked. */
-    data class LastSet(val exerciseName: String, val set: PastSet, val repsLeft: Int?, val unit: WeightUnit) :
-        SessionUiState
+    data class LastSet(
+        val exerciseName: String,
+        val set: PastSet,
+        val repsLeft: Int?,
+        val unit: WeightUnit,
+        override val saveError: Boolean = false,
+    ) : SessionUiState
 
     data class NewBest(
         val exerciseName: String,
@@ -93,6 +108,7 @@ sealed interface SessionUiState {
         val weight: Weight,
         val reps: Int,
         val unit: WeightUnit,
+        override val saveError: Boolean = false,
     ) : SessionUiState
 
     data class Summary(
@@ -106,8 +122,14 @@ sealed interface SessionUiState {
         val canContinue: Boolean,
         val exercises: List<Exercise>,
         val unit: WeightUnit,
+        val note: String = "",
+        val condition: WorkoutCondition? = null,
         override val undo: ChangedSet?,
-    ) : SessionUiState
+        override val saveError: Boolean = false,
+    ) : SessionUiState {
+        /** Warm-up sets alone do not save a workout; show why Save is disabled. */
+        val hasOnlyWarmUps: Boolean get() = setCount == 0 && lifts.isNotEmpty()
+    }
 
     /** Saved, discarded, or there was nothing in progress. The screen can be left. */
     data object Closed : SessionUiState
@@ -185,7 +207,13 @@ interface SessionActions {
     /** Leaves the summary for the sets that are left. */
     fun continueWorkout()
 
+    fun setSummaryNote(note: String)
+
+    fun setSummaryCondition(condition: WorkoutCondition?)
+
     fun saveWorkout(note: String, condition: WorkoutCondition?)
 
     fun discardWorkout()
+
+    fun dismissSaveError()
 }

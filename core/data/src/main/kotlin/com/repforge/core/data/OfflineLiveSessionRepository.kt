@@ -39,7 +39,7 @@ internal class OfflineLiveSessionRepository(database: UserDatabase) : LiveSessio
         withContext(NonCancellable) {
             disk.withLock {
                 val latest = current.value
-                if (latest == null) dao.clear() else dao.upsert(latest.toRow())
+                saveToDisk { if (latest == null) dao.clear() else dao.upsert(latest.toRow()) }
             }
         }
     }

@@ -4,9 +4,11 @@ import com.repforge.core.data.GymRepository
 import com.repforge.core.data.LiveSessionRepository
 import com.repforge.core.data.SettingsRepository
 import com.repforge.core.data.WorkoutRepository
+import com.repforge.core.model.LiveSession
 import com.repforge.core.sound.GymFeedback
 import com.repforge.core.sound.GymSound
 import com.repforge.core.sound.SetNotice
+import java.io.IOException
 import java.time.Clock
 import java.time.Duration
 import kotlinx.coroutines.NonCancellable
@@ -67,15 +69,25 @@ class RestBell(
         val next = setCard(workout, session, workouts.history.first(), gym.gym.first(), settings)
             ?.takeIf { settings.restNotification }
         if (isOnScreen()) {
-            liveSession.update { it?.withoutRest() }
+            liveSession.tryUpdate { it?.withoutRest() }
             if (lateBy < LATE_MILLIS) {
                 feedback.play(GymSound.RestOver, audible = settings.metalSounds, vibrate = settings.vibration)
             }
             if (!session.isNoticeDismissed) next?.let(setNotice::showSet)
         } else if (byAlarm || lateBy < LATE_MILLIS) {
             // The rest stays, so that the session keeps the notification until the lifter is back.
-            liveSession.update { it?.copy(rest = it.rest?.copy(hasRung = true)) }
+            liveSession.tryUpdate { it?.copy(rest = it.rest?.copy(hasRung = true)) }
             next?.let(setNotice::showOver)
         }
     }
+}
+
+/**
+ * For changes nobody asked for by hand. Memory has them even when the disk refuses, and the next change
+ * stores the whole session again, so a workout goes on.
+ */
+internal suspend fun LiveSessionRepository.tryUpdate(change: (LiveSession?) -> LiveSession?) = try {
+    update(change)
+} catch (_: IOException) {
+    Unit
 }

@@ -85,11 +85,14 @@
     <string name="session_condition_illness">Sick</string>
     <string name="session_condition_help">Mark a planned light week or a workout while ill. It is saved with the workout.</string>
     <string name="session_workout_note">Note</string>
+    <string name="session_warm_ups_only">Warm-up sets alone don\'t save a workout. Log at least one working set to save.</string>
     <string name="session_save_workout">Save workout</string>
     <string name="session_discard_workout">Discard workout</string>
     <string name="session_discard_title">Discard this workout?</string>
     <string name="session_discard_confirm">Discard</string>
     <string name="session_keep_workout">Keep it</string>
+    <string name="session_save_failed">Couldn\'t save that change. Check your phone\'s free space and try again.</string>
+    <string name="session_dismiss">Dismiss</string>
     <plurals name="session_reps">
         <item quantity="one">%1$d rep</item>
         <item quantity="other">%1$d reps</item>

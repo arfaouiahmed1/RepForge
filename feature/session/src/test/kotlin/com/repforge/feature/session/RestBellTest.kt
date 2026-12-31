@@ -4,6 +4,7 @@ import com.repforge.core.model.LiveSession
 import com.repforge.core.model.Rest
 import com.repforge.core.model.SessionPhase
 import com.repforge.core.sound.GymSound
+import java.io.IOException
 import java.time.Duration
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.update
@@ -83,6 +84,18 @@ class RestBellTest {
         assertTrue(rings.isEmpty())
         assertEquals(SessionPhase.Resting, liveSession.session.value?.phase)
         assertEquals(true, liveSession.session.value?.rest?.hasRung)
+    }
+
+    @Test
+    fun `it still rings when the disk is full`() = runTest {
+        val liveSession = FakeLiveSession(resting)
+        start(bell(liveSession))
+        liveSession.writeError = IOException("disk full")
+
+        pass(REST_SECONDS)
+
+        assertEquals(1, rings.size)
+        assertNull(liveSession.session.value?.rest)
     }
 
     @Test
