@@ -21,12 +21,14 @@ import com.repforge.core.model.PlatePair
 import com.repforge.core.model.Weight
 import com.repforge.core.model.WeightUnit
 import com.repforge.core.training.buildStarterPlan
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** Steps of the first-run setup wizard. Re-opening Your gym from Settings skips straight to equipment. */
 enum class SetupStep { Goal, Gym, Plan }
@@ -43,6 +45,8 @@ data class GymUiState(
     val step: SetupStep = SetupStep.Goal,
     val profile: GymProfile = GymPreset.inferProfile(gym),
     val starterPlan: List<PlanDay> = emptyList(),
+    /** Workouts are already logged, for example after an import, so the current plan stays. */
+    val keepsPlan: Boolean = false,
 ) {
     /** Null when the field is empty or is not a believable weight. */
     val parsedBodyWeight: Weight?
@@ -78,9 +82,9 @@ class GymViewModel(
     private val gyms: GymRepository,
     private val settings: SettingsRepository,
     private val bodyWeights: BodyWeightRepository,
-    private val plan: PlanRepository? = null,
-    private val exercises: ExerciseRepository? = null,
-    private val workouts: WorkoutRepository? = null,
+    private val plan: PlanRepository,
+    private val exercises: ExerciseRepository,
+    private val workouts: WorkoutRepository,
 ) : ViewModel() {
     private val mutableState = MutableStateFlow<GymUiState?>(null)
     private var catalog: List<Exercise> = emptyList()
@@ -92,7 +96,7 @@ class GymViewModel(
         viewModelScope.launch {
             val current = settings.settings.first()
             val loadedGym = gyms.gym.first()
-            catalog = exercises?.exercises?.first().orEmpty()
+            catalog = exercises.exercises.first()
             val initial = GymUiState(
                 gym = loadedGym,
                 unit = current.unit,
@@ -102,6 +106,7 @@ class GymViewModel(
                 isFirstRun = !current.onboarded,
                 step = SetupStep.Goal,
                 profile = GymPreset.inferProfile(loadedGym),
+                keepsPlan = workouts.active.first() != null || workouts.history.first().isNotEmpty(),
             )
             mutableState.value = initial.withStarterPlan()
         }
@@ -116,9 +121,13 @@ class GymViewModel(
         }
     }
 
+    /** Starts from the usual equipment of [profile]; the one already chosen keeps its fine-tuning. */
     fun setProfile(profile: GymProfile) = edit {
-        val nextGym = GymPreset.of(it.unit).gym(profile)
-        it.copy(gym = nextGym, profile = profile).withStarterPlan()
+        if (profile == it.profile) {
+            it
+        } else {
+            it.copy(gym = GymPreset.of(it.unit).gym(profile), profile = profile).withStarterPlan()
+        }
     }
 
     fun setBar(bar: Weight) = edit {
@@ -168,13 +177,14 @@ class GymViewModel(
         it.copy(daysPerWeek = days.coerceIn(MIN_DAYS_PER_WEEK, MAX_DAYS_PER_WEEK)).withStarterPlan()
     }
 
-    fun nextStep() = edit { state ->
-        val next = when (state.step) {
+    /** Does nothing when [from] is no longer on screen, so a double tap does not skip a step. */
+    fun nextStep(from: SetupStep) = edit { state ->
+        val next = when (from) {
             SetupStep.Goal -> SetupStep.Gym
             SetupStep.Gym -> SetupStep.Plan
             SetupStep.Plan -> SetupStep.Plan
         }
-        state.copy(step = next)
+        if (state.step == from) state.copy(step = next) else state
     }
 
     /** Moves back one step inside the first-run wizard. Returns false when the screen itself should close. */
@@ -195,35 +205,35 @@ class GymViewModel(
         if (current.isSaving || current.isBodyWeightWrong) return
         edit { it.copy(isSaving = true) }
         viewModelScope.launch {
-            gyms.save(current.gym)
-            current.parsedBodyWeight?.let { bodyWeights.log(it) }
-            if (current.isFirstRun && plan != null && current.starterPlan.isNotEmpty()) {
-                val hasLoggedWorkouts = workouts?.history?.first()?.isNotEmpty() == true ||
-                    workouts?.active?.first() != null
-                if (!hasLoggedWorkouts) applyStarterPlan(plan, current.starterPlan)
-            }
-            settings.update {
-                it.copy(
-                    unit = current.unit,
-                    onboarded = true,
-                    goal = current.goal,
-                    daysPerWeek = current.daysPerWeek,
-                )
+            // Leaving the screen now must not keep half a plan.
+            withContext(NonCancellable) {
+                gyms.save(current.gym)
+                current.parsedBodyWeight?.let { bodyWeights.log(it) }
+                if (current.isFirstRun && !current.keepsPlan) applyStarterPlan(current.starterPlan)
+                settings.update {
+                    it.copy(
+                        unit = current.unit,
+                        onboarded = true,
+                        goal = current.goal,
+                        daysPerWeek = current.daysPerWeek,
+                    )
+                }
             }
             onSaved()
         }
     }
 
-    private suspend fun applyStarterPlan(repository: PlanRepository, days: List<PlanDay>) {
-        repository.days.first().forEach { repository.removeDay(it.id) }
+    private suspend fun applyStarterPlan(days: List<PlanDay>) {
+        if (days.isEmpty()) return
+        plan.days.first().forEach { plan.removeDay(it.id) }
         days.forEach { day ->
-            val dayId = repository.addDay(day.name, day.weekday)
-            day.exercises.forEach { repository.save(dayId, it) }
+            val dayId = plan.addDay(day.name, day.weekday)
+            day.exercises.forEach { plan.save(dayId, it) }
         }
     }
 
     private fun GymUiState.withStarterPlan(): GymUiState =
-        if (catalog.isEmpty()) this else copy(starterPlan = buildStarterPlan(goal, daysPerWeek, gym, catalog))
+        if (keepsPlan) this else copy(starterPlan = buildStarterPlan(goal, daysPerWeek, gym, catalog))
 
     private fun edit(change: (GymUiState) -> GymUiState) = mutableState.update { it?.let(change) }
 

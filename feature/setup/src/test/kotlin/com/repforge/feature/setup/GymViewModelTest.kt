@@ -85,12 +85,13 @@ class GymViewModelTest {
         model.setUnit(WeightUnit.Pounds)
         model.setGoal(Goal.Muscle)
         model.setDaysPerWeek(4)
-        model.nextStep()
+        model.nextStep(from = SetupStep.Goal)
+        model.nextStep(from = SetupStep.Goal)
         assertEquals(SetupStep.Gym, checkNotNull(model.state.value).step)
 
         model.setProfile(GymProfile.DumbbellsOnly)
         model.setBodyWeight("180")
-        model.nextStep()
+        model.nextStep(from = SetupStep.Gym)
         assertEquals(SetupStep.Plan, checkNotNull(model.state.value).step)
 
         assertTrue(model.previousStep())
@@ -98,7 +99,7 @@ class GymViewModelTest {
         assertEquals("180", checkNotNull(model.state.value).bodyWeight)
         assertEquals(GymProfile.DumbbellsOnly, checkNotNull(model.state.value).profile)
 
-        model.nextStep()
+        model.nextStep(from = SetupStep.Gym)
         var saved = false
         model.save { saved = true }
 
@@ -152,10 +153,29 @@ class GymViewModelTest {
 
         val model = GymViewModel(gyms, settings, bodyWeights, plan, exercises, workouts)
         model.setDaysPerWeek(5)
+        assertTrue(checkNotNull(model.state.value).keepsPlan)
+        assertTrue(checkNotNull(model.state.value).starterPlan.isEmpty())
         model.save {}
 
         assertEquals(listOf(existingDay), plan.days.value)
         assertTrue(settings.settings.value.onboarded)
+    }
+
+    @Test
+    fun `choosing the same equipment setup again keeps its fine-tuning`() = runTest {
+        val model = GymViewModel(
+            FakeGymRepository(GymPreset.Kilograms.gym()),
+            FakeSettingsRepository(Settings(onboarded = false)),
+            FakeBodyWeightRepository(),
+            FakePlanRepository(emptyList()),
+            FakeExerciseRepository(catalog),
+            FakeWorkoutRepository(),
+        )
+        model.setHeaviestDumbbell(Weight.kg(20.0))
+
+        model.setProfile(GymProfile.Commercial)
+
+        assertEquals(Weight.kg(20.0), checkNotNull(model.state.value).gym.dumbbells.max())
     }
 
     @Test

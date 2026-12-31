@@ -8,6 +8,8 @@ All notable changes are listed here. The format follows
 
 ### Added
 
+- First setup is now three steps: goal and days, your equipment, then a plan built from it that you can look
+  at before you start. You can also start with the standard gym, or restore a backup or import first.
 - Finishing a set slams its rep ball onto the screen and fills its arc of the ring.
 - Training goal and weekly workout target can now be set in Gym setup and Settings; new lifts default to matching sets and reps.
 - Today shows workout pills (lifts, sets, duration, muscles) and weekly progress; You shows a grid legend, goal tile and thumbnails on best lifts.

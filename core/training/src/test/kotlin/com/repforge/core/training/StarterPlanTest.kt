@@ -97,6 +97,36 @@ class StarterPlanTest {
     }
 
     @Test
+    fun `lifts that need a station are only planned for a gym that has one`() {
+        val station = setOf("pullup", "dip")
+        fun ids(gym: Gym) = (1..7).flatMap { days ->
+            buildStarterPlan(Goal.Strength, days, gym, catalogue).flatMap { it.exercises }.map { it.exercise.id }
+        }
+
+        assertTrue("pullup" in ids(commercialGym))
+        assertEquals(emptySet<String>(), ids(homeBarbellGym).intersect(station))
+        assertEquals(emptySet<String>(), ids(dumbbellsOnlyGym).intersect(station))
+    }
+
+    @Test
+    fun `a movement without a matching lift is left out, not replaced by another`() {
+        val push = buildStarterPlan(Goal.Strength, daysPerWeek = 3, gym = homeBarbellGym, exercises = catalogue).first()
+
+        assertEquals(listOf("bench", "ohp", "incline-bench", "skull-crusher"), push.exercises.map { it.exercise.id })
+    }
+
+    @Test
+    fun `without any equipment no day is empty`() {
+        val nothing = dumbbellsOnlyGym.copy(dumbbells = emptyList())
+
+        for (days in 1..7) {
+            val plan = buildStarterPlan(Goal.Fitness, days, nothing, catalogue)
+            assertTrue(plan.isNotEmpty())
+            assertTrue(plan.all { it.exercises.isNotEmpty() })
+        }
+    }
+
+    @Test
     fun `builds distinct balanced schedules for 2, 3, 4 and 5 days per week`() {
         for (days in listOf(2, 3, 4, 5)) {
             val plan = buildStarterPlan(Goal.Fitness, daysPerWeek = days, gym = commercialGym, exercises = catalogue)

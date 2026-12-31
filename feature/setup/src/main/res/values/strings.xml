@@ -10,7 +10,8 @@
     <string name="setup_step_goal_title">Goal and schedule</string>
     <string name="setup_step_plan_title">Your plan</string>
     <string name="setup_goal_step_text">Pick your units, training goal and how many days a week you train.</string>
-    <string name="setup_plan_step_text">Built for %1$d days a week focused on %2$s, using only the gear you own.</string>
+    <string name="setup_plan_kept">You already have logged workouts, so your current plan stays as it is. You can change it in Train.</string>
+    <string name="setup_finish">Finish setup</string>
     <string name="setup_plan_days_title">Weekly schedule</string>
     <string name="setup_next_gym">Next: Your gym</string>
     <string name="setup_next_plan">Next: Your plan</string>
@@ -60,6 +61,10 @@
     <string name="setup_more_days">One day more</string>
     <string name="setup_save_gym">Save my gym</string>
     <string name="setup_weight_with_unit">%1$s %2$s</string>
+    <plurals name="setup_plan_step_text">
+        <item quantity="one">Built for %1$d day a week focused on %2$s, using only the gear you own.</item>
+        <item quantity="other">Built for %1$d days a week focused on %2$s, using only the gear you own.</item>
+    </plurals>
     <plurals name="setup_pairs">
         <item quantity="one">%1$d pair</item>
         <item quantity="other">%1$d pairs</item>

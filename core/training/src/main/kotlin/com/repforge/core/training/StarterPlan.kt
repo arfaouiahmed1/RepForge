@@ -10,6 +10,12 @@ import com.repforge.core.model.toPlanned
 import java.time.DayOfWeek
 import java.util.UUID
 
+/** Body-weight lifts that need a pull-up bar, dip bars or a foot anchor. A gym with cables has those. */
+private val NEEDS_A_STATION = setOf("pullup", "chin-up", "dip", "nordic-curl", "back-extension")
+
+/** Hangs under a bar in a rack. */
+private const val INVERTED_ROW = "inverted-row"
+
 /** Equipment kinds the lifter can actually load in [gym]. Body-weight movements are always available. */
 fun availableEquipment(gym: Gym): Set<EquipmentKind> = buildSet {
     add(EquipmentKind.BodyWeight)
@@ -20,7 +26,7 @@ fun availableEquipment(gym: Gym): Set<EquipmentKind> = buildSet {
 
 /**
  * Builds a balanced, deterministic starter plan matched to [goal], [daysPerWeek] and the equipment
- * actually owned in [gym]. Only exercises from [exercises] whose equipment is loadable are chosen.
+ * actually owned in [gym]. A movement that equipment has no lift for is left out.
  */
 fun buildStarterPlan(
     goal: Goal,
@@ -28,16 +34,17 @@ fun buildStarterPlan(
     gym: Gym,
     exercises: List<Exercise>,
 ): List<PlanDay> {
-    if (exercises.isEmpty()) return emptyList()
     val allowed = availableEquipment(gym)
-    val loadable = exercises.filter { it.kind in allowed }.ifEmpty { exercises }
-    val byId = loadable.associateBy { it.id }
+    val byId = exercises
+        .filter { it.kind in allowed }
+        .filter { EquipmentKind.Stack in allowed || it.id !in NEEDS_A_STATION }
+        .filter { EquipmentKind.Barbell in allowed || it.id != INVERTED_ROW }
+        .associateBy { it.id }
     val templates = dayTemplates(daysPerWeek.coerceIn(1, DayOfWeek.entries.size))
     return templates.mapIndexed { dayIndex, template ->
         val used = mutableSetOf<String>()
         val lifts = template.slots.mapNotNull { slot ->
             val picked = slot.candidates.firstNotNullOfOrNull { id -> byId[id]?.takeIf { it.id !in used } }
-                ?: loadable.firstOrNull { it.id !in used }
             picked?.also { used += it.id }
         }.mapIndexed { liftIndex, exercise ->
             exercise.toPlanned(
@@ -51,7 +58,7 @@ fun buildStarterPlan(
             weekday = template.weekday,
             exercises = lifts,
         )
-    }
+    }.filter { it.exercises.isNotEmpty() }
 }
 
 private enum class MovementSlot(val candidates: List<String>) {
@@ -62,7 +69,7 @@ private enum class MovementSlot(val candidates: List<String>) {
     HorizontalPull(listOf("bb-row", "cable-row", "db-row", "chest-row", "inverted-row")),
     Squat(listOf("squat", "goblet-squat", "leg-press", "db-lunge", "split-squat")),
     Hinge(listOf("dead", "rdl", "db-rdl", "hip-thrust", "glute-bridge", "back-extension")),
-    Hamstring(listOf("legcurl", "seated-leg-curl", "db-rdl", "glute-bridge", "nordic-curl")),
+    Hamstring(listOf("legcurl", "seated-leg-curl", "db-rdl", "rdl", "glute-bridge", "nordic-curl")),
     SingleLeg(listOf("db-lunge", "split-squat", "bb-lunge", "leg-extension", "step-up")),
     SideDelts(listOf("raise", "db-raise", "front-raise", "face-pull")),
     Triceps(listOf("push", "db-extension", "skull-crusher", "dip", "close-bench")),

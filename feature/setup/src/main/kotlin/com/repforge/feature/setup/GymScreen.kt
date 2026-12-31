@@ -135,12 +135,12 @@ private fun GuidedOnboarding(
         when (state.step) {
             SetupStep.Goal -> ActionButton(
                 text = stringResource(R.string.setup_next_gym),
-                onClick = viewModel::nextStep,
+                onClick = { viewModel.nextStep(from = SetupStep.Goal) },
             )
 
             SetupStep.Gym -> ActionButton(
                 text = stringResource(R.string.setup_next_plan),
-                onClick = viewModel::nextStep,
+                onClick = { viewModel.nextStep(from = SetupStep.Gym) },
                 enabled = !state.isBodyWeightWrong,
             )
 
@@ -155,7 +155,7 @@ private fun GuidedOnboarding(
                     )
                 }
                 ActionButton(
-                    text = stringResource(R.string.setup_start_plan),
+                    text = stringResource(if (state.keepsPlan) R.string.setup_finish else R.string.setup_start_plan),
                     onClick = { viewModel.save(onSaved) },
                     enabled = !state.isSaving && !state.isBodyWeightWrong,
                 )
@@ -195,7 +195,6 @@ private fun EquipmentEditor(
         ) {
             Text(text = stringResource(R.string.setup_gym_text), modifier = Modifier.padding(horizontal = 4.dp))
             Units(state, viewModel)
-            Profiles(state, viewModel)
             Bars(state, viewModel)
             Plates(state, viewModel)
             DumbbellsAndCables(state, viewModel)
@@ -238,11 +237,16 @@ private fun GymStep(state: GymUiState, viewModel: GymViewModel, onFineTune: () -
 private fun PlanStep(state: GymUiState) {
     val locale = LocalLocale.current.platformLocale
     Text(
-        text = stringResource(
-            R.string.setup_plan_step_text,
-            state.daysPerWeek,
-            trainingGoalName(state.goal).lowercase(locale),
-        ),
+        text = if (state.keepsPlan) {
+            stringResource(R.string.setup_plan_kept)
+        } else {
+            pluralStringResource(
+                R.plurals.setup_plan_step_text,
+                state.starterPlan.size,
+                state.starterPlan.size,
+                trainingGoalName(state.goal).lowercase(locale),
+            )
+        },
         modifier = Modifier.padding(horizontal = 4.dp),
     )
     if (state.starterPlan.isNotEmpty()) {
