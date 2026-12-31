@@ -172,8 +172,12 @@ sleep 4
 dismiss_frozen_app "$(adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml)"
 shot 01-welcome
 tap "Set up my gym"
+shot 02-goal
+tap "Next: Your gym"
 shot 02-gym
-tap "Save my gym"
+tap "Next: Your plan"
+shot 02-plan
+tap "Start with this plan"
 shot 03-today
 scroll
 shot 04-today-end

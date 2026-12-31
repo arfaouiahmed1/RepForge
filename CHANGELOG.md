@@ -8,6 +8,8 @@ All notable changes are listed here. The format follows
 
 ### Added
 
+- First setup is now three steps: goal and days, your equipment, then a plan built from it that you can look
+  at before you start. You can also start with the standard gym, or restore a backup or import first.
 - Finishing a set slams its rep ball onto the screen and fills its arc of the ring.
 - Added editorial movement figures for barbell row, cable row, lunge, hip thrust and dip (covering 47 matching lifts; the other 25 show their equipment), and a bounded two-pose back squat animation.
 - Exercise pages show equipment and default rest time as pills under the title.
