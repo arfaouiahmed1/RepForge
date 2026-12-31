@@ -26,5 +26,8 @@ dependencies {
     api(project(":core:model"))
     api(project(":core:training"))
     implementation(project(":core:designsystem"))
+    implementation(libs.androidx.compose.animation)
     implementation(libs.androidx.compose.ui)
+
+    testImplementation(libs.junit)
 }

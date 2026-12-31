@@ -218,7 +218,12 @@ private fun WorkoutTile(state: TodayUiState.Ready, onStart: () -> Unit) {
         contentPadding = PaddingValues(14.dp),
     ) {
         state.lifts.firstOrNull()?.let { lift ->
-            ExercisePicture(exerciseId = lift.exerciseId, kind = lift.kind, modifier = Modifier.fillMaxWidth())
+            ExercisePicture(
+                exerciseId = lift.exerciseId,
+                kind = lift.kind,
+                modifier = Modifier.fillMaxWidth(),
+                animate = true,
+            )
             Row(
                 modifier = Modifier.padding(start = 6.dp, top = 6.dp, end = 6.dp, bottom = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,

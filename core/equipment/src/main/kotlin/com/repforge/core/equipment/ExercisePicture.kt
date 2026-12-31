@@ -1,6 +1,7 @@
 package com.repforge.core.equipment
 
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -10,9 +11,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
@@ -25,18 +32,57 @@ import com.repforge.core.model.EquipmentKind
 import com.repforge.core.model.Gym
 import com.repforge.core.model.PlatePair
 import com.repforge.core.model.Weight
+import kotlinx.coroutines.delay
 
-/** A person doing the exercise on a block of [ground], or the equipment for one the lifter added. */
+private const val POSE_HOLD_MILLIS = 1_400L
+private const val POSE_CYCLES = 3
+
+/** The drawn artwork for an exercise, with an optional [startPose] to alternate with [pose]. */
+internal data class FigureArt(@DrawableRes val pose: Int, @DrawableRes val startPose: Int? = null)
+
+/**
+ * A person doing the exercise on a block of [ground], or the equipment for one the lifter added.
+ * When [animate] is true and the exercise has a start pose, the figure alternates between poses.
+ */
 @Composable
 fun ExercisePicture(
     exerciseId: String,
     kind: EquipmentKind,
     modifier: Modifier = Modifier,
     ground: Color = RepForgeTheme.colors.hero,
+    animate: Boolean = false,
 ) {
-    val figure = figureFor(exerciseId)
-    if (figure != null) {
-        Figure(figure, ground, modifier.carriedOver(figureKey(exerciseId)).fillMaxWidth())
+    val art = figureFor(exerciseId)
+    if (art != null) {
+        val startPose = art.startPose
+        if (animate && startPose != null) {
+            var showsEnd by remember(art) { mutableStateOf(true) }
+            LaunchedEffect(art) {
+                if (coroutineContext[MotionDurationScale]?.scaleFactor == 0f) return@LaunchedEffect
+                repeat(POSE_CYCLES * 2) {
+                    delay(POSE_HOLD_MILLIS)
+                    showsEnd = !showsEnd
+                }
+            }
+            Crossfade(
+                targetState = if (showsEnd) art.pose else startPose,
+                modifier = modifier
+                    .carriedOver(figureKey(exerciseId))
+                    .fillMaxWidth(),
+                animationSpec = MaterialTheme.motionScheme.slowEffectsSpec(),
+                label = "pose",
+            ) { pose ->
+                Figure(pose, ground, Modifier.fillMaxWidth())
+            }
+        } else {
+            Figure(
+                figure = art.pose,
+                ground = ground,
+                modifier = modifier
+                    .carriedOver(figureKey(exerciseId))
+                    .fillMaxWidth(),
+            )
+        }
     } else {
         EquipmentThumbnail(
             kind = kind,
@@ -61,14 +107,14 @@ fun ExerciseThumbnail(
     height: Dp = 60.dp,
 ) {
     val ground = RepForgeTheme.colors.hero
-    val figure = figureFor(exerciseId)
-    if (figure != null) {
+    val art = figureFor(exerciseId)
+    if (art != null) {
         Box(
             modifier = modifier
                 .size(width = width, height = height)
                 .background(ground, RoundedCornerShape(16.dp))
                 .padding(horizontal = 4.dp, vertical = 3.dp),
-        ) { Figure(figure, ground, Modifier.carriedOver(figureKey(exerciseId)).fillMaxSize()) }
+        ) { Figure(art.pose, ground, Modifier.carriedOver(figureKey(exerciseId)).fillMaxSize()) }
     } else {
         EquipmentThumbnail(kind, sampleWeight(kind), SamplePlates, SampleGym, modifier.size(width, height))
     }
@@ -84,17 +130,54 @@ private fun Figure(@DrawableRes figure: Int, ground: Color, modifier: Modifier =
     Image(painter = rememberVectorPainter(coloured), contentDescription = null, modifier = modifier)
 }
 
-private fun figureFor(exerciseId: String): Int? = when (exerciseId) {
-    "bench" -> R.drawable.figure_bench_press
-    "ohp" -> R.drawable.figure_overhead_press
-    "incline" -> R.drawable.figure_incline_press
-    "raise" -> R.drawable.figure_lateral_raise
-    "push" -> R.drawable.figure_triceps_pushdown
-    "dead" -> R.drawable.figure_deadlift
-    "pullup" -> R.drawable.figure_pull_up
-    "curl" -> R.drawable.figure_dumbbell_curl
-    "squat" -> R.drawable.figure_back_squat
-    "legcurl" -> R.drawable.figure_leg_curl
+internal fun figureFor(exerciseId: String): FigureArt? = when (exerciseId) {
+    "squat" ->
+        FigureArt(R.drawable.figure_back_squat, startPose = R.drawable.figure_back_squat_start)
+
+    "bb-lunge", "db-lunge", "split-squat", "step-up" ->
+        FigureArt(R.drawable.figure_lunge)
+
+    "dead", "rdl", "sumo-dead", "db-rdl", "good-morning" ->
+        FigureArt(R.drawable.figure_deadlift)
+
+    "hip-thrust", "glute-bridge" ->
+        FigureArt(R.drawable.figure_hip_thrust)
+
+    "bench", "close-bench", "db-bench", "chest-press" ->
+        FigureArt(R.drawable.figure_bench_press)
+
+    "incline", "incline-bench" ->
+        FigureArt(R.drawable.figure_incline_press)
+
+    "dip" ->
+        FigureArt(R.drawable.figure_dip)
+
+    "ohp", "push-press", "db-press", "arnold-press", "machine-press" ->
+        FigureArt(R.drawable.figure_overhead_press)
+
+    "raise", "db-raise", "front-raise" ->
+        FigureArt(R.drawable.figure_lateral_raise)
+
+    "push" ->
+        FigureArt(R.drawable.figure_triceps_pushdown)
+
+    "pullup", "chin-up" ->
+        FigureArt(R.drawable.figure_pull_up)
+
+    "bb-row", "pendlay-row", "tbar-row", "db-row" ->
+        FigureArt(R.drawable.figure_barbell_row)
+
+    "cable-row" ->
+        FigureArt(R.drawable.figure_cable_row)
+
+    "curl", "bb-curl", "reverse-curl", "hammer-curl", "incline-curl", "concentration-curl",
+    "cable-curl", "preacher-curl", "wrist-curl",
+    ->
+        FigureArt(R.drawable.figure_dumbbell_curl)
+
+    "legcurl", "seated-leg-curl", "nordic-curl" ->
+        FigureArt(R.drawable.figure_leg_curl)
+
     else -> null
 }
 

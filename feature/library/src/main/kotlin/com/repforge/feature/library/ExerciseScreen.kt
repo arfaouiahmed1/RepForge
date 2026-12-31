@@ -1,5 +1,6 @@
 package com.repforge.feature.library
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -20,6 +22,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.toShape
@@ -47,6 +50,7 @@ import com.repforge.core.designsystem.theme.RepForgeTheme
 import com.repforge.core.equipment.ExercisePicture
 import com.repforge.core.equipment.MuscleMap
 import com.repforge.core.equipment.WeightChart
+import com.repforge.core.equipment.kindName
 import com.repforge.core.equipment.muscleName
 import com.repforge.core.equipment.unitName
 import com.repforge.core.model.Exercise
@@ -151,9 +155,44 @@ private fun Hero(exercise: Exercise, onBack: () -> Unit, onEdit: () -> Unit, onD
                 HeroButton(RepForgeIcons.Trash, stringResource(R.string.library_delete), onDelete)
             }
         }
-        ExercisePicture(exercise.id, exercise.kind, Modifier.fillMaxWidth(0.86f), ground = colors.third)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 6.dp, bottom = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            HeroPill(kindName(exercise.kind))
+            HeroPill(stringResource(R.string.library_rest_time, formatRest(exercise.restSeconds)))
+        }
+        ExercisePicture(
+            exerciseId = exercise.id,
+            kind = exercise.kind,
+            modifier = Modifier.fillMaxWidth(0.86f),
+            ground = colors.third,
+            animate = true,
+        )
     }
 }
+
+@Composable
+private fun HeroPill(text: String) {
+    val colors = RepForgeTheme.colors
+    Surface(
+        shape = CircleShape,
+        color = colors.third,
+        contentColor = colors.onBlock,
+        border = BorderStroke(1.dp, colors.onBlock.copy(alpha = 0.35f)),
+    ) {
+        Text(
+            text = text,
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+            style = MaterialTheme.typography.labelMedium,
+            maxLines = 1,
+        )
+    }
+}
+
+private fun formatRest(seconds: Int): String = "${seconds / 60}:${"${seconds % 60}".padStart(2, '0')}"
 
 @Composable
 private fun HeroButton(icon: ImageVector, label: String, onClick: () -> Unit) {
