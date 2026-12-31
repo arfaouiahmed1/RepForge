@@ -24,11 +24,8 @@ sealed interface SessionUiState {
     data object Loading : SessionUiState
 
     /** A workout without a plan, before its first lift. */
-    data class Empty(
-        val workoutName: String,
-        val exercises: List<Exercise>,
-        override val saveError: Boolean = false,
-    ) : SessionUiState
+    data class Empty(val workoutName: String, val exercises: List<Exercise>, override val saveError: Boolean = false) :
+        SessionUiState
 
     /** Setting up the next set. */
     data class Load(

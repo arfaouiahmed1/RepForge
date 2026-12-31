@@ -28,12 +28,7 @@ fun availableEquipment(gym: Gym): Set<EquipmentKind> = buildSet {
  * Builds a balanced, deterministic starter plan matched to [goal], [daysPerWeek] and the equipment
  * actually owned in [gym]. A movement that equipment has no lift for is left out.
  */
-fun buildStarterPlan(
-    goal: Goal,
-    daysPerWeek: Int,
-    gym: Gym,
-    exercises: List<Exercise>,
-): List<PlanDay> {
+fun buildStarterPlan(goal: Goal, daysPerWeek: Int, gym: Gym, exercises: List<Exercise>): List<PlanDay> {
     val allowed = availableEquipment(gym)
     val byId = exercises
         .filter { it.kind in allowed }
