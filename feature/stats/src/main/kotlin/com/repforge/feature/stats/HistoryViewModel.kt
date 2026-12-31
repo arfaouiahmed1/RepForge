@@ -15,14 +15,12 @@ import com.repforge.core.model.WorkoutSet
 import java.time.Clock
 import java.time.LocalDate
 import java.time.YearMonth
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 data class HistoryUiState(
     val byDay: Map<LocalDate, List<Workout>>,
@@ -43,18 +41,14 @@ class HistoryViewModel(
     private val clock: Clock = Clock.systemDefaultZone(),
 ) : ViewModel() {
     private val changedSet = MutableStateFlow<ChangedSet?>(null)
-    private val pendingEmptyWorkoutId = MutableStateFlow<String?>(null)
 
     /** Null while loading. */
     val state: StateFlow<HistoryUiState?> = combine(
         workouts.history,
         settings.settings,
         changedSet,
-        pendingEmptyWorkoutId,
-    ) { history, currentSettings, undo, pendingEmptyId ->
-        val oldestFirst = history
-            .filterNot { it.id == pendingEmptyId }
-            .sortedBy { it.startedAt }
+    ) { history, currentSettings, undo ->
+        val oldestFirst = history.sortedBy { it.startedAt }
         HistoryUiState(
             byDay = oldestFirst.groupBy { it.startedAt.atZone(clock.zone).toLocalDate() },
             names = oldestFirst.map { it.name }.distinct(),
@@ -65,32 +59,20 @@ class HistoryViewModel(
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), null)
 
     fun delete(workout: Workout) {
-        viewModelScope.launch {
-            if (pendingEmptyWorkoutId.value == workout.id) pendingEmptyWorkoutId.value = null
-            workouts.delete(workout.id)
-        }
+        viewModelScope.launch { workouts.delete(workout.id) }
     }
 
     fun correctSet(liftId: String, before: WorkoutSet, after: WorkoutSet) {
         if (before == after) return
         viewModelScope.launch {
-            flushEmptyWorkout()
             workouts.saveSet(liftId, after)
             changedSet.value = ChangedSet(liftId, before, isRemoved = false)
         }
     }
 
     fun removeSet(liftId: String, set: WorkoutSet) {
-        val owner = state.value
-            ?.byDay
-            ?.values
-            ?.flatten()
-            ?.find { workout -> workout.lifts.any { it.id == liftId } }
-        val remainingSets = owner?.lifts?.sumOf { lift -> lift.sets.count { it.id != set.id } }
         viewModelScope.launch {
-            flushEmptyWorkout()
             workouts.removeSet(set.id)
-            pendingEmptyWorkoutId.value = owner?.id?.takeIf { remainingSets == 0 }
             changedSet.value = ChangedSet(liftId, set, isRemoved = true)
         }
     }
@@ -98,20 +80,11 @@ class HistoryViewModel(
     fun undoSetChange() {
         val change = changedSet.value ?: return
         changedSet.value = null
-        pendingEmptyWorkoutId.value = null
         viewModelScope.launch { workouts.saveSet(change.liftId, change.before) }
     }
 
     fun forgetSetChange(change: ChangedSet) {
-        if (changedSet.compareAndSet(change, null)) {
-            viewModelScope.launch { flushEmptyWorkout() }
-        }
-    }
-
-    private suspend fun flushEmptyWorkout() {
-        val emptyId = pendingEmptyWorkoutId.value ?: return
-        pendingEmptyWorkoutId.value = null
-        withContext(NonCancellable) { workouts.delete(emptyId) }
+        changedSet.compareAndSet(change, null)
     }
 
     companion object {

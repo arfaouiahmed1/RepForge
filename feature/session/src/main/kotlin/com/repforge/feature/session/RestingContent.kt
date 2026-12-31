@@ -40,10 +40,6 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -95,7 +91,6 @@ internal fun RestingContent(state: SessionUiState.Resting, actions: SessionActio
     )
     // Rounded up, so the clock shows 0:01 until the last second is really over.
     val seconds = (remaining + DateUtils.SECOND_IN_MILLIS - 1) / DateUtils.SECOND_IN_MILLIS
-    val readyAnnouncement = stringResource(R.string.session_rest_ready)
     StretchyScreen(
         middleAtLeast = 140.dp,
         middle = {
@@ -126,14 +121,7 @@ internal fun RestingContent(state: SessionUiState.Resting, actions: SessionActio
                 ),
                 color = colors.onRest,
             )
-            if (isReady) {
-                Box(
-                    Modifier.semantics {
-                        liveRegion = LiveRegionMode.Polite
-                        contentDescription = readyAnnouncement
-                    },
-                )
-            }
+            Announcement(if (isReady) stringResource(R.string.session_rest_ready) else "")
             if (state.showsNotification) ExactAlarmHint()
         },
         bottom = {

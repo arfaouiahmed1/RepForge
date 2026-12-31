@@ -40,8 +40,8 @@ All notable changes are listed here. The format follows
 - Screen readers now announce set completion, rest-ready state, and rest-over cues, even when animations
   are turned off.
 - Barbell loading now includes a full-size button below the plate tray to remove the last added plate.
-- Removing the last set from a past workout now hides the empty workout immediately, restores it on undo,
-  and deletes the empty workout once undo expires.
+- Removing the last set from a past workout takes the empty workout out of your history and weekly count.
+  Undo brings it back.
 
 ## [0.6.0] - 2026-12-26
 

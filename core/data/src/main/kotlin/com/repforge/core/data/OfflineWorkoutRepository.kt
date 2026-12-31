@@ -32,8 +32,10 @@ internal class OfflineWorkoutRepository(private val database: UserDatabase, priv
 
     override val active: Flow<Workout?> = database.observe(*WORKOUT_TABLES) { loadActive() }
 
+    /** A workout whose last set was taken out is left out, and is back as soon as that set is. */
     override val history: Flow<List<Workout>> = database.observe(*WORKOUT_TABLES) {
         assemble(dao.history(), dao.historyLifts(), dao.historySets())
+            .filter { workout -> workout.lifts.any { it.sets.isNotEmpty() } }
     }
 
     override suspend fun start(day: PlanDay): Workout = database.withWriteTransaction {
