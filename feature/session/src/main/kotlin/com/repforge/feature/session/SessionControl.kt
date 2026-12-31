@@ -22,6 +22,7 @@ import com.repforge.core.sound.SetCard
 import com.repforge.core.sound.SetNotice
 import com.repforge.core.training.currentLift
 import com.repforge.core.training.newestSet
+import java.io.IOException
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
@@ -107,11 +108,15 @@ class SessionControl(
     suspend fun onNoticeAction(action: NoticeAction) {
         follow()
         data.filterNotNull().first()
-        when (action) {
-            NoticeAction.SetDone -> completeSet()
-            NoticeAction.MoreRest -> adjustRest(REST_STEP_SECONDS)
-            NoticeAction.SkipRest -> liveSession.update { it?.withoutRest() }
-            NoticeAction.Dismiss -> liveSession.update { it?.copy(isNoticeDismissed = true) }
+        try {
+            when (action) {
+                NoticeAction.SetDone -> completeSet()
+                NoticeAction.MoreRest -> adjustRest(REST_STEP_SECONDS)
+                NoticeAction.SkipRest -> liveSession.update { it?.withoutRest() }
+                NoticeAction.Dismiss -> liveSession.update { it?.copy(isNoticeDismissed = true) }
+            }
+        } catch (_: IOException) {
+            // A notification has no room for an error. A set that was not saved stays up in it, ready to try again.
         }
         // Android may stop the process right after this, so the change cannot wait for its turn.
         data.value?.let { show(notice(it, liveSession.session.value)) }
@@ -184,7 +189,9 @@ class SessionControl(
             session?.phase == SessionPhase.Lifting &&
             session.setStartedAt != null &&
             session.setStartedAt == workout.newestSet()?.second?.startedAt
-        if (session?.workoutId != workout.id || isBehind) liveSession.update { resumed(workout, clock.instant()) }
+        if (session?.workoutId != workout.id || isBehind) {
+            liveSession.tryUpdate { resumed(workout, clock.instant()) }
+        }
     }
 
     private suspend fun showNotice() {

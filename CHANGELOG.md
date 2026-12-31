@@ -39,6 +39,8 @@ All notable changes are listed here. The format follows
 
 - Storage write failures during an active workout now show a dismissible message instead of crashing the
   session, leaving the set on screen so you can retry.
+- Workout summary notes and deload/sick selections now stay filled in when you return to the workout,
+  add a set or add a lift, and warm-up-only workouts explain why Save is disabled.
 
 ## [0.6.0] - 2026-12-26
 

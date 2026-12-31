@@ -1,5 +1,6 @@
 package com.repforge.feature.session
 
+import androidx.lifecycle.SavedStateHandle
 import com.repforge.core.data.LiveSessionRepository
 import com.repforge.core.model.ChangedSet
 import com.repforge.core.model.LiveSession
@@ -38,6 +39,7 @@ class SessionViewModelTest {
     private val feedback = FakeFeedback()
     private val setNotice = FakeSetNotice()
     private val clock = TestClock()
+    private val savedState = SavedStateHandle()
 
     @Before
     fun setMainDispatcher() = Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -49,7 +51,7 @@ class SessionViewModelTest {
         val scope = CoroutineScope(Dispatchers.Main)
         val control =
             SessionControl(FakeExercises(), FakeGym(), workouts, liveSession, settings, setNotice, scope, clock)
-        return SessionViewModel(control, workouts, liveSession, settings, feedback, clock)
+        return SessionViewModel(control, workouts, liveSession, settings, feedback, savedState, clock)
     }
 
     private fun SessionViewModel.loading() = state.value as SessionUiState.Load
@@ -542,6 +544,113 @@ class SessionViewModelTest {
     }
 
     @Test
+    fun `summary note and condition survive returning to the workout, adding a set, or adding a lift`() = runTest {
+        workouts.active.value = workout(lift(BENCH, plannedSets = 2, sets = listOf(set("a", 60.0, 5))))
+        val viewModel = viewModel()
+
+        viewModel.reviewWorkout()
+        viewModel.setSummaryNote("Left shoulder felt tight")
+        viewModel.setSummaryCondition(WorkoutCondition.Deload)
+
+        viewModel.continueWorkout()
+        assertTrue(viewModel.state.value is SessionUiState.Load)
+        viewModel.reviewWorkout()
+        val afterContinue = viewModel.state.value as SessionUiState.Summary
+        assertEquals("Left shoulder felt tight", afterContinue.note)
+        assertEquals(WorkoutCondition.Deload, afterContinue.condition)
+
+        viewModel.addLift(CURL)
+        assertEquals(CURL, viewModel.loading().exercise)
+        viewModel.reviewWorkout()
+        val afterLift = viewModel.state.value as SessionUiState.Summary
+        assertEquals("Left shoulder felt tight", afterLift.note)
+        assertEquals(WorkoutCondition.Deload, afterLift.condition)
+
+        viewModel.addSet("lift-bench")
+        viewModel.reviewWorkout()
+        val afterSet = viewModel.state.value as SessionUiState.Summary
+        assertEquals("Left shoulder felt tight", afterSet.note)
+        assertEquals(WorkoutCondition.Deload, afterSet.condition)
+
+        viewModel.saveWorkout(afterSet.note.trim(), afterSet.condition)
+        assertEquals("Left shoulder felt tight", workouts.history.value.first().note)
+        assertEquals(WorkoutCondition.Deload, workouts.history.value.first().condition)
+    }
+
+    @Test
+    fun `a summary note survives process death`() = runTest {
+        workouts.active.value = workout(lift(BENCH, sets = listOf(set("a", 60.0, 5))))
+        val before = viewModel()
+        before.reviewWorkout()
+        before.setSummaryNote("Slept badly")
+        before.setSummaryCondition(WorkoutCondition.Illness)
+
+        val after = viewModel(liveSession.afterProcessDeath()).state.value as SessionUiState.Summary
+
+        assertEquals("Slept badly", after.note)
+        assertEquals(WorkoutCondition.Illness, after.condition)
+    }
+
+    @Test
+    fun `leaving summary via continue, addLift or addSet clears stale rest and enters load`() = runTest {
+        workouts.active.value = workout(lift(BENCH, plannedSets = 4, sets = listOf(set("a", 60.0, 5))))
+        val viewModel = viewModel()
+        assertTrue(viewModel.state.value is SessionUiState.Resting)
+
+        viewModel.reviewWorkout()
+        assertTrue(viewModel.state.value is SessionUiState.Summary)
+
+        viewModel.continueWorkout()
+        assertEquals(BENCH, viewModel.loading().exercise)
+        assertNull(liveSession.session.value?.rest)
+
+        viewModel.doSet()
+        assertTrue(viewModel.state.value is SessionUiState.Resting)
+        viewModel.reviewWorkout()
+        viewModel.addLift(CURL)
+        assertEquals(CURL, viewModel.loading().exercise)
+        assertNull(liveSession.session.value?.rest)
+
+        viewModel.doSet()
+        assertTrue(viewModel.state.value is SessionUiState.Resting)
+        viewModel.reviewWorkout()
+        viewModel.addSet("lift-bench")
+        assertEquals(BENCH, viewModel.loading().exercise)
+        assertNull(liveSession.session.value?.rest)
+    }
+
+    @Test
+    fun `warm-up-only summary reports why save is disabled until a working set is logged`() = runTest {
+        val warmUp = set("warm", 20.0, 8, type = SetType.WarmUp)
+        workouts.active.value = workout(lift(BENCH, plannedSets = 2, sets = listOf(warmUp)))
+        val viewModel = viewModel()
+
+        viewModel.reviewWorkout()
+        val warmOnly = viewModel.state.value as SessionUiState.Summary
+        assertEquals(0, warmOnly.setCount)
+        assertTrue(warmOnly.hasOnlyWarmUps)
+
+        viewModel.continueWorkout()
+        viewModel.doSet()
+        viewModel.reviewWorkout()
+        val withWorking = viewModel.state.value as SessionUiState.Summary
+        assertEquals(1, withWorking.setCount)
+        assertFalse(withWorking.hasOnlyWarmUps)
+    }
+
+    @Test
+    fun `empty summary with no logged sets does not claim warm-ups only`() = runTest {
+        workouts.active.value = workout(lift(BENCH, plannedSets = 2))
+        val viewModel = viewModel()
+
+        viewModel.reviewWorkout()
+        val empty = viewModel.state.value as SessionUiState.Summary
+        assertEquals(0, empty.setCount)
+        assertTrue(empty.lifts.isEmpty())
+        assertFalse(empty.hasOnlyWarmUps)
+    }
+
+    @Test
     fun `discarding closes the screen`() = runTest {
         workouts.active.value = workout(lift(BENCH))
         val viewModel = viewModel()
@@ -586,5 +695,24 @@ class SessionViewModelTest {
 
         viewModel.dismissSaveError()
         assertFalse(viewModel.state.value.saveError)
+        assertEquals(8, viewModel.loading().reps)
+    }
+
+    @Test
+    fun `undo is offered again when it could not be saved`() = runTest {
+        val sets = listOf(set("a", 40.0, 5), set("b", 40.0, 4))
+        workouts.active.value = workout(lift(BENCH, sets = sets))
+        clock.advance(600)
+        val viewModel = viewModel()
+        viewModel.removeSet("lift-bench", sets[1])
+
+        workouts.writeError = IOException("disk full")
+        viewModel.undoSetChange()
+        assertEquals(ChangedSet("lift-bench", sets[1], isRemoved = true), viewModel.loading().undo)
+
+        workouts.writeError = null
+        viewModel.undoSetChange()
+        assertEquals(sets, viewModel.loading().lift.sets)
+        assertNull(viewModel.loading().undo)
     }
 }

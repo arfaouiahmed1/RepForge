@@ -122,9 +122,14 @@ sealed interface SessionUiState {
         val canContinue: Boolean,
         val exercises: List<Exercise>,
         val unit: WeightUnit,
+        val note: String = "",
+        val condition: WorkoutCondition? = null,
         override val undo: ChangedSet?,
         override val saveError: Boolean = false,
-    ) : SessionUiState
+    ) : SessionUiState {
+        /** Warm-up sets alone do not save a workout; show why Save is disabled. */
+        val hasOnlyWarmUps: Boolean get() = setCount == 0 && lifts.isNotEmpty()
+    }
 
     /** Saved, discarded, or there was nothing in progress. The screen can be left. */
     data object Closed : SessionUiState
@@ -201,6 +206,10 @@ interface SessionActions {
 
     /** Leaves the summary for the sets that are left. */
     fun continueWorkout()
+
+    fun setSummaryNote(note: String)
+
+    fun setSummaryCondition(condition: WorkoutCondition?)
 
     fun saveWorkout(note: String, condition: WorkoutCondition?)
 

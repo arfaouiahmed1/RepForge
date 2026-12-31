@@ -1,8 +1,9 @@
 package com.repforge.feature.session
 
-import android.database.SQLException
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
@@ -36,7 +37,6 @@ import java.io.IOException
 import java.time.Clock
 import java.time.Duration
 import java.util.UUID
-import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -60,12 +60,14 @@ class SessionViewModel(
     private val liveSession: LiveSessionRepository,
     private val settings: SettingsRepository,
     private val feedback: GymFeedback,
+    private val savedState: SavedStateHandle,
     private val clock: Clock = Clock.systemDefaultZone(),
 ) : ViewModel(),
     SessionActions {
     private val data = control.data
     private val changedSet = MutableStateFlow<ChangedSet?>(null)
     private val saveError = MutableStateFlow(false)
+    private val summaryDraft = MutableStateFlow(savedState.summaryDraft())
     private val writes = Mutex()
 
     /** A write is under way that decides what the screen shows next, so input has to wait for it. */
@@ -77,8 +79,9 @@ class SessionViewModel(
         emitAll(data.filterNotNull().dropWhile { it.workout?.id != id })
     }
 
-    val state: StateFlow<SessionUiState> = combine(upToDate, liveSession.session, changedSet, saveError, ::render)
-        .stateIn(viewModelScope, SharingStarted.Eagerly, SessionUiState.Loading)
+    val state: StateFlow<SessionUiState> =
+        combine(upToDate, liveSession.session, changedSet, summaryDraft, saveError, ::render)
+            .stateIn(viewModelScope, SharingStarted.Eagerly, SessionUiState.Loading)
 
     init {
         control.follow()
@@ -277,9 +280,15 @@ class SessionViewModel(
 
     override fun undoSetChange() {
         val change = changedSet.value ?: return
+        changedSet.value = null
         write {
-            workouts.saveSet(change.liftId, change.before)
-            changedSet.compareAndSet(change, null)
+            try {
+                workouts.saveSet(change.liftId, change.before)
+            } catch (error: IOException) {
+                // Undo was used up by the tap, so it has to be offered again.
+                changedSet.compareAndSet(null, change)
+                throw error
+            }
         }
     }
 
@@ -292,7 +301,17 @@ class SessionViewModel(
     }
 
     override fun continueWorkout() {
-        if (isIn(SessionPhase.Summary) && currentLift() != null) move { copy(phase = SessionPhase.Load) }
+        if (isIn(SessionPhase.Summary) && currentLift() != null) {
+            move { withoutRest().copy(phase = SessionPhase.Load) }
+        }
+    }
+
+    override fun setSummaryNote(note: String) {
+        changeSummary { it.copy(note = note) }
+    }
+
+    override fun setSummaryCondition(condition: WorkoutCondition?) {
+        changeSummary { it.copy(condition = condition) }
     }
 
     override fun saveWorkout(note: String, condition: WorkoutCondition?) = end {
@@ -305,10 +324,25 @@ class SessionViewModel(
         saveError.value = false
     }
 
-    /** A rest that is running goes on, with this lift after it. */
-    private suspend fun goTo(liftId: String) = liveSession.update {
-        val phase = if (it?.rest == null) SessionPhase.Load else it.phase
-        it?.withoutDraft()?.copy(phase = phase, liftId = liftId, setType = SetType.Working)
+    private fun changeSummary(change: (SummaryDraft) -> SummaryDraft) {
+        val workoutId = data.value?.workout?.id ?: return
+        val current = summaryDraft.value?.takeIf { it.workoutId == workoutId } ?: SummaryDraft(workoutId)
+        val changed = change(current)
+        summaryDraft.value = changed
+        savedState[DRAFT_WORKOUT] = changed.workoutId
+        savedState[DRAFT_NOTE] = changed.note
+        savedState[DRAFT_CONDITION] = changed.condition?.name
+    }
+
+    /** A rest running on the rest screen goes on, with this lift after it; leaving summary clears stale rest. */
+    private suspend fun goTo(liftId: String) = liveSession.update { session ->
+        val isResting = session?.phase == SessionPhase.Resting && session.rest != null
+        val base = if (isResting) session else session?.withoutRest()
+        base?.withoutDraft()?.copy(
+            phase = if (isResting) SessionPhase.Resting else SessionPhase.Load,
+            liftId = liftId,
+            setType = SetType.Working,
+        )
     }
 
     private fun end(how: suspend (Workout) -> Unit) {
@@ -316,6 +350,7 @@ class SessionViewModel(
         write {
             how(workout)
             data.first { it?.workout?.id != workout.id }
+            summaryDraft.value = null
             liveSession.update { null }
         }
     }
@@ -324,6 +359,7 @@ class SessionViewModel(
         data: SessionData,
         session: LiveSession?,
         undo: ChangedSet?,
+        typed: SummaryDraft?,
         hasSaveError: Boolean,
     ): SessionUiState {
         val workout = data.workout ?: return SessionUiState.Closed
@@ -335,7 +371,7 @@ class SessionViewModel(
         if (session.phase == SessionPhase.LastSet) workout.newestSet()?.let { return lastSet(data, it, hasSaveError) }
         val lift = workout.currentLift(session.liftId)
         if (lift == null || session.phase == SessionPhase.Summary) {
-            return summary(data, workout, canContinue = lift != null, undo, hasSaveError)
+            return summary(data, workout, canContinue = lift != null, undo, typed, hasSaveError)
         }
         val draft = draft(data, lift, session)
         return when (session.phase) {
@@ -452,19 +488,25 @@ class SessionViewModel(
         workout: Workout,
         canContinue: Boolean,
         undo: ChangedSet?,
+        typed: SummaryDraft?,
         hasSaveError: Boolean,
-    ) = SessionUiState.Summary(
-        workoutName = workout.name,
-        duration = Duration.between(workout.startedAt, clock.instant()),
-        tonnage = workout.tonnage(),
-        setCount = workout.lifts.sumOf { it.setsDone },
-        lifts = workout.lifts.filter { it.sets.isNotEmpty() },
-        canContinue = canContinue,
-        exercises = data.exercises,
-        unit = data.settings.unit,
-        undo = undo,
-        saveError = hasSaveError,
-    )
+    ): SessionUiState.Summary {
+        val current = typed?.takeIf { it.workoutId == workout.id }
+        return SessionUiState.Summary(
+            workoutName = workout.name,
+            duration = Duration.between(workout.startedAt, clock.instant()),
+            tonnage = workout.tonnage(),
+            setCount = workout.lifts.sumOf { it.setsDone },
+            lifts = workout.lifts.filter { it.sets.isNotEmpty() },
+            canContinue = canContinue,
+            exercises = data.exercises,
+            unit = data.settings.unit,
+            note = current?.note.orEmpty(),
+            condition = current?.condition,
+            undo = undo,
+            saveError = hasSaveError,
+        )
+    }
 
     private fun draft(data: SessionData, lift: WorkoutLift, session: LiveSession): Draft =
         draftFor(lift, session, data.history, data.gym, data.settings)
@@ -536,18 +578,30 @@ class SessionViewModel(
     private suspend fun guardWrite(block: suspend () -> Unit) {
         try {
             block()
-        } catch (error: CancellationException) {
-            throw error
         } catch (_: IOException) {
-            saveError.value = true
-        } catch (_: SQLException) {
-            saveError.value = true
-        } catch (_: IllegalStateException) {
             saveError.value = true
         }
     }
 
+    private data class SummaryDraft(
+        val workoutId: String,
+        val note: String = "",
+        val condition: WorkoutCondition? = null,
+    )
+
     companion object {
+        private const val DRAFT_WORKOUT = "summary_workout"
+        private const val DRAFT_NOTE = "summary_note"
+        private const val DRAFT_CONDITION = "summary_condition"
+
+        private fun SavedStateHandle.summaryDraft(): SummaryDraft? = get<String>(DRAFT_WORKOUT)?.let { workoutId ->
+            SummaryDraft(
+                workoutId = workoutId,
+                note = get<String>(DRAFT_NOTE).orEmpty(),
+                condition = get<String>(DRAFT_CONDITION)?.let(WorkoutCondition::valueOf),
+            )
+        }
+
         fun factory(
             repositories: Repositories,
             control: SessionControl,
@@ -560,6 +614,7 @@ class SessionViewModel(
                     liveSession = repositories.liveSession,
                     settings = repositories.settings,
                     feedback = feedback,
+                    savedState = createSavedStateHandle(),
                 )
             }
         }

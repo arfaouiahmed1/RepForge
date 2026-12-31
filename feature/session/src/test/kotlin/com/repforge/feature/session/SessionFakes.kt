@@ -166,8 +166,8 @@ internal class FakeLiveSession(private var stored: LiveSession? = null) : LiveSe
     }
 
     override suspend fun update(change: (LiveSession?) -> LiveSession?) {
-        writeError?.let { throw it }
         session.update(change)
+        writeError?.let { throw it }
         stored = session.value
     }
 
