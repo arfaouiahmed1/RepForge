@@ -99,7 +99,7 @@ internal fun RestingContent(state: SessionUiState.Resting, actions: SessionActio
                 secondsLeft = seconds,
                 progress = { 1f - level },
                 ticks = state.vibrates,
-                shapeColor = Color.White,
+                shapeColor = colors.restSurface,
                 textColor = colors.onRest,
                 modifier = Modifier
                     .fillMaxSize()
@@ -121,6 +121,7 @@ internal fun RestingContent(state: SessionUiState.Resting, actions: SessionActio
                 ),
                 color = colors.onRest,
             )
+            Announcement(if (isReady) stringResource(R.string.session_rest_ready) else "")
             if (state.showsNotification) ExactAlarmHint()
         },
         bottom = {
@@ -210,7 +211,7 @@ private fun RepsLeft(repsLeft: Int?, actions: SessionActions) {
         containerColor = colors.restControl,
         contentColor = colors.onRest,
         selectedContainerColor = colors.onRest,
-        selectedContentColor = Color.White,
+        selectedContentColor = colors.restSurface,
     )
 }
 
@@ -248,7 +249,7 @@ internal fun LastSetContent(state: SessionUiState.LastSet, actions: SessionActio
                 text = stringResource(R.string.session_see_summary),
                 onClick = actions::reviewWorkout,
                 modifier = Modifier.padding(top = 18.dp),
-                containerColor = Color.White,
+                containerColor = colors.restSurface,
                 contentColor = colors.onRest,
             )
         },
@@ -275,7 +276,7 @@ private fun RestControls(isReady: Boolean, actions: SessionActions) {
             text = stringResource(if (isReady) R.string.session_start_now else R.string.session_skip_rest),
             onClick = { actions.endRest(byClock = false) },
             modifier = Modifier.weight(1.4f),
-            containerColor = Color.White,
+            containerColor = colors.restSurface,
             contentColor = colors.onRest,
         )
         ActionButton(

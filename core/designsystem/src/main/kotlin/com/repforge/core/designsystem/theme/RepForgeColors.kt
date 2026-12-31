@@ -32,6 +32,7 @@ data class RepForgeColors(
     val rest: Color = Color(0xFFCFE6FF),
     val restFill: Color = Color(0xFF58ABFF),
     val restControl: Color = Color(0xFFB9DAFF),
+    val restSurface: Color = Color.White,
     val onRest: Color = Color(0xFF001B3A),
     val protein: Color = Color(0xFFF0512A),
     val carbs: Color = Color(0xFF2D7DD2),

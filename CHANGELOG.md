@@ -46,6 +46,11 @@ All notable changes are listed here. The format follows
   session, leaving the set on screen so you can retry.
 - Workout summary notes and deload/sick selections now stay filled in when you return to the workout,
   add a set or add a lift, and warm-up-only workouts explain why Save is disabled.
+- Screen readers now announce set completion, rest-ready state, and rest-over cues, even when animations
+  are turned off.
+- Barbell loading now includes a full-size button below the plate tray to remove the last added plate.
+- Removing the last set from a past workout takes the empty workout out of your history and weekly count.
+  Undo brings it back.
 
 ## [0.6.0] - 2026-12-26
 
