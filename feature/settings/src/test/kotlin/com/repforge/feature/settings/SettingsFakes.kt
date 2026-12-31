@@ -1,6 +1,7 @@
 package com.repforge.feature.settings
 
 import com.repforge.core.data.BackupRepository
+import com.repforge.core.data.ExerciseRepository
 import com.repforge.core.data.GymRepository
 import com.repforge.core.data.RestoreResult
 import com.repforge.core.data.SettingsRepository
@@ -66,9 +67,24 @@ internal class FakeGym : GymRepository {
     }
 }
 
+internal class FakeExercises(initial: List<Exercise> = emptyList()) : ExerciseRepository {
+    override val exercises = MutableStateFlow(initial)
+    val saved = mutableListOf<Exercise>()
+
+    override suspend fun save(exercise: Exercise) {
+        saved += exercise
+        exercises.update { list -> list.filterNot { it.id == exercise.id } + exercise }
+    }
+
+    override suspend fun delete(exerciseId: String) {
+        exercises.update { list -> list.filterNot { it.id == exerciseId } }
+    }
+}
+
 internal class FakeWorkouts : WorkoutRepository {
     override val active = MutableStateFlow<Workout?>(null)
     override val history = MutableStateFlow<List<Workout>>(emptyList())
+    val imported = mutableListOf<Workout>()
 
     override suspend fun start(day: PlanDay): Workout = error("Not used by settings")
 
@@ -93,7 +109,11 @@ internal class FakeWorkouts : WorkoutRepository {
 
     override suspend fun discard(workoutId: String) = error("Not used by settings")
 
-    override suspend fun import(workout: Workout) = error("Not used by settings")
+    override suspend fun import(workout: Workout) {
+        if (history.value.any { it.id == workout.id }) return
+        imported += workout
+        history.update { listOf(workout) + it }
+    }
 
     override suspend fun delete(workoutId: String) = error("Not used by settings")
 }

@@ -58,9 +58,9 @@ jobs:
               :core:sound:testDebugUnitTest :core:database:testDebugUnitTest :core:data:testDebugUnitTest
               :core:food:testDebugUnitTest
               :feature:food:testDebugUnitTest :feature:library:testDebugUnitTest :feature:session:testDebugUnitTest
-              :feature:setup:testDebugUnitTest :feature:stats:testDebugUnitTest :core:health:testDebugUnitTest
-              :core:watchlink:testDebugUnitTest :feature:today:testDebugUnitTest :feature:train:testDebugUnitTest
-              :feature:you:testDebugUnitTest :wear:testDebugUnitTest
+              :feature:settings:testDebugUnitTest :feature:setup:testDebugUnitTest :feature:stats:testDebugUnitTest
+              :core:health:testDebugUnitTest :core:watchlink:testDebugUnitTest :feature:today:testDebugUnitTest
+              :feature:train:testDebugUnitTest :feature:you:testDebugUnitTest :wear:testDebugUnitTest
           - name: debug builds
             tasks: :app:assembleDebug :wear:assembleDebug
           - name: release builds, R8, unsigned

@@ -131,15 +131,29 @@ class SettingsViewModel(
                 null
             }
         }
-        val parsed = text?.let(::parseWorkoutCsv)
+        val parsed = if (text == null) {
+            null
+        } else {
+            parseWorkoutCsv(text, defaultUnit = settings.settings.first().unit)
+        }
         if (parsed == null) {
             message.value = SettingsMessage.NotACsv
             return@whileBusy
         }
         val known = exercises?.exercises?.first().orEmpty()
-        val imported = buildImportedWorkouts(parsed, known)
-        imported.forEach { workouts.import(it) }
-        message.value = SettingsMessage.CsvImported(imported.size, parsed.skippedRows.size)
+        val knownIds = known.map { it.id }.toSet()
+        val existingIds = workouts.history.first().map { it.id }.toSet()
+        val toImport = buildImportedWorkouts(parsed, known).filterNot { it.id in existingIds }
+        if (exercises != null) {
+            toImport
+                .flatMap { it.lifts }
+                .map { it.exercise }
+                .distinctBy { it.id }
+                .filter { it.isOwn && it.id !in knownIds }
+                .forEach { exercises.save(it) }
+        }
+        toImport.forEach { workouts.import(it) }
+        message.value = SettingsMessage.CsvImported(toImport.size, parsed.skippedRows.size)
     }
 
     fun deleteEverything(onDeleted: () -> Unit) = whileBusy {

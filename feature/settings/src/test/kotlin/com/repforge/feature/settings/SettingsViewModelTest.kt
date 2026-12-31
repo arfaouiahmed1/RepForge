@@ -1,8 +1,12 @@
 package com.repforge.feature.settings
 
 import com.repforge.core.data.RestoreResult
+import com.repforge.core.model.EquipmentKind
+import com.repforge.core.model.Exercise
 import com.repforge.core.model.Goal
+import com.repforge.core.model.Muscle
 import com.repforge.core.model.Settings
+import com.repforge.core.model.Weight
 import com.repforge.core.model.WeightUnit
 import com.repforge.core.sound.GymSound
 import java.io.ByteArrayOutputStream
@@ -36,6 +40,7 @@ class SettingsViewModelTest {
     private val products = FakeProductLookup()
     private val feedback = FakeFeedback()
     private val health = FakeHealthLink()
+    private val exercises = FakeExercises()
 
     @Before
     fun setMainDispatcher() = Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -44,7 +49,7 @@ class SettingsViewModelTest {
     fun resetMainDispatcher() = Dispatchers.resetMain()
 
     private fun TestScope.viewModel(healthLink: FakeHealthLink = health): SettingsViewModel =
-        SettingsViewModel(settings, gym, workouts, backup, products, feedback, healthLink).also { model ->
+        SettingsViewModel(settings, gym, workouts, backup, products, feedback, healthLink, exercises).also { model ->
             backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.state.collect() }
         }
 
@@ -230,5 +235,59 @@ class SettingsViewModelTest {
         assertEquals(1, backup.deleted)
         assertEquals(0, backup.exportCount)
         assertEquals(1, callbacks)
+    }
+
+    @Test
+    fun `csv import honours current unit, saves unmatched exercises visibly and skips duplicates`() = runTest {
+        val bench = Exercise(
+            id = "bench",
+            name = "Bench press",
+            kind = EquipmentKind.Barbell,
+            muscle = Muscle.Chest,
+            helpers = setOf(Muscle.Triceps),
+            restSeconds = 150,
+            cues = emptyList(),
+        )
+        exercises.exercises.value = listOf(bench)
+        settings.settings.value = Settings(unit = WeightUnit.Pounds)
+        val csv = """
+            Date,Workout Name,Duration,Exercise Name,Set Order,Weight,Reps,Distance,Seconds,Notes,Workout Notes,RPE
+            2026-12-20 10:00:00,Push,45m,Bench Press (Barbell),1,225,5,0,0,,,8
+            2026-12-20 10:05:00,Push,45m,Bench Press (Dumbbell),1,70,10,0,0,,,8
+        """.trimIndent()
+        val model = viewModel()
+
+        model.importCsv { csv.byteInputStream() }
+        assertEquals(SettingsMessage.CsvImported(workouts = 1, skippedRows = 0), model.awaitIdle().message)
+        val imported = workouts.imported.single()
+        assertEquals("bench", imported.lifts[0].exercise.id)
+        assertEquals(Weight.of(225.0, WeightUnit.Pounds), imported.lifts[0].sets.single().weight)
+        assertEquals(EquipmentKind.Dumbbell, imported.lifts[1].exercise.kind)
+        assertEquals(Weight.of(70.0, WeightUnit.Pounds), imported.lifts[1].sets.single().weight)
+        assertEquals(1, exercises.saved.size)
+        assertEquals("Bench Press (Dumbbell)", exercises.saved.single().name)
+        assertTrue(exercises.saved.single().isOwn)
+
+        model.messageShown()
+        model.importCsv { csv.byteInputStream() }
+        assertEquals(SettingsMessage.CsvImported(workouts = 0, skippedRows = 0), model.awaitIdle().message)
+        assertEquals(1, workouts.imported.size)
+        assertEquals(1, exercises.saved.size)
+    }
+
+    @Test
+    fun `csv import reports unreadable or unknown files as not a csv`() = runTest {
+        val model = viewModel()
+
+        model.importCsv { "col1,col2\n1,2".byteInputStream() }
+        assertEquals(SettingsMessage.NotACsv, model.awaitIdle().message)
+
+        model.messageShown()
+        model.importCsv { null }
+        assertEquals(SettingsMessage.NotACsv, model.awaitIdle().message)
+
+        model.messageShown()
+        model.importCsv { throw IOException("unreadable") }
+        assertEquals(SettingsMessage.NotACsv, model.awaitIdle().message)
     }
 }
