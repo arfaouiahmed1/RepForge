@@ -155,19 +155,19 @@ internal fun figureFor(exerciseId: String): FigureArt? = when (exerciseId) {
     "ohp", "push-press", "db-press", "arnold-press", "machine-press" ->
         FigureArt(R.drawable.figure_overhead_press)
 
-    "raise", "db-raise", "front-raise", "rear-fly" ->
+    "raise", "db-raise", "front-raise" ->
         FigureArt(R.drawable.figure_lateral_raise)
 
-    "push", "db-extension", "cable-extension", "skull-crusher" ->
+    "push" ->
         FigureArt(R.drawable.figure_triceps_pushdown)
 
-    "pullup", "chin-up", "pulldown", "straight-pulldown" ->
+    "pullup", "chin-up" ->
         FigureArt(R.drawable.figure_pull_up)
 
-    "bb-row", "pendlay-row", "tbar-row", "db-row", "chest-row", "inverted-row" ->
+    "bb-row", "pendlay-row", "tbar-row", "db-row" ->
         FigureArt(R.drawable.figure_barbell_row)
 
-    "cable-row", "face-pull" ->
+    "cable-row" ->
         FigureArt(R.drawable.figure_cable_row)
 
     "curl", "bb-curl", "reverse-curl", "hammer-curl", "incline-curl", "concentration-curl",
