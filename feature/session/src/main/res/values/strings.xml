@@ -22,6 +22,7 @@
     <string name="session_finish_workout_detail">See the summary, then save it.</string>
     <string name="session_back_to_workout">Back to the workout</string>
     <string name="session_weight_loaded">%1$s %2$s loaded</string>
+    <string name="session_remove_last_plate">Remove %1$s %2$s plate</string>
     <string name="session_unit_each">%1$s each</string>
     <string name="session_unit_added">%1$s added</string>
     <string name="session_add_on">Add %1$s %2$s on top</string>
@@ -71,6 +72,8 @@
     <string name="session_rest_more">+%1$d</string>
     <string name="session_skip_rest">Skip rest</string>
     <string name="session_go">Go</string>
+    <string name="session_set_logged">Set %1$d of %2$d logged</string>
+    <string name="session_rest_over_spoken">Rest over. Go.</string>
     <string name="session_new_best">%1$s estimated max,\nyour best yet</string>
     <string name="session_new_best_from">From %1$s. Old best %2$s %3$s.</string>
     <string name="session_keep_going">Keep going</string>
@@ -85,11 +88,14 @@
     <string name="session_condition_illness">Sick</string>
     <string name="session_condition_help">Mark a planned light week or a workout while ill. It is saved with the workout.</string>
     <string name="session_workout_note">Note</string>
+    <string name="session_warm_ups_only">Warm-up sets alone don\'t save a workout. Log at least one working set to save.</string>
     <string name="session_save_workout">Save workout</string>
     <string name="session_discard_workout">Discard workout</string>
     <string name="session_discard_title">Discard this workout?</string>
     <string name="session_discard_confirm">Discard</string>
     <string name="session_keep_workout">Keep it</string>
+    <string name="session_save_failed">Couldn\'t save that change. Check your phone\'s free space and try again.</string>
+    <string name="session_dismiss">Dismiss</string>
     <plurals name="session_reps">
         <item quantity="one">%1$d rep</item>
         <item quantity="other">%1$d reps</item>

@@ -3,7 +3,31 @@
     <string name="setup_welcome_name" translatable="false">RepForge</string>
     <string name="setup_welcome_text">Load the bar, lift, rest, repeat.\nYour log stays on this phone.</string>
     <string name="setup_set_up_gym">Set up my gym</string>
+    <string name="setup_restore_or_import">Restore or import</string>
+    <string name="setup_quick_start">Use standard gym</string>
     <string name="setup_back">Back</string>
+    <string name="setup_step_progress">Step %1$d of %2$d</string>
+    <string name="setup_step_goal_title">Goal and schedule</string>
+    <string name="setup_step_plan_title">Your plan</string>
+    <string name="setup_goal_step_text">Pick your units, training goal and how many days a week you train.</string>
+    <string name="setup_plan_kept">You already have logged workouts, so your current plan stays as it is. You can change it in Train.</string>
+    <string name="setup_finish">Finish setup</string>
+    <string name="setup_plan_days_title">Weekly schedule</string>
+    <string name="setup_next_gym">Next: Your gym</string>
+    <string name="setup_next_plan">Next: Your plan</string>
+    <string name="setup_start_plan">Start with this plan</string>
+    <string name="setup_customize_plan">Customize in Train</string>
+    <string name="setup_profile">Equipment setup</string>
+    <string name="setup_profile_commercial">Commercial gym</string>
+    <string name="setup_profile_commercial_hint">Barbell, plates, dumbbells and cable stack</string>
+    <string name="setup_profile_home_barbell">Home barbell</string>
+    <string name="setup_profile_home_barbell_hint">Barbell, plates and bodyweight</string>
+    <string name="setup_profile_dumbbells">Dumbbells only</string>
+    <string name="setup_profile_dumbbells_hint">Dumbbells and bodyweight, no bar or cables</string>
+    <string name="setup_fine_tune_section">Custom weights</string>
+    <string name="setup_fine_tune_title">Fine-tune bar, plates and stack</string>
+    <string name="setup_gym_brief">Bar: %1$s · Dumbbells up to: %2$s</string>
+    <string name="setup_done">Done</string>
     <string name="setup_gym_title">Your gym</string>
     <string name="setup_gym_text">RepForge only asks for weights you can really load.</string>
     <string name="setup_units">Units</string>
@@ -37,8 +61,16 @@
     <string name="setup_more_days">One day more</string>
     <string name="setup_save_gym">Save my gym</string>
     <string name="setup_weight_with_unit">%1$s %2$s</string>
+    <plurals name="setup_plan_step_text">
+        <item quantity="one">Built for %1$d day a week focused on %2$s, using only the gear you own.</item>
+        <item quantity="other">Built for %1$d days a week focused on %2$s, using only the gear you own.</item>
+    </plurals>
     <plurals name="setup_pairs">
         <item quantity="one">%1$d pair</item>
         <item quantity="other">%1$d pairs</item>
+    </plurals>
+    <plurals name="setup_lifts">
+        <item quantity="one">%1$d lift</item>
+        <item quantity="other">%1$d lifts</item>
     </plurals>
 </resources>

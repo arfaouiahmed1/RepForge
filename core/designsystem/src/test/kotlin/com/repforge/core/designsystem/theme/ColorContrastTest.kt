@@ -32,6 +32,7 @@ class ColorContrastTest {
                 "rest" to (colors.rest to colors.onRest),
                 "restFill" to (colors.restFill to colors.onRest),
                 "restControl" to (colors.restControl to colors.onRest),
+                "restSurface" to (colors.restSurface to colors.onRest),
                 "iron" to (colors.iron to Color.White),
             ),
         )

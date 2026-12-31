@@ -51,11 +51,11 @@ import com.repforge.core.training.setsDone
 
 @Composable
 internal fun SummaryContent(state: SessionUiState.Summary, actions: SessionActions) {
-    var note by rememberSaveable { mutableStateOf("") }
-    var condition by rememberSaveable { mutableStateOf<WorkoutCondition?>(null) }
     var asksToDiscard by rememberSaveable { mutableStateOf(false) }
     var isAddingLift by rememberSaveable { mutableStateOf(false) }
     var openLiftId by rememberSaveable { mutableStateOf<String?>(null) }
+    // The state comes back a step late, which would move the cursor while typing.
+    var note by rememberSaveable { mutableStateOf(state.note) }
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -99,14 +99,17 @@ internal fun SummaryContent(state: SessionUiState.Summary, actions: SessionActio
                 )
                 ChoiceRow(
                     options = listOf(null) + WorkoutCondition.entries,
-                    selected = condition,
-                    onSelect = { condition = it },
+                    selected = state.condition,
+                    onSelect = actions::setSummaryCondition,
                     label = { conditionName(it) },
                     modifier = Modifier.padding(bottom = 10.dp),
                 )
                 ForgeTextField(
                     value = note,
-                    onValueChange = { note = it },
+                    onValueChange = {
+                        note = it
+                        actions.setSummaryNote(it)
+                    },
                     label = stringResource(R.string.session_workout_note),
                     minLines = 2,
                 )
@@ -122,9 +125,17 @@ internal fun SummaryContent(state: SessionUiState.Summary, actions: SessionActio
                 ) { Text(stringResource(R.string.session_discard_workout)) }
             }
         }
+        if (state.hasOnlyWarmUps) {
+            Text(
+                text = stringResource(R.string.session_warm_ups_only),
+                modifier = Modifier.padding(horizontal = ScreenPadding, vertical = 4.dp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
         ActionButton(
             text = stringResource(R.string.session_save_workout),
-            onClick = { actions.saveWorkout(note.trim(), condition) },
+            onClick = { actions.saveWorkout(note.trim(), state.condition) },
             modifier = Modifier.padding(horizontal = ScreenPadding, vertical = 8.dp),
             enabled = state.setCount > 0,
         )

@@ -27,16 +27,28 @@ data class CsvImportResult(val source: CsvSource, val sets: List<ImportedSet>, v
 
 private val IsoDateTime = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
 private val HevyDateTime = DateTimeFormatter.ofPattern("d MMM yyyy, HH:mm")
+private val WeightColumns = listOf(
+    "weight",
+    "weight_kg",
+    "weight (kg)",
+    "weight_lbs",
+    "weight_lb",
+    "weight (lbs)",
+    "weight (lb)",
+)
+private val WeightUnitSuffix = Regex("""\s*(?:kgs?|lbs?)\s*$""", RegexOption.IGNORE_CASE)
 
 /**
  * Parses a Strong or Hevy workout export CSV into plain [ImportedSet] rows.
  * Malformed rows are recorded in [CsvImportResult.skippedRows] instead of aborting the whole import.
+ * [defaultUnit] applies when a bare `Weight` column has no explicit unit in the header or cell.
  */
-fun parseWorkoutCsv(csv: String): CsvImportResult? {
-    val lines = csv.lineSequence().map { it.trimEnd('\r') }.filter { it.isNotBlank() }.toList()
+fun parseWorkoutCsv(csv: String, defaultUnit: WeightUnit = WeightUnit.Kilograms): CsvImportResult? {
+    val lines = csv.removePrefix("\uFEFF").lineSequence().map { it.trimEnd('\r') }.filter { it.isNotBlank() }.toList()
     if (lines.isEmpty()) return null
     val header = splitCsvLine(lines.first()).map { it.trim().lowercase() }
     val source = detectSource(header) ?: return null
+    val weightColumn = WeightColumns.firstOrNull { it in header }
     val sets = mutableListOf<ImportedSet>()
     val skipped = mutableListOf<String>()
 
@@ -52,9 +64,9 @@ fun parseWorkoutCsv(csv: String): CsvImportResult? {
         val exercise = column(row, "exercise name", "exercise_title")
         val rawReps = column(row, "reps")
         val reps = rawReps.toDoubleOrNull()?.toInt()
-        val rawWeight = column(row, "weight", "weight_kg", "weight_lbs")
-        val weightValue = rawWeight.toDoubleOrNull()
-        val unit = detectUnit(header, rawWeight)
+        val rawWeight = if (weightColumn != null) column(row, weightColumn) else ""
+        val weightValue = parseWeightValue(rawWeight)
+        val unit = detectUnit(weightColumn, rawWeight, defaultUnit)
 
         if (date == null || exercise.isBlank() || reps == null || reps <= 0 || weightValue == null || weightValue < 0) {
             skipped.add("Row ${index + 2}: could not read '$exercise' on '$rawDate'")
@@ -88,9 +100,15 @@ private fun detectSource(header: List<String>): CsvSource? = when {
     else -> null
 }
 
-private fun detectUnit(header: List<String>, rawWeight: String): WeightUnit = when {
-    "weight_lbs" in header || rawWeight.contains("lb", ignoreCase = true) -> WeightUnit.Pounds
-    else -> WeightUnit.Kilograms
+private fun parseWeightValue(rawWeight: String): Double? =
+    rawWeight.trim().replace(WeightUnitSuffix, "").toDoubleOrNull()?.takeIf { it.isFinite() }
+
+private fun detectUnit(weightColumn: String?, rawWeight: String, defaultUnit: WeightUnit): WeightUnit = when {
+    weightColumn != null && "lb" in weightColumn -> WeightUnit.Pounds
+    weightColumn != null && "kg" in weightColumn -> WeightUnit.Kilograms
+    rawWeight.contains("lb", ignoreCase = true) -> WeightUnit.Pounds
+    rawWeight.contains("kg", ignoreCase = true) -> WeightUnit.Kilograms
+    else -> defaultUnit
 }
 
 private fun parseDate(raw: String): LocalDate? {

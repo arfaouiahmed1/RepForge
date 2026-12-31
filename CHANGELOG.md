@@ -8,7 +8,11 @@ All notable changes are listed here. The format follows
 
 ### Added
 
+- First setup is now three steps: goal and days, your equipment, then a plan built from it that you can look
+  at before you start. You can also start with the standard gym, or restore a backup or import first.
 - Finishing a set slams its rep ball onto the screen and fills its arc of the ring.
+- Added editorial movement figures for barbell row, cable row, lunge, hip thrust and dip (covering 47 matching lifts; the other 25 show their equipment), and a bounded two-pose back squat animation.
+- Exercise pages show equipment and default rest time as pills under the title.
 - Training goal and weekly workout target can now be set in Gym setup and Settings; new lifts default to matching sets and reps.
 - Today shows workout pills (lifts, sets, duration, muscles) and weekly progress; You shows a grid legend, goal tile and thumbnails on best lifts.
 - The training grid and muscle range bars draw themselves in, and lifts animate when reordered or filtered.
@@ -34,6 +38,21 @@ All notable changes are listed here. The format follows
 
 - The workout notification is rebuilt. On Android 17 it shows weight, reps and set as large values, and
   the rest countdown in the status bar. On Android 16 its bar covers the whole workout, one stretch per lift.
+
+### Fixed
+
+- Strong and Hevy CSV imports now keep dumbbell, barbell, cable and bodyweight variants separate, use your
+  selected weight unit for bare Weight columns, save unmatched lifts visibly in your library, and report
+  only newly imported workouts.
+- Storage write failures during an active workout now show a dismissible message instead of crashing the
+  session, leaving the set on screen so you can retry.
+- Workout summary notes and deload/sick selections now stay filled in when you return to the workout,
+  add a set or add a lift, and warm-up-only workouts explain why Save is disabled.
+- Screen readers now announce set completion, rest-ready state, and rest-over cues, even when animations
+  are turned off.
+- Barbell loading now includes a full-size button below the plate tray to remove the last added plate.
+- Removing the last set from a past workout takes the empty workout out of your history and weekly count.
+  Undo brings it back.
 
 ## [0.6.0] - 2026-12-26
 

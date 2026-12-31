@@ -32,28 +32,36 @@ internal class OfflineWorkoutRepository(private val database: UserDatabase, priv
 
     override val active: Flow<Workout?> = database.observe(*WORKOUT_TABLES) { loadActive() }
 
+    /** A workout whose last set was taken out is left out, and is back as soon as that set is. */
     override val history: Flow<List<Workout>> = database.observe(*WORKOUT_TABLES) {
         assemble(dao.history(), dao.historyLifts(), dao.historySets())
+            .filter { workout -> workout.lifts.any { it.sets.isNotEmpty() } }
     }
 
-    override suspend fun start(day: PlanDay): Workout = database.withWriteTransaction {
-        // The check and the insert share one write transaction, so two starts cannot both insert.
-        loadActive() ?: insert(day.name, day.id, day.exercises)
+    override suspend fun start(day: PlanDay): Workout = saveToDisk {
+        database.withWriteTransaction {
+            // The check and the insert share one write transaction, so two starts cannot both insert.
+            loadActive() ?: insert(day.name, day.id, day.exercises)
+        }
     }
 
-    override suspend fun startUnplanned(name: String): Workout = database.withWriteTransaction {
-        loadActive() ?: insert(name, planDayId = null, exercises = emptyList())
+    override suspend fun startUnplanned(name: String): Workout = saveToDisk {
+        database.withWriteTransaction {
+            loadActive() ?: insert(name, planDayId = null, exercises = emptyList())
+        }
     }
 
-    override suspend fun addLift(workoutId: String, lift: PlannedExercise): String = database.withWriteTransaction {
-        check(dao.active()?.id == workoutId) { "Only the workout in progress can get another lift" }
-        val position = dao.lastLiftPosition(workoutId)?.let { it + 1 } ?: 0
-        val row = lift.toRow(workoutId, position, clock.millis())
-        dao.upsertLift(row)
-        row.id
+    override suspend fun addLift(workoutId: String, lift: PlannedExercise): String = saveToDisk {
+        database.withWriteTransaction {
+            check(dao.active()?.id == workoutId) { "Only the workout in progress can get another lift" }
+            val position = dao.lastLiftPosition(workoutId)?.let { it + 1 } ?: 0
+            val row = lift.toRow(workoutId, position, clock.millis())
+            dao.upsertLift(row)
+            row.id
+        }
     }
 
-    override suspend fun addPlannedSet(liftId: String) {
+    override suspend fun addPlannedSet(liftId: String) = saveToDisk {
         database.withWriteTransaction {
             val lift = checkNotNull(dao.lift(liftId)) { "No such lift" }
             val done = dao.setCountWithout(liftId, SetType.WarmUp.name)
@@ -61,7 +69,7 @@ internal class OfflineWorkoutRepository(private val database: UserDatabase, priv
         }
     }
 
-    override suspend fun setGoal(liftId: String, reps: IntRange, repsLeft: IntRange) {
+    override suspend fun setGoal(liftId: String, reps: IntRange, repsLeft: IntRange) = saveToDisk {
         database.withWriteTransaction {
             val lift = checkNotNull(dao.lift(liftId)) { "No such lift" }
             dao.upsertLift(
@@ -76,7 +84,7 @@ internal class OfflineWorkoutRepository(private val database: UserDatabase, priv
         }
     }
 
-    override suspend fun saveSet(liftId: String, set: WorkoutSet) {
+    override suspend fun saveSet(liftId: String, set: WorkoutSet) = saveToDisk {
         database.withWriteTransaction {
             checkNotNull(dao.lift(liftId)) { "No such lift" }
             val position = dao.setIncludingDeleted(set.id)?.takeIf { it.workoutExerciseId == liftId }?.position
@@ -86,15 +94,15 @@ internal class OfflineWorkoutRepository(private val database: UserDatabase, priv
         }
     }
 
-    override suspend fun removeSet(setId: String) {
+    override suspend fun removeSet(setId: String) = saveToDisk {
         dao.deleteSet(setId, clock.millis())
     }
 
-    override suspend fun setLiftNote(liftId: String, note: String) {
+    override suspend fun setLiftNote(liftId: String, note: String) = saveToDisk {
         dao.setLiftNote(liftId, note, clock.millis())
     }
 
-    override suspend fun swapExercise(liftId: String, exercise: Exercise) {
+    override suspend fun swapExercise(liftId: String, exercise: Exercise) = saveToDisk {
         database.withWriteTransaction {
             val lift = checkNotNull(dao.lift(liftId)) { "No such lift" }
             check(dao.setCount(liftId) == 0) { "A lift with sets keeps its exercise" }
@@ -108,11 +116,11 @@ internal class OfflineWorkoutRepository(private val database: UserDatabase, priv
         }
     }
 
-    override suspend fun finish(workoutId: String, note: String, condition: WorkoutCondition?) {
+    override suspend fun finish(workoutId: String, note: String, condition: WorkoutCondition?) = saveToDisk {
         dao.finish(workoutId, note, condition?.name, clock.millis())
     }
 
-    override suspend fun discard(workoutId: String) {
+    override suspend fun discard(workoutId: String) = saveToDisk {
         database.withWriteTransaction {
             val now = clock.millis()
             // Children first: they are matched through a workout that is still unfinished.
@@ -124,57 +132,59 @@ internal class OfflineWorkoutRepository(private val database: UserDatabase, priv
 
     override suspend fun import(workout: Workout) {
         val endedAt = requireNotNull(workout.endedAt) { "Only a finished workout can be imported" }
-        database.withWriteTransaction {
-            val liftIds = workout.lifts.map { it.id }
-            val setIds = workout.lifts.flatMap { lift -> lift.sets.map { it.id } }
-            if (dao.isAnyIdUsed(workout.id, liftIds, setIds)) return@withWriteTransaction
-            val now = clock.millis()
-            workout.lifts.forEach { keepExercise(it.exercise, now) }
-            dao.upsertWorkout(
-                WorkoutRow(
-                    id = workout.id,
-                    planDayId = workout.planDayId?.takeIf { database.planDao().dayIncludingDeleted(it) != null },
-                    name = workout.name,
-                    startedAt = workout.startedAt.toEpochMilli(),
-                    endedAt = endedAt.toEpochMilli(),
-                    utcOffsetSeconds = clock.zone.rules.getOffset(workout.startedAt).totalSeconds,
-                    note = workout.note,
-                    // The watch does not know it, but body-weight lifts are judged by it.
-                    bodyWeightGrams = workout.bodyWeight?.grams
-                        ?: database.bodyMeasureDao().latest(BodyMeasureRow.WEIGHT)?.value,
-                    condition = workout.condition?.name,
-                    updatedAt = now,
-                    deletedAt = null,
-                ),
-            )
-            workout.lifts.forEachIndexed { position, lift ->
-                dao.upsertLift(
-                    WorkoutExerciseRow(
-                        id = lift.id,
-                        workoutId = workout.id,
-                        exerciseId = lift.exercise.id,
-                        position = position,
-                        plannedSets = lift.plannedSets,
-                        repMin = lift.reps.first,
-                        repMax = lift.reps.last,
-                        targetRepsLeft = lift.targetRepsLeft.first,
-                        targetRepsLeftMax = lift.targetRepsLeft.last,
-                        restSeconds = lift.restSeconds,
-                        restMinSeconds = lift.minRestSeconds,
-                        note = lift.note,
-                        swappedFromId = null,
+        saveToDisk {
+            database.withWriteTransaction {
+                val liftIds = workout.lifts.map { it.id }
+                val setIds = workout.lifts.flatMap { lift -> lift.sets.map { it.id } }
+                if (dao.isAnyIdUsed(workout.id, liftIds, setIds)) return@withWriteTransaction
+                val now = clock.millis()
+                workout.lifts.forEach { keepExercise(it.exercise, now) }
+                dao.upsertWorkout(
+                    WorkoutRow(
+                        id = workout.id,
+                        planDayId = workout.planDayId?.takeIf { database.planDao().dayIncludingDeleted(it) != null },
+                        name = workout.name,
+                        startedAt = workout.startedAt.toEpochMilli(),
+                        endedAt = endedAt.toEpochMilli(),
+                        utcOffsetSeconds = clock.zone.rules.getOffset(workout.startedAt).totalSeconds,
+                        note = workout.note,
+                        // The watch does not know it, but body-weight lifts are judged by it.
+                        bodyWeightGrams = workout.bodyWeight?.grams
+                            ?: database.bodyMeasureDao().latest(BodyMeasureRow.WEIGHT)?.value,
+                        condition = workout.condition?.name,
                         updatedAt = now,
                         deletedAt = null,
                     ),
                 )
-                lift.sets.forEachIndexed { setPosition, set ->
-                    dao.upsertSet(set.toRow(lift.id, setPosition, now))
+                workout.lifts.forEachIndexed { position, lift ->
+                    dao.upsertLift(
+                        WorkoutExerciseRow(
+                            id = lift.id,
+                            workoutId = workout.id,
+                            exerciseId = lift.exercise.id,
+                            position = position,
+                            plannedSets = lift.plannedSets,
+                            repMin = lift.reps.first,
+                            repMax = lift.reps.last,
+                            targetRepsLeft = lift.targetRepsLeft.first,
+                            targetRepsLeftMax = lift.targetRepsLeft.last,
+                            restSeconds = lift.restSeconds,
+                            restMinSeconds = lift.minRestSeconds,
+                            note = lift.note,
+                            swappedFromId = null,
+                            updatedAt = now,
+                            deletedAt = null,
+                        ),
+                    )
+                    lift.sets.forEachIndexed { setPosition, set ->
+                        dao.upsertSet(set.toRow(lift.id, setPosition, now))
+                    }
                 }
             }
         }
     }
 
-    override suspend fun delete(workoutId: String) {
+    override suspend fun delete(workoutId: String) = saveToDisk {
         database.withWriteTransaction {
             val now = clock.millis()
             // Children first: they are matched through a workout that is finished and not yet removed.

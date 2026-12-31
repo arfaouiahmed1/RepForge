@@ -1,5 +1,6 @@
 package com.repforge.app
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -38,6 +39,7 @@ import com.repforge.feature.settings.SettingsViewModel
 import com.repforge.feature.setup.GymScreen
 import com.repforge.feature.setup.GymViewModel
 import com.repforge.feature.setup.WelcomeScreen
+import com.repforge.feature.setup.WelcomeViewModel
 import com.repforge.feature.stats.HistoryScreen
 import com.repforge.feature.stats.HistoryViewModel
 import com.repforge.feature.stats.StatsScreen
@@ -154,7 +156,14 @@ internal fun RepForgeNavigation(
 }
 
 private fun EntryProviderScope<NavKey>.setupEntries(app: RepForgeApplication, backStack: NavBackStack<NavKey>) {
-    entry<Welcome> { WelcomeScreen(onContinue = { backStack.open(YourGym) }) }
+    entry<Welcome> {
+        val viewModel = viewModel<WelcomeViewModel>(factory = WelcomeViewModel.factory(app.repositories))
+        WelcomeScreen(
+            onContinue = { backStack.open(YourGym) },
+            onRestoreOrImport = { backStack.open(AppSettings) },
+            onQuickStart = { viewModel.quickStart { backStack.replaceWith(Today) } },
+        )
+    }
     entry<YourGym> {
         val viewModel = viewModel<GymViewModel>(factory = GymViewModel.factory(app.repositories))
         val state by viewModel.state.collectAsStateWithLifecycle()
@@ -163,6 +172,10 @@ private fun EntryProviderScope<NavKey>.setupEntries(app: RepForgeApplication, ba
             viewModel = viewModel,
             onBack = { backStack.pop() },
             onSaved = { if (Today in backStack) backStack.pop() else backStack.replaceWith(Today) },
+            onCustomizePlan = {
+                backStack.replaceWith(Today)
+                backStack.openTab(Train)
+            },
         )
     }
     entry<AppSettings> {
@@ -170,11 +183,19 @@ private fun EntryProviderScope<NavKey>.setupEntries(app: RepForgeApplication, ba
             factory = SettingsViewModel.factory(app.repositories, app.food.products, app.feedback, app.health),
         )
         val state by viewModel.state.collectAsStateWithLifecycle()
+        val hasData = state?.settings?.onboarded == true || (state?.finishedWorkouts ?: 0) > 0
+        // Opened from the welcome screen; after a restore or an import there is nothing left to set up there.
+        val skipsWelcome = Today !in backStack && hasData
+        val openToday = {
+            viewModel.update { it.copy(onboarded = true) }
+            backStack.replaceWith(Today)
+        }
+        BackHandler(enabled = skipsWelcome, onBack = openToday)
         SettingsScreen(
             state = state,
             viewModel = viewModel,
             appVersion = app.version,
-            onBack = { backStack.pop() },
+            onBack = { if (skipsWelcome) openToday() else backStack.pop() },
             onOpenGym = { backStack.open(YourGym) },
             onOpenLook = { backStack.open(AppLook) },
             onDeleted = { backStack.replaceWith(Welcome) },

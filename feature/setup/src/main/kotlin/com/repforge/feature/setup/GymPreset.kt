@@ -5,6 +5,9 @@ import com.repforge.core.model.PlatePair
 import com.repforge.core.model.Weight
 import com.repforge.core.model.WeightUnit
 
+/** Common equipment setups a lifter can start from before fine-tuning. */
+enum class GymProfile { Commercial, HomeBarbell, DumbbellsOnly }
+
 /** What a gym usually has, per unit. The plates and bars someone can choose from. */
 internal enum class GymPreset(
     val unit: WeightUnit,
@@ -58,11 +61,34 @@ internal enum class GymPreset(
         stackAddOn = addOn,
     )
 
+    fun gym(profile: GymProfile): Gym = when (profile) {
+        GymProfile.Commercial -> gym()
+
+        GymProfile.HomeBarbell -> gym().copy(
+            dumbbells = emptyList(),
+            stackMax = Weight.Zero,
+            stackAddOn = null,
+        )
+
+        GymProfile.DumbbellsOnly -> gym().copy(
+            bar = Weight.Zero,
+            plates = emptyList(),
+            stackMax = Weight.Zero,
+            stackAddOn = null,
+        )
+    }
+
     private fun weight(value: Double) = Weight.of(value, unit)
 
     companion object {
         private const val ROUNDING = 0.01
 
         fun of(unit: WeightUnit): GymPreset = entries.first { it.unit == unit }
+
+        fun inferProfile(gym: Gym): GymProfile = when {
+            gym.plates.none { it.pairs > 0 } && gym.stackMax <= Weight.Zero -> GymProfile.DumbbellsOnly
+            gym.dumbbells.isEmpty() && gym.stackMax <= Weight.Zero -> GymProfile.HomeBarbell
+            else -> GymProfile.Commercial
+        }
     }
 }

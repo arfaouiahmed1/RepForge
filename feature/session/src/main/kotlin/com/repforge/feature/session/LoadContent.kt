@@ -2,6 +2,7 @@ package com.repforge.feature.session
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -207,11 +208,21 @@ private fun WeightControls(state: SessionUiState.Load, actions: SessionActions) 
         StepAction(label = weight.format(state.unit), onClick = { actions.setWeight(weight) })
     }
     when (state.exercise.kind) {
-        EquipmentKind.Barbell -> PlateTray(
-            plates = state.gym.plates.map { it.weight },
-            unit = state.unit,
-            onAdd = actions::addPlate,
-        )
+        EquipmentKind.Barbell -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            PlateTray(
+                plates = state.gym.plates.map { it.weight },
+                unit = state.unit,
+                onAdd = actions::addPlate,
+            )
+            state.perSide.lastOrNull()?.let { outer ->
+                val text = stringResource(
+                    R.string.session_remove_last_plate,
+                    outer.format(state.unit),
+                    unitName(state.unit),
+                )
+                ActionRow(listOf(StepAction(text, onClick = { actions.removePlate(state.perSide.lastIndex) })))
+            }
+        }
 
         EquipmentKind.Stack -> {
             val addOn = state.gym.stackAddOn

@@ -12,10 +12,14 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -29,6 +33,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.keepScreenOn
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.repforge.core.designsystem.component.SystemBarIcons
 import com.repforge.core.equipment.UndoSetChange
@@ -92,7 +102,27 @@ fun SessionScreen(state: SessionUiState, actions: SessionActions, onLeave: () ->
                 .align(Alignment.TopCenter)
                 .statusBarsPadding(),
         )
+        SaveErrorBar(
+            isVisible = state.saveError,
+            onDismiss = actions::dismissSaveError,
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .statusBarsPadding(),
+        )
     }
+}
+
+@Composable
+private fun SaveErrorBar(isVisible: Boolean, onDismiss: () -> Unit, modifier: Modifier = Modifier) {
+    val snackbar = remember { SnackbarHostState() }
+    val message = stringResource(R.string.session_save_failed)
+    val actionLabel = stringResource(R.string.session_dismiss)
+    LaunchedEffect(isVisible) {
+        if (!isVisible) return@LaunchedEffect
+        snackbar.showSnackbar(message, actionLabel = actionLabel, duration = SnackbarDuration.Long)
+        onDismiss()
+    }
+    SnackbarHost(hostState = snackbar, modifier = modifier)
 }
 
 /** Watches for the changes worth a moment, and plays it over the screen. */
@@ -100,13 +130,42 @@ fun SessionScreen(state: SessionUiState, actions: SessionActions, onLeave: () ->
 private fun Moments(state: SessionUiState) {
     var previous by remember { mutableStateOf<SessionUiState?>(null) }
     var moment by remember { mutableStateOf<Moment?>(null) }
+    var spoken by remember { mutableStateOf<Moment?>(null) }
     LaunchedEffect(state) {
-        previous?.let { old -> momentBetween(old, state, Instant.now())?.let { moment = it } }
+        previous?.let { old ->
+            momentBetween(old, state, Instant.now())?.let {
+                moment = it
+                spoken = it
+            }
+        }
         previous = state
     }
+    Announcement(
+        when (val announced = spoken) {
+            null -> ""
+            is Moment.SetDone -> stringResource(R.string.session_set_logged, announced.done, announced.sets)
+            Moment.RestOver -> stringResource(R.string.session_rest_over_spoken)
+        },
+    )
     moment?.let { shown ->
         key(shown) { MomentOverlay(shown, onOver = { moment = null }) }
     }
+}
+
+/**
+ * Has TalkBack read [text] out when it changes. It stays on screen with a size of its own, because Android
+ * leaves out empty nodes and does not read a node that has only just appeared.
+ */
+@Composable
+internal fun Announcement(text: String) {
+    Box(
+        Modifier
+            .size(1.dp)
+            .semantics {
+                liveRegion = LiveRegionMode.Polite
+                contentDescription = text
+            },
+    )
 }
 
 /** Asks at the first rest, when it is clear what for. After two refusals Android no longer shows it. */

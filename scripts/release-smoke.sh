@@ -113,8 +113,10 @@ tap_skip_rest() {
 }
 
 tap "Set up my gym"
+tap "Next: Your gym"
 adb exec-out screencap -p >"$out/02-gym.png"
-tap "Save my gym"
+tap "Next: Your plan"
+tap "Start with this plan"
 adb exec-out screencap -p >"$out/03-today.png"
 tap "Start"
 adb exec-out screencap -p >"$out/04-load.png"
