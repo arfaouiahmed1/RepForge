@@ -104,12 +104,12 @@ tap() {
   return 1
 }
 
-# Scrolls until the element is on screen, for a button below the fold, then taps it.
+# Scrolls until the element is on screen, then taps it. Scrolls down unless told how far, and which way.
 tap_below() {
   local _
   for _ in $(seq 8); do
     grep -qE "(text|content-desc)=\"$1\"" <<<"$(dump_ui)" && break
-    scroll
+    scroll "${2:-800}"
   done
   tap "$1"
 }
@@ -338,9 +338,8 @@ scroll -800
 tap "Log body weight"
 shot 29-weigh-in-again
 adb shell input keyevent KEYCODE_BACK
-# Back to the top, where the header buttons are. Scrolling further than that does nothing.
-scroll -1200
-tap "Past workouts"
+# A closing sheet can swallow a swipe, so scroll up until the header buttons are back.
+tap_below "Past workouts" -1200
 shot 30-history
 tap "Back squat"
 shot 30-history-sets
