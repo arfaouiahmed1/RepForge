@@ -104,6 +104,16 @@ tap() {
   return 1
 }
 
+# Scrolls until the element is on screen, then taps it. Scrolls down unless told how far, and which way.
+tap_below() {
+  local _
+  for _ in $(seq 8); do
+    grep -qE "(text|content-desc)=\"$1\"" <<<"$(dump_ui)" && break
+    scroll "${2:-800}"
+  done
+  tap "$1"
+}
+
 type_in() {
   tap "$1"
   adb shell input text "$2"
@@ -267,14 +277,14 @@ shot 14-unplanned-removed
 tap "Skip rest"
 tap "Skip or finish"
 tap "Finish workout"
-tap "Discard workout"
+tap_below "Discard workout"
 tap "Discard"
 # A tab that is opened again starts at the top.
 tap "Today" last
 tap "Train" last
 tap "All lifts"
 shot 15-library
-tap "Bench press"
+tap_below "Bench press"
 shot 16-exercise
 tap "Back"
 tap "Back"
@@ -315,6 +325,8 @@ shot 26-food-stats
 
 tap "You" last
 shot 27-you
+# The tiles above it leave this button at the floating tabs, which would take the tap.
+scroll 500
 tap "Log body weight"
 type_in "Body weight" 82.4
 shot 28-weigh-in
@@ -326,7 +338,8 @@ scroll -800
 tap "Log body weight"
 shot 29-weigh-in-again
 adb shell input keyevent KEYCODE_BACK
-tap "Past workouts"
+# A closing sheet can swallow a swipe, so scroll up until the header buttons are back.
+tap_below "Past workouts" -1200
 shot 30-history
 tap "Back squat"
 shot 30-history-sets
