@@ -284,7 +284,7 @@ tap "Today" last
 tap "Train" last
 tap "All lifts"
 shot 15-library
-tap "Bench press"
+tap_below "Bench press"
 shot 16-exercise
 tap "Back"
 tap "Back"
